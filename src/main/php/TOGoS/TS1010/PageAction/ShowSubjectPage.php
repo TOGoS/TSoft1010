@@ -1,43 +1,30 @@
 <?php
 
 /**
- * One URI: every statement ABOUT it (subject position) from every import,
- * grouped by predicate, plus the INBOUND edges -- statements from other
- * subjects pointing AT it (object position) -- since a URI's meaning in
- * this graph is half what it says and half what is said about it.
+ * The "statements" view of one URI: every statement with it as subject,
+ * grouped by predicate, plus the inbound edges ("referenced by") in full
+ * table form. This is the raw counterpart to the curated nice views; all
+ * three share TOGoS_TS1010_Entity's model and differ only in presentation.
+ *
+ * Expects a `uri` query parameter.
+ *
+ * @see TOGoS_TS1010_PageAction_ShowPartPage the nice counterpart.
  */
 class TOGoS_TS1010_PageAction_ShowSubjectPage extends TOGoS_TS1010_PageAction
 {
 	protected function getTemplateName() { return 'subject'; }
 
 	protected function getTemplateParameters() {
-		$uri = $this->requireParam('uri');
-		$rows = $this->database->fetchAll(
-			'SELECT source, location, predicate, object FROM statement'
-			.' WHERE subject = ? ORDER BY predicate, source, location',
-			[$uri]
-		);
-		$byPredicate = [];
-		foreach( $rows as $row ) $byPredicate[$row['predicate']][] = $row;
-
-		// Indexed by statement_object (see TOGETLTSVImporter::ensureSchema).
-		$inbound = $this->database->fetchAll(
-			'SELECT source, location, subject, predicate FROM statement'
-			.' WHERE object = ? ORDER BY predicate, source, location',
-			[$uri]
-		);
-		$inboundByPredicate = [];
-		foreach( $inbound as $row ) $inboundByPredicate[$row['predicate']][] = $row;
-
-		$objectsByPredicate = TOGoS_TS1010_Parts::groupByPredicate($rows);
+		$uri = $this->requireParam('uri');	// validate before touching the DB
+		$entity = new TOGoS_TS1010_Entity($this->database, $uri);
 		return [
-			'uri' => $uri,
-			'byPredicate' => $byPredicate,
-			'count' => count($rows),
-			'inboundByPredicate' => $inboundByPredicate,
-			'inboundCount' => count($inbound),
-			'isPart' => TOGoS_TS1010_Parts::isPart($objectsByPredicate),
-			'isCollection' => TOGoS_TS1010_Parts::isCollection($objectsByPredicate),
+			'uri' => $entity->uri,
+			'byPredicate' => $entity->outboundByPredicate(),
+			'count' => count($entity->rows),
+			'inboundByPredicate' => $entity->inboundByPredicate(),
+			'inboundCount' => count($entity->inbound),
+			'isPart' => $entity->isPart(),
+			'isCollection' => $entity->isCollection(),
 		];
 	}
 }
