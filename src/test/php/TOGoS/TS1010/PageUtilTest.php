@@ -103,6 +103,12 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testMediaTypeOf() {
+		$P = 'TOGoS_TS1010_PageUtil';
+		$this->assertEquals('image/png', $P::mediaTypeOf('data:image/png;base64,iVBOR'),
+			'base64 keeps its declared type (specified is specified)');
+		$this->assertTrue($P::mediaIsBase64('data:text/plain;charset=utf8;base64,SGk='),
+			'base64 detected anywhere in the parameter list');
+		$this->assertFalse($P::mediaIsBase64('data:text/plain,hi'), 'plain is not base64');
 		$this->assertNull(TOGoS_TS1010_PageUtil::mediaTypeOf('data:,hello'), 'empty slot is no type');
 		$this->assertEquals('text/markdown',
 			TOGoS_TS1010_PageUtil::mediaTypeOf('data:text/markdown,hi'), 'embedded type read');

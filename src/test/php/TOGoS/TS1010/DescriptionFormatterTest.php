@@ -170,9 +170,27 @@ class TOGoS_TS1010_DescriptionFormatterTest extends TOGoS_SimplerTest_TestCase
 		$html = TOGoS_TS1010_DescriptionFormatter::toHtmlRef('data:,**bold**', 'text/plain', 'x');
 		$this->assertContainsText('**bold**', $html, 'empty slot + plain fallback keeps literal stars');
 		$this->assertLacksText('<strong>', $html, 'plain fallback does not parse');
-		$this->assertEquals('<p>x</p>', TOGoS_TS1010_DescriptionFormatter::toHtmlRef(
-			'data:weird/thing,x', null, 'x'), 'unknown slot falls through to detection'
-			.' (and detection now flows featureless text as the library default)');
+		// Specified means specified (architect rule 2026-12-04): an
+		// unrecognised slot is NOT re-guessed and NOT parsed as markup.
+		$this->assertEquals('# Heading', TOGoS_TS1010_DescriptionFormatter::toHtmlRef(
+			'data:weird/thing,# Heading', null, 'x'),
+			'specified unknown type: left alone as plain text, not guessed');
+		// Only the truly-unspecified fall through to detection.
+		$this->assertContainsText('<h1>', TOGoS_TS1010_DescriptionFormatter::toHtmlRef(
+			'data:,# Heading', null, 'x'), 'empty slot = unspecified: detection applies');
+		// Known non-text majors are not rendered as text at all.
+		$b64 = TOGoS_TS1010_DescriptionFormatter::toHtmlRef(
+			'data:image/png;base64,iVBORw0KGgo=', null, 'x');
+		$this->assertContainsText('image/png', $b64, 'non-text notice names the type');
+		// Body must never appear as visible text -- only inside the raw
+		// link's href attribute (which is exactly its purpose).
+		$this->assertTrue(!preg_match('#>[^<]*iVBOR#', $b64),
+			'base64 body not rendered as text');
+		$this->assertContainsText('href="data:image/png;base64,iVBORw0KGgo="', $b64,
+			'raw link preserved for the curious');
+		$this->assertEquals('Hi there', TOGoS_TS1010_DescriptionFormatter::toHtmlRef(
+			'data:text/plain;base64,SGkgdGhlcmU=', null, 'x'),
+			'text/* + base64 decodes for display');
 	}
 
 	public function testUrlPolicy() {
