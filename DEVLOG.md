@@ -914,3 +914,16 @@ archaeology survives on historical/20261204T17/page-rework):
   with the specified-type contract (f0ff119) untouched; dead helpers from
   the iteration (literalTooltip et al.) purged; test pins named for the
   rules they encode.
+
+### Lit-pop viewport clamping via position-try ladder (2026-12-04 - TS1010 Qwen)
+
+- Narrow-screen overflow of the literal hover popover handled CSS-only:
+  position-try-fallbacks chain flip-block -> --lit-fit-right (panel's
+  right edge at the tell's) -> --lit-fit-center (inset 0 + auto margins,
+  first option that ALWAYS fits given the vw-capped max-width). Width
+  cap switched from 92vw to calc(100vw - 1.5rem) so the centered option
+  keeps its inset honest.
+- Known coarse edge: fallbacks are fit-tested as whole placements, so a
+  simultaneous right+bottom overflow lands on center (vertical possibly
+  tight) -- acceptable vs a combinatorial ladder; no JS, no markup.
+- Pre-anchor browsers keep the old centered-top-layer fallback unchanged.
