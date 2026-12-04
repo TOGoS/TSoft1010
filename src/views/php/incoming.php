@@ -3,13 +3,14 @@
 	grouped by the referencing predicate. One source of truth for both
 	statements views:
 
-	  $compact (nice views: part/group) -- one line per predicate with the
-	  distinct referrer URIs as chips; no import/location detail.
-	  else (statements view: subject)  -- per-predicate table of
-	  Subject | Import | Location, matching the outgoing tables beside it.
+	  $compact (nice views) -- one line per predicate with the distinct
+	  referrer URIs as chips; no import/location detail.
+	  else -- per-predicate table of Subject | Import | Location, matching
+	  the outgoing tables beside it; $headingTag (default h3) sizes the
+	  predicate groups when this fragment nests under a section heading.
 
 	Vars: $inboundByPredicate (predicate => rows each with subject, source,
-	location), $PU, $compact (optional bool). Self-contained styles.
+	location), $PU, $compact (optional bool), $headingTag (optional).
 	@see TOGoS_TS1010_Entity
 */ ?>
 <style>
@@ -44,10 +45,10 @@
 				</span>
 			</p>
 		<?php endforeach; ?>
-	<?php else: ?>
+	<?php else: $tag = $headingTag ?? 'h3'; ?>
 		<?php foreach( $inboundByPredicate as $predicate => $rows ): ?>
-			<h3><a href="<?= $PU->e($PU->aboutUrl($predicate)) ?>">
-				<?= $PU->e($PU->shortUri($predicate)) ?></a> <span class="muted">from</span></h3>
+			<<?= $tag ?>><a href="<?= $PU->e($PU->aboutUrl($predicate)) ?>">
+				<?= $PU->e($PU->shortUri($predicate)) ?></a> <span class="muted">from</span></<?= $tag ?>>
 			<table>
 			<tr><th>Subject</th><th>Import</th><th>Location</th></tr>
 			<?php foreach( $rows as $row ): ?>

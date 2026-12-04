@@ -764,3 +764,17 @@ pending-amber (dark-mode-contrast versions of the previous colors).
 - Two API tests caught along the way (assertContains doesn't exist here;
   $open made optional). Suite 13/125/274; live: section inventory + tag
   balance verified on p1148/2470/both views.
+
+### "All statements" now means all: outgoing + incoming subsections (2026-12-04 - Master Qwen)
+
+- Architect's question: subsections in the fold, or two sibling folds?
+  Chose subsections: the tail already has the compact "Referenced by"
+  chips fold (quick curation), so a second incoming fold would show the
+  same edges twice in raw form; one "All statements (N+M)" fold holding
+  "All outgoing (N)" (the flat table) + "All incoming (M)" (grouped
+  tables, predicate groups demoted h3->h4 via new $headingTag param on
+  the incoming fragment) keeps titles honest at one fold. Alternative
+  shape (two symmetric folds, chips dropped) noted in the template
+  comment as three lines' work.
+- Live: p1148 5 out + 9 in -> (14) fold, h4 groups nested correctly,
+  statements view untouched. Suite 13/125/274.
