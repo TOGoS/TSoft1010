@@ -43,6 +43,9 @@ a.lit-ref { font-family: ui-monospace, monospace; font-size: .7rem; color: var(-
 a.lit-ref::before { content: '['; color: var(--border); }
 a.lit-ref::after { content: ']'; color: var(--border); }
 a.lit-ref:hover { color: var(--literal); text-decoration: underline; }
+.nontext { color: var(--muted); border: 1px dashed var(--border, #3b444d); border-radius: .3rem;
+	padding: 0 .4em; font-size: .85em; }
+.nontext b { color: var(--heading); font-family: ui-monospace, monospace; }
 
 /* Rich literal hovers (PageUtil::literalPopover + www/lithover.js).
    The panel is a Popover-API element: it lives in the top layer, so it

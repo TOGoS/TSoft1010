@@ -9,7 +9,9 @@
  * URI carries in its own type slot (`data:text/markdown,...`), read by
  * toHtmlRef(); the document-level `content-type:` header (database predicate
  * togetl:contentType) is a legacy fallback the architect hopes to retire;
- * otherwise we guess — detect(), which delegates to togos/tsoft1009's
+ * otherwise (and ONLY otherwise -- a specified type is never overridden by
+ * guessing, however unrecognised; non-text majors are not shown as text at
+ * all) we guess via detect(), which delegates to togos/tsoft1009's
  * FormatHeuristics and applies a hint-level tail policy there (featureless
  * prose takes the library's flowed-Markdown default; structurally-hinted
  * lines like timestamps and quotes stay plain so their newlines survive;
@@ -36,6 +38,8 @@ class TOGoS_TS1010_DescriptionFormatter
 	public const MARKDOWN = 'text/markdown';
 	public const ORG = 'text/org';
 	public const HTML = 'text/html';
+	/** Internal decision: declared type is a known non-text major. */
+	private const NONTEXT = 'application/x-c15004-non-text';
 
 	/** Hint names whose presence means "this really is the dialect". */
 	private const DISTINCTIVE_ORG = [
@@ -62,11 +66,19 @@ class TOGoS_TS1010_DescriptionFormatter
 	 * Render a stored IDB-ref literal as HTML. Type precedence: the ref's own
 	 * embedded media type (`data:text/markdown,...`), then $fallback (e.g. a
 	 * document-level togetl:contentType, which we hope to retire), then
-	 * detect().
+	 * detect() -- but ONLY when no type is specified at all. A specified
+	 * type is never overridden by guessing, however odd it looks to us.
 	 */
 	public static function toHtmlRef( $idbRef, $fallback = null, $ref = 'description' ) {
 		$type = TOGoS_TS1010_PageUtil::mediaTypeOf($idbRef) ?: $fallback;
-		return self::toHtml(TOGoS_TS1010_PageUtil::literalText($idbRef), $type, $ref);
+		$class = self::classify($type);
+		if( $class === self::NONTEXT ) return self::nonTextNotice($type, $idbRef);
+		$text = TOGoS_TS1010_PageUtil::literalText($idbRef);
+		if( TOGoS_TS1010_PageUtil::mediaIsBase64($idbRef) ) {
+			$bin = base64_decode($text, true);
+			if( $bin !== false ) $text = $bin;	// undecodable: show as stored
+		}
+		return self::toHtml($text, $class, $ref);
 	}
 
 	/**
@@ -88,10 +100,43 @@ class TOGoS_TS1010_DescriptionFormatter
 			case self::ORG:
 				return self::renderParsed(TOGoS_TS1009_Parser_OrgTransform::associate(
 					TOGoS_TS1009_Parser_OrgParser::parse($text, $ref)));
+			case self::NONTEXT:
+				return self::nonTextNotice($declared);
 			case self::PLAIN:
 			default:
 				return self::renderPlain($text);
 		}
+	}
+
+	/**
+	 * Classify a declared content type (or null/'' for "unspecified").
+	 * Returns a renderable flavour, NONTEXT for known non-text majors, or
+	 * null meaning "no type specified -- detection may guess". Specified
+	 * but unrecognised types are LEFT ALONE (architect rule): rendered as
+	 * plain escaped text, never re-guessed into markdown/org.
+	 */
+	private static function classify( $declared ) {
+		if( $declared === null || trim($declared) === '' ) return null;
+		$canon = TOGoS_TS1009_Common_ContentTypes::normalize($declared);
+		$mapped = self::fromLibraryType($canon);
+		if( $mapped !== null ) return $mapped;
+		// Known non-text majors must not be shown as text; anything else
+		// (text/* or unparseable) degrades to escaped plain.
+		return preg_match('#^(image|audio|video|font|model)/#', $canon)
+			? self::NONTEXT : self::PLAIN;
+	}
+
+	/** Placeholder for non-text content: type badge + raw link, no body. */
+	private static function nonTextNotice( $declared, $idbRef = null ) {
+		$type = self::escape(TOGoS_TS1009_Common_ContentTypes::normalize($declared));
+		$out = '<span class="nontext" title="non-text content type; not rendered as text">'
+			.'<b>'.$type.'</b> content</span>';
+		if( $idbRef !== null ) {
+			list($head) = TOGoS_TS1010_PageUtil::splitPipeline($idbRef);
+			$out .= ' <a class="lit-ref" href="'.self::escape($head).'"'
+				.' title="exact stored value">raw</a>';
+		}
+		return $out;
 	}
 
 	/**
@@ -168,13 +213,8 @@ class TOGoS_TS1010_DescriptionFormatter
 	}
 
 	private static function resolveType( $text, $declared ) {
-		// normalize() handles parameters and aliases (text/x-org, text/md, ...);
-		// unrecognized declarations fall through to content detection.
-		if( $declared !== null && trim($declared) !== '' ) {
-			$mapped = self::fromLibraryType(TOGoS_TS1009_Common_ContentTypes::normalize($declared));
-			if( $mapped !== null ) return $mapped;
-		}
-		return self::detect($text);
+		$class = self::classify($declared);
+		return $class === null ? self::detect($text) : $class;
 	}
 
 	/**
