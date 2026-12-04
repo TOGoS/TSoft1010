@@ -73,6 +73,14 @@ class TOGoS_TS1010_DescriptionFormatterTest extends TOGoS_SimplerTest_TestCase
 			'bare pipe table renders as a table, not literal pipes');
 		$html = $DF::toHtml("| A | B |\n| 1 | 2 |\n");
 		$this->assertContainsText('<table>', $html, 'and actually renders one');
+		// Density gate (joelets mystery 2026-12-04): ONE timestamp line among
+		// prose paragraphs is an addendum, not an activity log -- the Org
+		// verdict flows it instead of a presence-based PLAIN veto.
+		$this->assertEquals('text/org', $DF::detect(
+			"The plants look sad,\nI suspect insufficient watering.\n\n"
+			."WSITEM-400078 is dead.\n\n"
+			."[2026-10-27T17:10]: Okay, I sprayed peroxide,\nbut they need a change of scenery.\n"),
+			'sparse timestamp among prose: dialect verdict wins');
 		// But distinctive dialect markers do upgrade.
 		$this->assertEquals('text/org',
 			$DF::detect("#+begin_quote\nquoted\n#+end_quote\n"), 'org literal block');

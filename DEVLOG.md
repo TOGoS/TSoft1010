@@ -891,3 +891,17 @@ pending-amber (dark-mode-contrast versions of the previous colors).
   a markdown-y body: `data:weird/thing,# Heading` stays literal '#
   Heading'); +base64 decode, non-text notice, and mediaIsBase64 param-
   position pins. Suite 13/127/295.
+
+### Line-structure veto gets a density gate (2026-12-04 - Master Qwen)
+
+- note:20261027-joelets: prose paragraphs + one `[2026-10-27T17:10]:`
+  addendum decided ORG (strong diary hint) but the presence-only
+  LINE_STRUCTURE veto downgraded the WHOLE text to PLAIN because a
+  single stamp fired -- one incidental date crushed twelve wrapped lines.
+- The veto asked "any structural hint?"; it must ask "is the text STRUCTURED?"
+  -> density: structural-hint occurrences / content-lines >= 0.5 keeps
+  PLAIN (activity logs: timestamp on every line); sparse structural lines
+  defer to the dialect verdict (org flows the joelets text as paragraphs).
+- Live + corpus verified: dense stained-items log density=1.00 stays plain;
+  sparse samples (0.14) and joelets flow; catnip unaffected (featureless).
+  +1 pin. Suite 13/127/297.

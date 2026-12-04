@@ -142,13 +142,14 @@ class TOGoS_TS1010_DescriptionFormatter
 	/**
 	 * Guess the flavor of $text using togos/tsoft1009's FormatHeuristics
 	 * throughout -- score() for evidence, decide() for the verdict -- with
-	 * exactly one VETO class, informed by render-behaviour probes (2026-12-04):
+	 * one DENSITY-gated override, informed by render-behaviour probes
+	 * (2026-12-04, refined same day on the joelets note):
 	 *
-	 *  - Text whose sole evidence is LINE_STRUCTURE_HINTS (diary/date stamps,
-	 *    planning lines, `::` description lists, leading-'> ' quotes) decides
-	 *    Org or Markdown, but neither parser preserves those lines' breaks --
-	 *    timestamped logs and quotes flow into one paragraph. PLAIN's nl2br
-	 *    renders them faithfully, so there we veto to PLAIN.
+	 *  - Text whose lines are MOSTLY (>=50%) LINE_STRUCTURE_HINTS (diary/date
+	 *    stamps, planning, `::` lists, quotes) is a LOG: neither parser
+	 *    preserves its per-line breaks, so PLAIN's nl2br wins the veto.
+	 *    Sparse structural lines among prose (a dated addendum to a paragraph
+	 *    note) are incidental -- the dialect verdict flows it correctly.
 	 *  - Everything else defers to the library: featureless prose flows as its
 	 *    Markdown default (source hard-wraps are formatting, not content --
 	 *    architect call); bullets, ordered lists, bare pipe tables and inline
@@ -185,8 +186,16 @@ class TOGoS_TS1010_DescriptionFormatter
 		foreach( self::GENERIC_SHAPE_HINTS as $hint ) {
 			if( isset($hints[$hint]) ) return $mapped; // both parsers render it
 		}
-		foreach( self::LINE_STRUCTURE_HINTS as $hint ) {
-			if( isset($hints[$hint]) ) return self::PLAIN; // breaks are the content
+		/* Line-structure hints get a DENSITY test, not a presence test:
+			activity logs carry a timestamp/quote on essentially every line
+			(breaks ARE the content -> PLAIN), while prose with the odd
+			`[2026-10-27T17:10]:` addendum is a note, not a log -- the
+			dialect verdict (Org flows it properly) wins there. */
+		$structural = 0;
+		foreach( self::LINE_STRUCTURE_HINTS as $hint ) $structural += $hints[$hint] ?? 0;
+		if( $structural > 0 ) {
+			$content = max(1, $hints['content-line'] ?? 1);
+			return $structural / $content >= 0.5 ? self::PLAIN : $mapped;
 		}
 		return $mapped; // featureless: the library's flowed-Markdown default
 	}
