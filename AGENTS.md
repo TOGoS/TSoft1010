@@ -31,6 +31,10 @@ leading indentation, same-line braces):
   `DEVLOG.md`). Predicates still must not carry a `-ref` suffix.
 - The browsed DB is `out/thedb.sqlite3` with the lean 5-column `statement`
   table, recreated from `fixtures/demo/*.togetltsv` by `util/load-togetltsv`.
+  Fixtures are a *curated* demo subset (a few hundred lines), never the full
+  personal dataset: regenerate them from the full streams in `out/` with
+  `util/curate-fixtures out fixtures/demo`, which the `~/bin/togetl-update-pn2`
+  flow does after loading the browsed DB from `out/` directly.
 
 ## Validation
 

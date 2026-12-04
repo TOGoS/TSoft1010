@@ -644,3 +644,54 @@ pending-amber (dark-mode-contrast versions of the previous colors).
 - Note for the importer thread: once cousin's Org-table branch lands,
   typed refs will outrank detection anyway; the string-processing gcode
   label fallback stays as fallback.
+
+### Typed print graph, wasGeneratedBy, and fixture curation (2026-12-03 - Master Qwen)
+
+- The regenerated 3DPrintingLog fixtures (cousin's importer work) are a
+  different world: PrintEvent --work:gcodeRef--> thingies:gcode:NAME
+  (GcodeFile nodes) --work:slicedFromPart--> part URIs; PrintedItem
+  --prov:wasGeneratedBy--> PrintEvent (1207 links) and
+  --work:printedFromPart--> part/gcode. String-parsing gcodeRef labels
+  became near-dead (16/1803 resolvable), silently breaking /prints
+  renderings and, with the new data, showing nothing for produced items.
+- Prints::fetchEntries now traverses it: gcode nodes get a second hop
+  (slicedFromPart -> part; typed fact WINS, label-parse stays fallback);
+  produced items come from one inbound wasGeneratedBy query per chunk --
+  printed as `made WSITEM-nnnn` chips, deduped against relatedItem;
+  parts/items resolve from the graph. Chip tri-state: known part link /
+  gcode-node link (slicing details page) / dashed unresolved.
+- PageUtil: `thingies:gcode:` -> `gcode:` display prefix.
+- Index: ensureSchema() += statement_object (reverse traversal by object;
+  PK is source-clustered, subject/predicate_object didn't cover it).
+  Retro-applied to the live DB before the rebuild.
+- FIXTURES ARE A DEMO, NOT THE DATASET (architect ruling): the committed
+  streams had grown to the full 70k-line personal corpus. New
+  util/curate-fixtures derives a closure-complete subset (recent+spread
+  print events, their gcodes/sliced parts/produced items, lore examples
+  1148/1149/613/1404/2560 + prints:20231027T2215-KM +
+  notes:20230812-p1149a, whole namespaces, first-12 subjects per other
+  stream): 69,838 -> 1,274 lines, zero fatals; /prints demo retains
+  made-chips/renders/part-panels. togetl-update-pn2 now imports the FULL
+  out/ streams into the browsed DB and curates fixtures from them (no
+  more cp of full streams into git).
+- Gotchas hit: #togetltsv columns are whitespace-separated (not tabs);
+  `togetl:` namespace holds observations too (curator rule narrowed to
+  document-imports/sources prefixes); 3495 type statements = 1497 distinct
+  PrintEvents (multi-type lines); parts-list grep needs the whitespace in
+  `>\n bt013`.
+
+### curate-fixtures: missing $ANCHOR_TYPE declaration (2026-12-05 - TS1010 Qwen)
+
+- The python-patch era of the curator left the anchor-by-type seed loop
+  referencing an undeclared $ANCHOR_TYPE -- undefined variable == null,
+  so anchors were silently NEVER seeded; both the originally committed
+  fixtures and the architect's fresh togetl-update-pn2 run lacked them
+  (grep thingies:anchor: 0). Surfaced by the architect running the
+  update against the merged importer's new streams.
+- Declared the constant; re-ran curation from out/ (9 streams now,
+  incl. new OpenSCADRenderings -> 55 curated lines): anchors present
+  (14 lines), diff vs the buggy output is purely additive, total
+  71,181 -> 1,338 lines. Fixtures re-installed; lint+suite green.
+- Lesson for scripted one-off patches: python replace() without assert
+  is how constants go missing -- the curator got several assert-less
+  passes; grep-your-symbols before committing generated code.
