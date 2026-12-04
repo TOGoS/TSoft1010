@@ -3,8 +3,8 @@
 /**
  * URI vocabulary and presentation helpers for the 3D-parts views.
  *
- * Self-contained to that feature (see PageAction/ShowPartPage, ShowPartsPage,
- * ShowGroupPage) so it can be removed alongside them. Knows nothing about the
+ * Self-contained to that feature (see PageAction/ShowAboutPage, ShowPartsPage)
+ * so it can be removed alongside them. Knows nothing about the
  * framework beyond a PageUtil for escaping/linking and a Database for cards.
  */
 class TOGoS_TS1010_Parts
@@ -96,27 +96,21 @@ class TOGoS_TS1010_Parts
 	}
 
 	/**
-	 * ['label','url'] pairs pointing at the nicest page for each referenced
-	 * subject: /part for Parts, /group for sets/categories, /subject otherwise.
-	 * (One small typed-query per ref; these lists are page-sized, not table-sized.)
+	 * ['label','url'] pairs pointing at every referenced subject's canonical
+	 * page. (Routing was per-type once (/part vs /group vs /subject); the
+	 * single /about page made the distinction — and its type queries — moot.)
 	 */
-	public static function refLinks( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db, array $iris ) {
+	public static function refLinks( TOGoS_TS1010_PageUtil $pu, array $iris ) {
 		$out = [];
 		foreach( array_values(array_unique($iris)) as $uri ) {
-			$types = array_column(
-				$db->fetchAll('SELECT object FROM statement WHERE predicate = ? AND subject = ?',
-					[self::RDF_TYPE, $uri]), 'object');
-			if( in_array(self::TYPE_PART, $types, true) ) $url = $pu->url('/part', ['uri' => $uri]);
-			elseif( array_intersect($types, [self::TYPE_PART_SET, self::TYPE_PART_CATEGORY]) !== [] ) $url = $pu->url('/group', ['uri' => $uri]);
-			else $url = $pu->subjectUrl($uri);
 			// Full stored value is the link target and label source; nothing elided.
-			$out[] = ['label' => $pu->shortUri($uri), 'url' => $url, 'pending' => null];
+			$out[] = ['label' => $pu->shortUri($uri), 'url' => $pu->aboutUrl($uri), 'pending' => null];
 		}
 		return $out;
 	}
 
-	/** seeAlso objects as links: http URLs direct, subject refs to their nice page. */
-	public static function seeAlsoLinks( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db, array $byPred ) {
+	/** seeAlso objects as links: http URLs direct, subject refs to their page. */
+	public static function seeAlsoLinks( TOGoS_TS1010_PageUtil $pu, array $byPred ) {
 		$out = [];
 		$refs = [];
 		foreach( $byPred[self::SEE_ALSO] ?? [] as $object ) {
@@ -125,7 +119,7 @@ class TOGoS_TS1010_Parts
 			elseif( $pu->isLiteral($object) || $pu->isBlank($object) ) $out[] = ['label' => self::literalText($object), 'url' => null, 'pending' => null];
 			else $refs[] = $object;
 		}
-		return array_merge($out, self::refLinks($pu, $db, self::sortIris($refs)));
+		return array_merge($out, self::refLinks($pu, self::sortIris($refs)));
 	}
 
 	/** Groups a subject belongs to (either membership direction), as refLinks. */
@@ -135,7 +129,7 @@ class TOGoS_TS1010_Parts
 			.' UNION SELECT DISTINCT subject AS uri FROM statement WHERE predicate = ? AND object = ?',
 			[self::IS_MEMBER_OF, $uri, self::MEMBER, $uri]
 		);
-		return self::refLinks($pu, $db, self::sortIris(array_column($rows, 'uri')));
+		return self::refLinks($pu, self::sortIris(array_column($rows, 'uri')));
 	}
 
 	/** First non-empty decoded literal among the given predicates, or null. */

@@ -70,7 +70,7 @@
 	<div class="prow">
 		<div class="part-row-body">
 			<div class="part-row-head">
-				<span class="pid"><a href="<?= $PU->e($PU->url('/part', ['uri' => $row['uri']])) ?>">
+				<span class="pid"><a href="<?= $PU->e($PU->aboutUrl($row['uri'])) ?>">
 					<?= $PU->e($PU->shortUri($row['uri'])) ?></a></span>
 				<span class="pname"><?= $PU->e($row['name'] ?: '') ?></span>
 			</div>
