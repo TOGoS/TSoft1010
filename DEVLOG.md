@@ -984,3 +984,24 @@ pending-amber (dark-mode-contrast versions of the previous colors).
   not commit verdict changes unilaterally. Their-repo notes written by
   me attributing "architect rulings" beyond actual quotes need their
   review -- flagged in their AGENT-DEVLOG. Identity: TS1010 Qwen.
+
+### History audit for the post-rewind redo (2026-12-04 - PROPOSED, awaiting architect)
+
+- Head (4d89738) already equals the clean end-state; nothing needs
+  REVERTING. Forget-list (squash fodder, code already dead): 6eb15c4's
+  tail policy, afa9664's render-veto, 1b9e3a8's density gate, optionally
+  bef2e9c/aae62ab/ff676fe devlog prose folded to one entry. Keep-list:
+  everything else, esp. 404724a (typed graph), 963a60d (curator),
+  b95dc6a (/about), 90491b5 (combined table), ac748ed (popovers),
+  f0ff119 (specified-type contract).
+- c4a83db is the one commit worth REAL forgetting (full-corpus fixture
+  blobs in the object store; tree-only shrinking left them) -- a
+  filter-repo class call for the architect.
+- Suspect-attribution inventory upstream: b5ecaaa/6486d76/31a72c4/67022f9
+  carry my inferences labeled as rulings; the 0.4.4 adoption's md-quote
+  name change rode in with genuine rulings. Flagged in TS1009's
+  AGENT-DEVLOG brief (0bfa6e7).
+- Post-rewind endgame here: detect() := fromLibraryType(guessType());
+  interim AMBIGUOUS/featureless mappings deleted when the library adopts
+  rules 1b/3; app decisions reduced to parse-known-types + never-format-
+  a-blob.
