@@ -35,36 +35,35 @@ class TOGoS_TS1010_DescriptionFormatterTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testDetectMarkdown() {
-		$this->assertEquals('text/markdown',
-			TOGoS_TS1010_DescriptionFormatter::detect('# Heading'), 'hash headline');
-		$this->assertEquals('text/markdown',
-			TOGoS_TS1010_DescriptionFormatter::detect('![alt](http://x/y.png)'), 'image syntax');
+		$D = 'TOGoS_TS1010_DescriptionFormatter::detect';
+		// Rule 1b: a bare '#' is ambiguous between Org comment and md heading
+		// -> Org. Real, unambiguous md tells still say markdown.
+		$this->assertEquals('text/org', $D('# Heading'), 'bare hash: ambiguous -> org');
+		$this->assertEquals('text/markdown', $D('![alt](http://x/y.png)'), 'image syntax: md tell');
+		$this->assertEquals('text/markdown', $D("## H\n\n[x](y)\n"), 'unmistakably md -> markdown');
 	}
 
-	public function testDetectPlainFallback() {
-		$this->assertEquals('text/plain',
-			TOGoS_TS1010_DescriptionFormatter::detect(''), 'empty is plain');
-		// Policy flip 2026-12-04 (architect): truly featureless text takes the
-		// library's own default -- Markdown, i.e. prose flows to the container.
-		// The PLAIN veto now applies only where line-structure hints fired.
-		$this->assertEquals('text/markdown',
-			TOGoS_TS1010_DescriptionFormatter::detect('a simple square block'), 'prose flows');
-		$this->assertEquals('text/markdown',
-			TOGoS_TS1010_DescriptionFormatter::detect('the *very* thin walls'), 'bare emphasis reads as md');
+	public function testDetectDefaults() {
+		$D = 'TOGoS_TS1010_DescriptionFormatter::detect';
+		$this->assertEquals('text/plain', $D(''), 'empty is plain');
+		// Rule 3 (architect decision process 2026-12-04): no tells, not
+		// preformatted -> DEFAULT ORG (not the library's markdown default).
+		$this->assertEquals('text/org', $D('a simple square block'), 'featureless -> org');
+		$this->assertEquals('text/org', $D('the *very* thin walls'), 'bare emphasis: no tell -> org');
 	}
 
-	public function testTailPolicyIncidentalShapesStayPlain() {
+	public function testDialectTellsFlowNoStructureVetoes() {
 		$DF = 'TOGoS_TS1010_DescriptionFormatter';
-		// TEF-sourced literals commonly hold diary-style dates and quote
-		// lines; both parsers FLOW those into one paragraph, so the veto to
-		// PLAIN (nl2br) keeps their line structure. (The quote case also
-		// pins the 0.4.6 hint name 'md-quote'.)
-		$this->assertEquals('text/plain',
+		// Diary stamps and quotes are dialect TELLS, not preformatting
+		// (architect 2026-12-04, final): dense logs classify Org and FLOW --
+		// real org export does the same to consecutive lines. The old
+		// density veto to plain was a caller invention, withdrawn.
+		$this->assertEquals('text/org',
 			$DF::detect("[2019-07-12T09:58]--[10:01]\n[2019-07-12T10:16] - wiped\n"),
-			'timestamp log lines stay plain');
+			'dense diary: org tell -> org (flows, accepted)');
 		$this->assertEquals('text/markdown',
 			$DF::detect("> Dries in 25 minutes\n> For wood & more\n"),
-			'quotes are dialect evidence, not preformatting (flow, visible >)');
+			'quotes are md tells -> markdown (flow, visible >)');
 		// Trust-the-library round (2026-12-04): shapes both parsers RENDER
 		// flow out of the veto and take the dialect verdict.
 		$this->assertEquals('text/org', $DF::detect("1. wash\n2. dry\n3. store\n"),
@@ -183,9 +182,11 @@ class TOGoS_TS1010_DescriptionFormatterTest extends TOGoS_SimplerTest_TestCase
 		$this->assertEquals('# Heading', TOGoS_TS1010_DescriptionFormatter::toHtmlRef(
 			'data:weird/thing,# Heading', null, 'x'),
 			'specified unknown type: left alone as plain text, not guessed');
-		// Only the truly-unspecified fall through to detection.
-		$this->assertContainsText('<h1>', TOGoS_TS1010_DescriptionFormatter::toHtmlRef(
-			'data:,# Heading', null, 'x'), 'empty slot = unspecified: detection applies');
+		// Only the truly-unspecified fall through to detection -- and the
+		// ambiguous '#' tell resolves Org (a comment), never an invented heading.
+		$amb = TOGoS_TS1010_DescriptionFormatter::toHtmlRef('data:,# Heading', null, 'x');
+		$this->assertTrue(strpos($amb, '<h1>') === false,
+			'ambiguous # under org is a comment, not a heading');
 		// Known non-text majors are not rendered as text at all.
 		$b64 = TOGoS_TS1010_DescriptionFormatter::toHtmlRef(
 			'data:image/png;base64,iVBORw0KGgo=', null, 'x');

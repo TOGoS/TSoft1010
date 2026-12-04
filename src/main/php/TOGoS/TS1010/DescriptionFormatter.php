@@ -11,11 +11,10 @@
  * togetl:contentType) is a legacy fallback the architect hopes to retire;
  * otherwise (and ONLY otherwise -- a specified type is never overridden by
  * guessing, however unrecognised; non-text majors are not shown as text at
- * all) we guess via detect(), which delegates to togos/tsoft1009's
- * FormatHeuristics and applies a hint-level tail policy there (featureless
- * prose takes the library's flowed-Markdown default; structurally-hinted
- * lines like timestamps and quotes stay plain so their newlines survive;
- * TEF/XML/JSON render escaped).
+ * all) we guess via detect(): the architect's decision process (tells ->
+ * that dialect, ambiguous -> Org, preformatted-look -> plain, default Org),
+ * computed over togos/tsoft1009 FormatHeuristics evidence. TEF/XML/JSON
+ * stops render escaped.
  *
  * Rich text is parsed for real by togos/tsoft1009 (org/markdown -> model tree
  * -> HTMLEmitter, wrapped as a Fragment root so we get body-only output). The
@@ -40,31 +39,6 @@ class TOGoS_TS1010_DescriptionFormatter
 	public const HTML = 'text/html';
 	/** Internal decision: declared type is a known non-text major. */
 	private const NONTEXT = 'application/x-c15004-non-text';
-
-	/** Hint names whose presence means "this really is the dialect". */
-	private const DISTINCTIVE_ORG = [
-		'org-directive', 'org-headline', 'org-todo', 'org-link',
-		'org-description-list', 'org-planning', 'org-drawer', 'org-literal',
-		'org-table-separator',
-	];
-	private const DISTINCTIVE_MD = [
-		'md-atx-heading', 'md-link', 'md-refdef', 'md-fence', 'md-setext',
-		'md-table-separator', 'md-bold',
-		'atx-h1', // lone `# h1`: Org comment vs md heading; we read it as md
-	];
-
-	/** List/table/code shapes both parsers render identically. */
-	private const GENERIC_SHAPE_HINTS = ['bullet', 'ordered-item', 'table-row', 'inline-code'];
-
-	/** Hints whose presence, DENSE, makes text look PREFORMATTED -- the one
-	 *  condition (architect criterion 2026-12-04) under which hard breaks
-	 *  beat the markdown/org default. md-quote absent: quote blocks look
-	 *  like markup, not preformatting. Mirrors TS1009's HINT_INFO nature;
-	 *  delete with the tables at the 0.4.8 bump. */
-	private const LINE_STRUCTURE_HINTS = [
-		'org-diary-timestamp', 'org-datestamp', 'org-planning',
-		'org-description-list',
-	];
 
 	/**
 	 * Render a stored IDB-ref literal as HTML. Type precedence: the ref's own
@@ -144,64 +118,37 @@ class TOGoS_TS1010_DescriptionFormatter
 	}
 
 	/**
-	 * Guess the flavor of $text using togos/tsoft1009's FormatHeuristics
-	 * throughout -- score() for evidence, decide() for the verdict -- with
-	 * one DENSITY-gated override, informed by render-behaviour probes
-	 * (2026-12-04, refined same day on the joelets note):
+	 * Guess the flavor of $text -- a direct encoding of the architect's
+	 * decision process (2026-12-04):
 	 *
-	 *  - Text whose lines are MOSTLY (>=50%) LINE_STRUCTURE_HINTS (diary/date
-	 *    stamps, planning, `::` lists, quotes) is a LOG: neither parser
-	 *    preserves its per-line breaks, so PLAIN's nl2br wins the veto.
-	 *    Sparse structural lines among prose (a dated addendum to a paragraph
-	 *    note) are incidental -- the dialect verdict flows it correctly.
-	 *  - Everything else defers to the library: featureless prose flows as its
-	 *    Markdown default (source hard-wraps are formatting, not content --
-	 *    architect call); bullets, ordered lists, bare pipe tables and inline
-	 *    code all render as real <ul>/<table>/<code> through its Org/Markdown
-	 *    verdicts (an earlier blanket veto discarded them, and a star-line
-	 *    special rule proved redundant -- the library reaches Org for `* `
-	 *    bullets via its generic-shape tiebreak on its own).
-	 *  - Stops (HTML/XML/JSON/TEF), empty and preformat-dominated text stay
-	 *    the library's call via fromLibraryType(); the genuine Org/Markdown
-	 *    tie (AMBIGUOUS) resolves to Markdown, the forgiving superset.
+	 *   1. Obvious signs of markdown and/or org? -> that dialect;
+	 *      ambiguous which -> Org.
+	 *   2. Lacking any signs, looks preformatted? -> text/plain.
+	 *   3. Otherwise -> Org.
 	 *
-	 * Declared content-types (data: URI slot, togetl:contentType) still
-	 * outrank all of this -- the guess only serves the untyped.
+	 * Evidence and verdicts come from togos/tsoft1009's FormatHeuristics.
+	 * Two interim mappings exist ONLY because the vendored library still
+	 * differs from the spec (raised with TS1009 Qwen): its AMBIGUOUS tie
+	 * maps to Org (rule 1b), and its featureless Markdown default maps to
+	 * Org when no dialect bucket was filled (rule 3). Diary/date/quote/
+	 * planning hints are ordinary dialect TELLS -- the "structure veto"
+	 * that once flattened dense timestamp logs here was a caller-side
+	 * invention, withdrawn 2026-12-04: both parsers (and real org export)
+	 * flow consecutive lines into one paragraph, and that is accepted.
 	 *
 	 * @see TOGoS_TS1009_Parser_FormatHeuristics
 	 */
 	public static function detect( $text ) {
 		$hints = TOGoS_TS1009_Parser_FormatHeuristics::score(new Nife_StringBlob($text));
 		$lib = TOGoS_TS1009_Parser_FormatHeuristics::decide($hints);
-		if( $lib === TOGoS_TS1009_Common_ContentTypes::AMBIGUOUS ) {
-			return self::MARKDOWN; // genuine dialect tie: forgiving superset wins
-		}
+		if( $lib === TOGoS_TS1009_Common_ContentTypes::AMBIGUOUS ) return self::ORG; // rule 1b
 		$mapped = self::fromLibraryType($lib);
-		if( $lib !== TOGoS_TS1009_Common_ContentTypes::ORG
-			&& $lib !== TOGoS_TS1009_Common_ContentTypes::MARKDOWN ) {
-			return $mapped === null ? self::PLAIN : $mapped; // stops + preformat
+		if( $mapped === null ) return self::PLAIN;	// stops already spoken; unknown -> escaped
+		if( $lib === TOGoS_TS1009_Common_ContentTypes::MARKDOWN ) {
+			$c = TOGoS_TS1009_Parser_FormatHeuristics::summarizeHints($hints);
+			return $c['md'] > 0 ? self::MARKDOWN : self::ORG;	// rule 3 vs a real md majority
 		}
-		foreach( self::DISTINCTIVE_ORG as $hint ) {
-			if( isset($hints[$hint]) ) return self::ORG;
-		}
-		foreach( self::DISTINCTIVE_MD as $hint ) {
-			if( isset($hints[$hint]) ) return self::MARKDOWN;
-		}
-		foreach( self::GENERIC_SHAPE_HINTS as $hint ) {
-			if( isset($hints[$hint]) ) return $mapped; // both parsers render it
-		}
-		/* Line-structure hints get a DENSITY test, not a presence test:
-			activity logs carry a timestamp/quote on essentially every line
-			(breaks ARE the content -> PLAIN), while prose with the odd
-			`[2026-10-27T17:10]:` addendum is a note, not a log -- the
-			dialect verdict (Org flows it properly) wins there. */
-		$structural = 0;
-		foreach( self::LINE_STRUCTURE_HINTS as $hint ) $structural += $hints[$hint] ?? 0;
-		if( $structural > 0 ) {
-			$content = max(1, $hints['content-line'] ?? 1);
-			return $structural / $content >= 0.5 ? self::PLAIN : $mapped;
-		}
-		return $mapped; // featureless: the library's flowed-Markdown default
+		return $mapped;
 	}
 
 	/**
@@ -245,9 +192,10 @@ class TOGoS_TS1010_DescriptionFormatter
 			case TOGoS_TS1009_Common_ContentTypes::XML:
 			case TOGoS_TS1009_Common_ContentTypes::JSON: return self::PLAIN;
 			case TOGoS_TS1009_Common_ContentTypes::AMBIGUOUS:
-				// Org and Markdown tie; Markdown is the forgiving superset
-				// (`# h1` becomes a heading there, a comment in Org).
-				return self::MARKDOWN;
+				// Ambiguous which dialect -> Org (architect decision process,
+				// 2026-12-04, rule 1b). e.g. `# h1`: an Org comment, not a
+				// heading we invent against the text's own dialect.
+				return self::ORG;
 			default: return null;
 		}
 	}

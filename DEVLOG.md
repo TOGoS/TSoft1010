@@ -961,3 +961,26 @@ pending-amber (dark-mode-contrast versions of the previous colors).
 - Upstream comment commit anchors HINT_INFO + decide() to this criterion;
   here LINE_STRUCTURE_HINTS re-commented to match. Behaviour unchanged
   (the code already implemented it; the reasoning record now does too).
+
+### Decision process, verbatim; caller inventions withdrawn (2026-12-04 - TS1010 Qwen)
+
+- Architect's process, now the literal contract: (1) obvious md/org tells
+  -> that dialect, ambiguous -> Org; (2) no tells + looks preformatted ->
+  text/plain; (3) otherwise -> Org.
+- Admitted provenance error: "[date] lines must stay text/plain" was MY
+  inference (0.4.4-era, carried through every later refinement and even
+  written into TS1009 comments as if ruled). Dates are org-ish TELLS;
+  rule 2 is only for the genuinely preformatted look, which TS1009's
+  own preformat-line evidence already covers. The structure-nature
+  family + density veto are caller inventions -- withdrawn here (tables
+  deleted, detect() is now ~12 lines over score/decide with exactly two
+  interim mappings: AMBIGUOUS->Org, featureless-markdown->Org, both to
+  vanish when the library adopts the spec upstream).
+- Consequence verified: dense diary logs now classify text/org and FLOW
+  into one paragraph -- the same output real org export produces. The
+  app no longer preserves breaks anything guessed it should.
+- Governance noted: TS1009 is co-owned with TS1009 Qwen; my job is to
+  diagnose library-vs-caller fault and bring library changes to them,
+  not commit verdict changes unilaterally. Their-repo notes written by
+  me attributing "architect rulings" beyond actual quotes need their
+  review -- flagged in their AGENT-DEVLOG. Identity: TS1010 Qwen.
