@@ -62,9 +62,9 @@ class TOGoS_TS1010_DescriptionFormatterTest extends TOGoS_SimplerTest_TestCase
 		$this->assertEquals('text/plain',
 			$DF::detect("[2019-07-12T09:58]--[10:01]\n[2019-07-12T10:16] - wiped\n"),
 			'timestamp log lines stay plain');
-		$this->assertEquals('text/plain',
+		$this->assertEquals('text/markdown',
 			$DF::detect("> Dries in 25 minutes\n> For wood & more\n"),
-			'quote lines stay plain');
+			'quotes are dialect evidence, not preformatting (flow, visible >)');
 		// Trust-the-library round (2026-12-04): shapes both parsers RENDER
 		// flow out of the veto and take the dialect verdict.
 		$this->assertEquals('text/org', $DF::detect("1. wash\n2. dry\n3. store\n"),

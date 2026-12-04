@@ -56,10 +56,14 @@ class TOGoS_TS1010_DescriptionFormatter
 	/** List/table/code shapes both parsers render identically. */
 	private const GENERIC_SHAPE_HINTS = ['bullet', 'ordered-item', 'table-row', 'inline-code'];
 
-	/** Hints whose lines carry meaning the dialect parsers would flow away. */
+	/** Hints whose presence, DENSE, makes text look PREFORMATTED -- the one
+	 *  condition (architect criterion 2026-12-04) under which hard breaks
+	 *  beat the markdown/org default. md-quote absent: quote blocks look
+	 *  like markup, not preformatting. Mirrors TS1009's HINT_INFO nature;
+	 *  delete with the tables at the 0.4.8 bump. */
 	private const LINE_STRUCTURE_HINTS = [
 		'org-diary-timestamp', 'org-datestamp', 'org-planning',
-		'org-description-list', 'md-quote',	// 0.4.6 renamed 'quote' -> 'md-quote'
+		'org-description-list',
 	];
 
 	/**

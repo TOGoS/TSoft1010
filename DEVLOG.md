@@ -945,3 +945,19 @@ pending-amber (dark-mode-contrast versions of the previous colors).
   is now the authority. Until then the vendored 0.4.6 lacks the veto,
   so this app's tables keep carrying it -- dead code the day the bump
   happens.
+
+### Criterion, finally explicit: whitespace-preservation earned by preformatted-look (2026-12-04)
+
+- Architect rejects (with reason) my audit's framing that featureless->PLAIN
+  was ever "our" goal: the inherited docblock's "default to the safe (plain)
+  reading" was an old agent's rationale, not intent, and every ruling since
+  (catnip: prose flows; joelets: sparse dates flow; quotes: flow as markup)
+  points one way. THE rule: markdown/org is the default for all text;
+  hard-whitespace preservation only when text LOOKS PREFORMATTED -- a
+  family-by-family, density-by-density appearance test, not a logical
+  "tells can't veto dialects" rule. Consequence acknowledged in TS1009
+  comments: DENSE diary stamps do outvote their own org-lean (columnar log
+  texture = preformatted look), which the slogan would have forbidden.
+- Upstream comment commit anchors HINT_INFO + decide() to this criterion;
+  here LINE_STRUCTURE_HINTS re-commented to match. Behaviour unchanged
+  (the code already implemented it; the reasoning record now does too).
