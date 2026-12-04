@@ -43,33 +43,30 @@
 		endforeach; ?>.</p>
 	<?php endforeach; ?>
 
-	<?php if( $images ): ?>
-		<h2 class="section-h">Renderings</h2>
+	<?php if( $images ): $PU->emitSectionStart('Renderings', true, count($images)); ?>
 		<div class="thumbs">
 			<?php foreach( $images as $img ): ?>
 				<a href="<?= $PU->e($img['url']) ?>" title="<?= $PU->e($img['name']) ?>">
 					<img src="<?= $PU->e($img['url']) ?>" alt="<?= $PU->e($img['name']) ?>" loading="lazy"></a>
 			<?php endforeach; ?>
 		</div>
-	<?php endif; ?>
+	<?php $PU->emitSectionEnd(); endif; ?>
 
-	<?php if( $downloads ): ?>
-		<h2 class="section-h">Files</h2>
+	<?php if( $downloads ): $PU->emitSectionStart('Files', true, count($downloads)); ?>
 		<ul class="filelist">
 			<?php foreach( $downloads as $f ): ?>
 				<li><a href="<?= $PU->e($f['url']) ?>"><?= $PU->e($f['name']) ?></a><?php
 					if( !empty($f['pending']) ) echo ' '.$PU->pendingNote($f['pending']); ?></li>
 			<?php endforeach; ?>
 		</ul>
-	<?php endif; ?>
+	<?php $PU->emitSectionEnd(); endif; ?>
 
-	<?php if( $links ): ?>
-		<h2 class="section-h">References</h2>
+	<?php if( $links ): $PU->emitSectionStart('References', true, count($links)); ?>
 		<ul class="filelist">
 			<?php foreach( $links as $f ): ?>
 				<li><a href="<?= $PU->e($f['url']) ?>"><?= $PU->e($f['name']) ?></a><?php
 					if( !empty($f['pending']) ) echo ' '.$PU->pendingNote($f['pending']); ?></li>
 			<?php endforeach; ?>
 		</ul>
-	<?php endif; ?>
+	<?php $PU->emitSectionEnd(); endif; ?>
 </div>

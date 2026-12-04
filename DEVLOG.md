@@ -742,3 +742,25 @@ pending-amber (dark-mode-contrast versions of the previous colors).
 - Naming (about vs thing vs entity): architect musing; no action. Fair
   point that every page is "about" something — /parts and /prints are
   too; "thing" names the subject, "about" names the page. Left open.
+
+### Uniform foldable sections: h2 lives inside summary (2026-12-04 - Master Qwen)
+
+- Architect asked: sections (h2s: Renderings/Files/Print log) vs folds
+  (<summary>) — can they be structurally the same, "some collapsed by
+  default"? Answer: free — the HTML spec allows heading content inside
+  <summary>, so every section is <details class="sect"><summary><h2
+  class="section-h">Label (N)</h2></summary>body</details>.
+- PageUtil::emitSectionStart($label, $open = true, $count = null) /
+  emitSectionEnd() — PAIRED methods, not a callable-body helper: views
+  stream straight to output, closures would force buffering, and (honest
+  note) my first callable attempt invented an `enduse` syntax and died in
+  lint-adjacent review. Call sites: nice-head Renderings/Files/References
+  open; about nice-view Members open, Print log NOW COLLAPSED (architect:
+  "kinda cluttery-looking"), Referenced by + All statements collapsed;
+  statements-view sections open. Re-deciding is one bool.
+- base.css .sect styling keeps folded headings on the same visual line as
+  plain ones (custom ▸/▾ marker, native suppressed); counts ride in the
+  h2 as muted (N).
+- Two API tests caught along the way (assertContains doesn't exist here;
+  $open made optional). Suite 13/125/274; live: section inventory + tag
+  balance verified on p1148/2470/both views.
