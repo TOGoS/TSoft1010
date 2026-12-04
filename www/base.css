@@ -46,3 +46,18 @@ a.lit-ref:hover { color: var(--literal); text-decoration: underline; }
 .pending { font-size: .75rem; color: var(--pending); font-style: italic; white-space: nowrap; }
 .muted { color: var(--muted); }
 .section-h { font-size: 1rem; margin: 1rem 0 .2rem; color: var(--heading); }
+
+/* Uniform collapsible sections (PageUtil::emitSection): heading lives in
+   the summary, native marker replaced by a baseline-aligned triangle so
+   open and closed headings sit on the same line as plain .section-h ones. */
+details.sect { margin: .4rem 0 .9rem; }
+details.sect > summary { cursor: pointer; }
+details.sect > summary::marker { content: ''; }
+details.sect > summary::-webkit-details-marker { display: none; }
+details.sect > summary .section-h { margin-left: -.1rem; }
+details.sect > summary .section-h::before {
+	content: '\25B8'; display: inline-block; width: 1em;
+	color: var(--muted); font-size: .85em;
+}
+details.sect[open] > summary .section-h::before { content: '\25BE'; }
+details.sect > summary:hover .section-h { color: var(--text, #e6ecf1); }

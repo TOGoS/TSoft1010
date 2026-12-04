@@ -27,6 +27,22 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			TOGoS_TS1010_PageUtil::splitPipeline('data:,x|'), 'trailing bar alone is not a pending tail');
 	}
 
+	public function testEmitSectionPair() {
+		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
+		ob_start();
+		$pu->emitSectionStart('Things', true, 2);
+		echo '<i>body</i>';
+		$pu->emitSectionEnd();
+		$pu->emitSectionStart('Hidden', false);
+		$pu->emitSectionEnd();
+		$out = ob_get_clean();
+		$this->assertTrue(strpos($out, '<details class="sect" open><summary><h2 class="section-h">Things'
+			.' <span class="muted">(2)</span></h2></summary><i>body</i></details>') !== false,
+			'open section with count and streamed body');
+		$this->assertTrue(strpos($out, '<details class="sect"><summary><h2 class="section-h">Hidden</h2></summary></details>') !== false,
+			'collapsed section renders without the open attribute, no count');
+	}
+
 	public function testPrintLogDisplayPrefixes() {
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		$this->assertEquals('print:20231027T2200-KM',
