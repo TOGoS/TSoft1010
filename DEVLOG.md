@@ -695,3 +695,17 @@ pending-amber (dark-mode-contrast versions of the previous colors).
 - Lesson for scripted one-off patches: python replace() without assert
   is how constants go missing -- the curator got several assert-less
   passes; grep-your-symbols before committing generated code.
+
+### Slicing chips link to their own statements; /subject shows inbound edges (2026-12-03 - Master Qwen)
+
+- print-entries gcode chips: when the slicing node exists, the chip goes to
+  /subject?uri=thingies:gcode:NAME (settings/statements -- the thing the
+  label actually names), with a separate blue-bordered part chip beside it
+  for the sliced part; legacy/direct refs keep the part-target chip;
+  unresolved stays dashed.
+- ShowSubjectPage: second section, "Referenced by", grouping inbound
+  (object = URI) rows by predicate with the referrer in the link cell --
+  symmetric with the outgoing tables, same refLink/import/location columns.
+  First real consumer of the statement_object index; print statements page
+  now shows its wasGeneratedBy items, gcode nodes show their referencing
+  events. Counts headline: "N outgoing, M incoming".
