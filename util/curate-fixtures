@@ -1,0 +1,194 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Shrink full TOGETLTSV streams into curated demo fixtures: keep an
+ * interesting, closure-complete subset (no dangling chips/links), never
+ * the architect's whole dataset. Usage:
+ *
+ *   util/curate-fixtures <input-dir> <output-dir> [streams...]
+ *
+ * With no stream names, processes every *.togetltsv in input-dir. Headers
+ * (#...) pass through verbatim; statement lines are selected by subject
+ * closure, so original lines (alias form, locations) are byte-preserved.
+ *
+ * Selection seeds:
+ *  - 3DPrintingLog: the N most recent print events that have gcodeRefs +
+ *    a few without, several log entries, all anchors.
+ *  - Everything the seeds reach: gcode nodes, slicedFromPart parts,
+ *    inbound wasGeneratedBy items and their printedFromPart parts,
+ *    relatedItem targets, then those parts' own statements in whichever
+ *    stream defines them (+ their isMemberOf groups).
+ *  - namespaces: whole (it is the vocabulary hub and tiny).
+ *  - other streams: first M entry-subjects + the demo part numbers the
+ *    test-suite/house lore references (1148, 613, ...).
+ *
+ * @see /home/tog/bin/togetl-update-pn2 (regenerates full streams upstream)
+ */
+
+require __DIR__.'/../vendor/autoload.php';
+
+$inDir = $argv[1] ?? null;
+$outDir = $argv[2] ?? null;
+if( $inDir === null || $outDir === null || !is_dir($inDir) ) {
+	fwrite(STDERR, "usage: util/curate-fixtures <input-dir> <output-dir> [streams...]\n");
+	exit(2);
+}
+$streams = array_slice($argv, 3);
+if( empty($streams) ) {
+	$streams = array_map('basename', glob($inDir.'/*.togetltsv') ?: []);
+}
+
+$T = 'tag:nuke24.net,2026-11:';
+$PROV_WGB = 'http://www.w3.org/ns/prov#wasGeneratedBy';
+$RDF_TYPE = TOGoS_TS1010_Parts::RDF_TYPE; // never retype the namespace literal
+$GCODE_REF = $T.'work:gcodeRef';
+$SLICED = $T.'work:slicedFromPart';
+$RELATED = $T.'work:relatedItem';
+$PRINTED_FROM = $T.'work:printedFromPart';
+$IS_MEMBER_OF = $T.'general:isMemberOf';
+$MEMBER = $T.'general:member';
+$PRINT_EVENT = $T.'work:PrintEvent';
+$LOG_ENTRY = $T.'work:LogEntry';
+$LORE_PARTS = [ 1148, 1149, 613, 1404, 2560 ];
+$LORE_ENTRIES = [ $T.'prints:20231027T2215-KM', $T.'notes:20230812-p1149a' ];
+
+// -- pass 1: parse every stream into header lines + resolved rows ---------
+$parsed = [];
+foreach( $streams as $name ) {
+	$file = $inDir.'/'.$name;
+	if( !is_file($file) ) { fwrite(STDERR, "missing: $file\n"); exit(2); }
+	$aliases = [];
+	$lines = file($file, FILE_IGNORE_NEW_LINES);
+	$doc = ['headers' => [], 'rows' => []];
+	foreach( $lines as $line ) {
+		if( $line === '' ) continue;
+		if( $line[0] === '#' ) {
+			$doc['headers'][] = $line;
+			if( preg_match('/^#alias\s+(\S+)\s+(\S+)$/', $line, $m) ) $aliases[$m[1]] = $m[2];
+			continue;
+		}
+		$f = preg_split('/\s+/', trim($line));	// columns are whitespace-separated
+		if( count($f) !== 5 ) { $malformed[name] = ($malformed[name] ?? 0) + 1; continue; }
+		list($src, $loc, $subj, $pred, $obj) = $f;
+		$expand = function( $term ) use( $aliases ) {
+			foreach( $aliases as $prefix => $full ) {
+				if( strncmp($term, $prefix, strlen($prefix)) === 0 ) return $full.substr($term, strlen($prefix));
+			}
+			return $term;
+		};
+		$doc['rows'][] = [
+			'line' => $line, 'src' => $expand($src), 'subject' => $expand($subj),
+			'predicate' => $expand($pred), 'object' => $obj, 'fullObject' => $expand($obj),
+		];
+	}
+	$parsed[$name] = $doc;
+	if( isset($malformed[$name]) ) fwrite(STDERR, "  $name: {$malformed[$name]} malformed line(s) skipped\n");
+}
+
+// -- pass 2: seed selection -----------------------------------------------
+$keep = [];		// "stream\0subject" => true (subject-scoped keep)
+$keepParts = [];	// part URIs whose statements (any stream) are wanted
+$wantSubjects = [];	// URIs whose rows (any stream) are wanted
+
+$markSubject = function( $uri ) use( &$wantSubjects ) { $wantSubjects[$uri] = true; };
+
+foreach( $parsed as $name => $doc ) {
+	$bySubject = [];
+	foreach( $doc['rows'] as $row ) $bySubject[$row['subject']][] = $row;
+
+	if( $name === 'namespaces.togetltsv' ) {
+		foreach( $bySubject as $uri => $_ ) $markSubject($uri);
+		continue;
+	}
+
+	if( $name === '3DPrintingLog.togetltsv' ) {
+		$prints = []; $logs = [];
+		foreach( $bySubject as $uri => $rows ) {
+			foreach( $rows as $row ) {
+				if( $row['predicate'] !== $RDF_TYPE ) continue;
+				if( $row['fullObject'] === $PRINT_EVENT ) $prints[$uri] = $rows;
+				elseif( $row['fullObject'] === $LOG_ENTRY ) $logs[$uri] = $rows;
+			}
+		}
+		$recent = function( $uris, $limit ) {
+			$uris = array_keys($uris);
+			rsort($uris); // YYYYMMDDTHHMM subjects sort lexically by time
+			return array_slice($uris, 0, $limit);
+		};
+		foreach( array_slice($recent($prints, count($prints)), 0, 12) as $uri ) $markSubject($uri);
+		// a spread of older ones too, every 40th
+		$all = array_keys($prints);
+		for( $i = 40; $i < count($all); $i += 130 ) $markSubject($all[$i]);
+		foreach( $recent($logs, 8) as $uri ) $markSubject($uri);
+		foreach( $LORE_ENTRIES as $uri ) if( isset($bySubject[$uri]) ) $markSubject($uri);
+		foreach( $bySubject as $uri => $rows ) {
+			foreach( $rows as $row ) {
+				if( $row['predicate'] === $RDF_TYPE && $row['fullObject'] === $ANCHOR_TYPE ) $markSubject($uri);
+			}
+		}
+		// Import/document/source metadata rows describe themselves (NOT a
+		// blanket togetl: rule -- that namespace also holds observations).
+		foreach( $bySubject as $uri => $_ ) {
+			if( strpos($uri, $T.'togetl:document-imports:') === 0
+				|| strpos($uri, $T.'togetl:sources:') === 0
+				|| strpos($uri, 'urn:bitprint:') === 0 ) $markSubject($uri);
+		}
+		continue;
+	}
+
+	// Other streams: first 12 entry-subjects (in file order).
+	$i = 0;
+	foreach( $bySubject as $uri => $_ ) {
+		if( $i++ >= 12 ) break;
+		$markSubject($uri);
+	}
+}
+
+// -- pass 3: closure -------------------------------------------------------
+// Loop until stable: keep gcode/related targets, follow slicedFromPart and
+// wasGeneratedBy (as inbound predicate rows), pull referenced parts + groups.
+$changed = true;
+while( $changed ) {
+	$changed = false;
+	foreach( $parsed as $name => $doc ) {
+		foreach( $doc['rows'] as $row ) {
+			// Inbound: item --wasGeneratedBy--> kept print; keep the ITEM
+			// (renders as a "made" chip) -- checked before the subject gate.
+			if( $row['predicate'] === $PROV_WGB && isset($wantSubjects[$row['fullObject']])
+				&& !isset($wantSubjects[$row['subject']]) ) {
+				$wantSubjects[$row['subject']] = true;
+				$changed = true;
+			}
+			if( !isset($wantSubjects[$row['subject']]) ) continue;
+			$p = $row['predicate'];
+			if( in_array($p, [ $GCODE_REF, $SLICED, $RELATED, $IS_MEMBER_OF, $PRINTED_FROM ], true) ) {
+				$target = $row['fullObject'];
+				if( $target !== '' && strpos($target, 'data:') !== 0 && !isset($wantSubjects[$target]) ) {
+					$wantSubjects[$target] = true;
+					$changed = true;
+				}
+			}
+		}
+	}
+}
+
+// -- pass 4: emit ----------------------------------------------------------
+foreach( $LORE_PARTS as $n ) $wantSubjects[TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.$n] = true;
+
+if( !is_dir($outDir) ) mkdir($outDir, 0777, true);
+$totalIn = $totalOut = 0;
+foreach( $parsed as $name => $doc ) {
+	$out = $doc['headers'];
+	foreach( $doc['rows'] as $row ) {
+		if( isset($wantSubjects[$row['subject']]) ) { $out[] = $row['line']; continue; }
+		// A kept part/item's statements live wherever they are defined; keep
+		// them (one line each; groups pull their member lines too).
+		if( $row['predicate'] === $MEMBER && isset($wantSubjects[$row['fullObject']]) ) $out[] = $row['line'];
+	}
+	$in = count($doc['rows']) + count($doc['headers']);
+	$totalIn += $in; $totalOut += count($out);
+	file_put_contents($outDir.'/'.$name, implode("\n", $out)."\n");
+	printf("  %-28s %6d -> %5d lines\n", $name, $in, count($out));
+}
+printf("total: %d -> %d lines (%.0f%%)\n", $totalIn, $totalOut, 100 * $totalOut / max(1, $totalIn));
