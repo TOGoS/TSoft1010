@@ -52,6 +52,15 @@ still unexplored.)
 `WITHOUT ROWID` (the table is already effectively keyed by its 5 columns).
 Physical layout only; doesn't change the conceptual 5-column model.
 
+** COULDDO Rich hovers for literals via Popover API / ARIA, not title=
+
+`title=` tooltips are hover-only (no keyboard or touch), unstyleable, and
+can't contain markup or actions. The standards route for a "second
+iteration" of literal presentation: the HTML Popovers API (`popover`,
+`popovertarget`) or an ARIA `role="tooltip"` pattern — giving decoded
+text, raw value, and maybe a copy button in one small panel. (Architect
+learned the idiom fixing up a webapp's ARIA attributes.)
+
 ** COULDDO Make literal `#`/ref links actually openable (data: is browser-blocked)
 
 Chrome/Firefox refuse top-level navigation to ~data:~ URLs from links,
