@@ -55,12 +55,26 @@ a.lit-ref:hover { color: var(--literal); text-decoration: underline; }
 .lit-pop {
 	inset: auto; margin: 0;
 	left: anchor(left); top: calc(anchor(bottom) + .3em);
-	position-try-fallbacks: flip-block;
-	max-width: min(30rem, 92vw); max-height: 50vh; overflow: auto;
+	/* Placement ladder: below-anchor; above it if the viewport bottom is
+	   too close; right-aligned to the tell if the right edge would clip;
+	   finally viewport-centered, which always fits thanks to the vw cap. */
+	position-try-fallbacks: flip-block, --lit-fit-right, --lit-fit-center;
+	max-width: min(30rem, calc(100vw - 1.5rem));
+	max-height: 50vh; overflow: auto;
 	background: var(--panel-alt, #2b333b); border: 1px solid var(--border, #3b444d);
 	border-radius: .35rem; padding: .45rem .6rem;
 	font-size: .82rem; line-height: 1.4; color: var(--text, #dce4ea);
 }
+/* @position-try options for .lit-pop (anchor-positioning fallbacks):
+   --lit-fit-right puts the panel's right edge at the tell's right edge;
+   --lit-fit-center stretches the positioning region across the viewport
+   and auto-margins the fit-content panel into it. */
+@position-try --lit-fit-right { left: auto; right: calc(100vw - anchor(right)); }
+@position-try --lit-fit-center {
+	left: 0; right: 0;
+	width: fit-content; margin-inline: auto;
+}
+
 .lit-pop .pop-dec { display: block; white-space: pre-wrap; overflow-wrap: break-word; }
 .lit-pop .pop-tail { display: block; margin-top: .3rem; color: var(--muted); font-size: .78rem; }
 .lit-pop .pop-raw { display: block; margin-top: .35rem; color: var(--muted);
