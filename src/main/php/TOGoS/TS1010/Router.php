@@ -56,6 +56,8 @@ class TOGoS_TS1010_Router extends TOGoS_TS1010_Component
 				return new TOGoS_TS1010_PageAction_ShowPartPage($this->registry, $queryParams, $pageUtilParams);
 			case '/parts':
 				return new TOGoS_TS1010_PageAction_ShowPartsPage($this->registry, $queryParams, $pageUtilParams);
+			case '/prints':
+				return new TOGoS_TS1010_PageAction_ShowPrintsPage($this->registry, $queryParams, $pageUtilParams);
 			case '/group':
 				return new TOGoS_TS1010_PageAction_ShowGroupPage($this->registry, $queryParams, $pageUtilParams);
 			default:

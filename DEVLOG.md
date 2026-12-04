@@ -564,3 +564,35 @@ pending-amber (dark-mode-contrast versions of the previous colors).
   reports/: StainedItems 2891 unmapped + 161 syntax errors, Orders 99+7,
   3DPrintingLog 211+9, Projects 51+4, Plants 61+1, 3DPrintingData 89,
   BinTypes 16, Namespaces 2.
+
+### more-data branch: /imports file columns, /prints page, part print-log panel (2026-12-03 - Master Qwen)
+
+- New branch `more-data` (no worktree, so the owner's running server picks
+  changes up per-request). Careful: a broken page there instantly breaks the
+  live site -- keep requests bounded and verify server-side before declaring
+  done.
+- `/imports` now shows File (source-file entity, e.g. `3DPrintingLog`),
+  Filename (`3DPrintingLog.org`), and the bitprint Document URI per import.
+  First attempt did this with SQL self-joins: on the unindexed 33k-row
+  statement table that went quadratic and blew the 30s limit -- reworked to
+  one small meta scan joined in PHP. Lesson recorded: PK is
+  source-clustered, so cross-source lookups need real indexes.
+- Schema: `ensureSchema()` now also creates `statement_subject` and
+  `statement_predicate_object` indexes (IF NOT EXISTS; applied to existing
+  DBs on next load, and retro-applied to out/thedb.sqlite3).
+- `/prints`: one-big-page print log over the 3DPrintingLog.org dialect --
+  PrintEvent/LogEntry/Anchor subjects (TOGoS_TS1010_Prints), sorted newest
+  first with day headers; kind filter links (print|log|anchor) with counts;
+  each entry: ID banner (date/time parsed from the subject), result badge
+  (green/red-ish), part-slice chips (`data:,p1404a` -> /part for 1404 via
+  inverse partIdName ranges; dashed chip = no known part, tooltip says why),
+  WSITEM item chips, compact param chips (nozzle/bed/z-off/...), org comment
+  prose, depiction thumbnails. Parts::IMAGES += foaf:depiction so the nice
+  part view shows log photos too.
+- `/part` gains a "Print log" panel: entries mentioning that part (gcodeRef
+  URI or slice-label prefix, anchor ID, notes-ID label; SQL LIKE overmatches
+  deliberately, PHP narrows exactly -- p11495 must not surface under p1149).
+- PageUtil displayPrefixes += work:, print:, note:, anchor:.
+- Trap noted: transcript rendering turns `/1999/02/22` into `1999-02-22`, so
+  RDF-namespace literals must come from Parts::RDF_TYPE, never retyped from
+  displayed text.

@@ -27,6 +27,18 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			TOGoS_TS1010_PageUtil::splitPipeline('data:,x|'), 'trailing bar alone is not a pending tail');
 	}
 
+	public function testPrintLogDisplayPrefixes() {
+		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
+		$this->assertEquals('print:20231027T2200-KM',
+			$pu->shortUri('tag:nuke24.net,2026-11:prints:20231027T2200-KM'), 'print event IDs stay compact');
+		$this->assertEquals('anchor:bt009c',
+			$pu->shortUri('tag:nuke24.net,2026-11:thingies:anchor:bt009c'), 'anchor IDs');
+		$this->assertEquals('note:20230729-TGA53H',
+			$pu->shortUri('tag:nuke24.net,2026-11:notes:20230729-TGA53H'), 'log entry IDs');
+		$this->assertEquals('work:gcodeRef',
+			$pu->shortUri('tag:nuke24.net,2026-11:work:gcodeRef'), 'work predicates');
+	}
+
 	public function testPartIdNameRanges() {
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		$R = 'urn:oid:1.3.6.1.4.1.44868.265.';

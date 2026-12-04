@@ -25,6 +25,11 @@ class TOGoS_TS1010_TOGETLTSVImporter extends TOGoS_TS1010_Component
 			.'PRIMARY KEY (source, location, subject, predicate, object)'
 			.')'
 		);
+		// The PK is source-clustered (per-import scans); pages that look up
+		// across sources by subject or predicate+object need these, or they
+		// degrade to full scans per query.
+		$pdo->exec('CREATE INDEX IF NOT EXISTS statement_subject ON statement(subject)');
+		$pdo->exec('CREATE INDEX IF NOT EXISTS statement_predicate_object ON statement(predicate, object)');
 	}
 
 	/**
