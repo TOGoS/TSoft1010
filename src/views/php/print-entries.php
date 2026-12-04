@@ -64,9 +64,9 @@
 					<div class="chips">
 						<?php foreach( $entry['gcodes'] as $gcode ): $gl = TOGoS_TS1010_Prints::gcodeLabel($PU, $gcode); ?>
 							<?php if( !empty($gcode['gcodeUri']) && $gcode['nodeKnown'] ): ?>
-								<?php /* The slicing itself: link to its statements page. */ ?>
-								<a class="chip" href="<?= $PU->e($PU->subjectUrl($gcode['gcodeUri'])) ?>"
-									title="slicing <?= $PU->e($gl) ?> — settings and statements"><?= $PU->e($gl) ?></a>
+								<?php /* The slicing itself: the /part view is the catch-all nice view of any URI. */ ?>
+								<a class="chip" href="<?= $PU->e($PU->url('/part', ['uri' => $gcode['gcodeUri']])) ?>"
+									title="slicing <?= $PU->e($gl) ?>"><?= $PU->e($gl) ?></a>
 								<?php if( $gcode['known'] ): ?>
 									<a class="chip part" href="<?= $PU->e($PU->url('/part', ['uri' => $gcode['uri']])) ?>"
 										title="part sliced"><?= $PU->e($PU->shortUri($gcode['uri'])) ?></a>
