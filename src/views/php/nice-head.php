@@ -35,7 +35,11 @@
 		<p><?= $linkRow[0] ?>: <?php $first = true; foreach( $linkRow[1] as $link ):
 			$sep = $first ? '' : ', '; $first = false;
 			if( $link['url'] === null ):
-				?><?= $sep ?><span class="literal"><?= $PU->e($link['label']) ?></span><?php
+				?><?= $sep ?><?php if( isset($link['ref']) ):
+					?><?= $PU->literalPopover($link['ref'], $link['label']) ?><?php
+				else:
+					?><span class="literal"><?= $PU->e($link['label']) ?></span><?php
+				endif; ?>
 			else:
 				?><?= $sep ?><a href="<?= $PU->e($link['url']) ?>"><?= $PU->e($link['label']) ?></a><?php
 			endif;

@@ -43,6 +43,31 @@ a.lit-ref { font-family: ui-monospace, monospace; font-size: .7rem; color: var(-
 a.lit-ref::before { content: '['; color: var(--border); }
 a.lit-ref::after { content: ']'; color: var(--border); }
 a.lit-ref:hover { color: var(--literal); text-decoration: underline; }
+
+/* Rich literal hovers (PageUtil::literalPopover + www/lithover.js).
+   The panel is a Popover-API element: it lives in the top layer, so it
+   escapes overflow-clipped table cells; anchor positioning (inline
+   position-anchor per instance) places it under the trigger with a
+   flip-block fallback near screen edges. */
+.lit-pop {
+	inset: auto; margin: 0;
+	left: anchor(left); top: calc(anchor(bottom) + .3em);
+	position-try-fallbacks: flip-block;
+	max-width: min(30rem, 92vw); max-height: 50vh; overflow: auto;
+	background: var(--panel-alt, #2b333b); border: 1px solid var(--border, #3b444d);
+	border-radius: .35rem; padding: .45rem .6rem;
+	font-size: .82rem; line-height: 1.4; color: var(--text, #dce4ea);
+}
+.lit-pop .pop-dec { display: block; white-space: pre-wrap; overflow-wrap: break-word; }
+.lit-pop .pop-tail { display: block; margin-top: .3rem; color: var(--muted); font-size: .78rem; }
+.lit-pop .pop-raw { display: block; margin-top: .35rem; color: var(--muted);
+	font-family: ui-monospace, monospace; font-size: .75rem; overflow-wrap: anywhere; }
+.lit-pop .pop-raw::before { content: 'raw: '; }
+.lit-pop .pop-copy { margin-top: .4rem; font: inherit; font-size: .74rem; cursor: pointer;
+	background: var(--panel, #232930); color: var(--muted);
+	border: 1px solid var(--border, #3b444d); border-radius: .3rem; padding: .1rem .5rem; }
+.lit-pop .pop-copy:hover { color: var(--heading, #cfd8de); }
+.lithover { cursor: help; }
 .pending { font-size: .75rem; color: var(--pending); font-style: italic; white-space: nowrap; }
 .muted { color: var(--muted); }
 .section-h { font-size: 1rem; margin: 1rem 0 .2rem; color: var(--heading); }

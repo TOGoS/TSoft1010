@@ -836,3 +836,26 @@ pending-amber (dark-mode-contrast versions of the previous colors).
 - LiteralText's docblock corrected (it claimed the raw value lived in the
   ref title; that's what changed). +1 test; live: 2470 hovers read
   "routing templates for use with 7/16-inch…", zero title="data:," left.
+
+### Rich literal hovers: Popover API + anchor positioning (2026-12-04 - Master Qwen)
+
+- literalPopover(): label wrapped in a .lithover trigger whose popover
+  panel holds FULL decoded text (pre-wrap, selectable), the pipeline
+  tail broken out, the exact raw value, and a copy-raw button. Unique
+  per-instance ids double as anchor names (inline anchor-name/
+  position-anchor styles — duplicate CSS anchor names across many
+  triggers would collide otherwise).
+- Top-layer placement means the panel ESCAPES the statement table's
+  overflow:hidden clips — the reason plain-CSS tooltips were impossible
+  there; position-try-fallbacks: flip-block keeps it on-screen near edges.
+- www/lithover.js: progressive enhancement — hover/focus open (pointer-
+  type-guarded), click pins (touch), Esc/outside-click unpins, copy via
+  clipboard API with copied/failed feedback; if showPopover is absent the
+  script no-ops and the server-rendered title= (raw value) remains the
+  fallback — embedded fragment consumers (no JS) keep working.
+- Wiring: refLink's literal branch, all-statements cells, and seeAlso's
+  literal entries (link rows gained 'ref') all route through it; script
+  tag alongside base.css in the boilerplate.
+- deno fmt --check confirms the JS parses (style diffs kept: house
+  formatting beats deno canon); live: triggers/popovers pair 1:1, js
+  served text/javascript, zero fatals. Suite 13/127/284.
