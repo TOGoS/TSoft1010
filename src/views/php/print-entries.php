@@ -29,6 +29,7 @@
 	border-radius: .3rem; background: var(--panel-alt, #2b333b); border: 1px solid var(--border, #3b444d); }
 .pent .chip b { color: var(--muted, #98a3ad); font-weight: 600; }
 .pent .chip.unresolved { border-style: dashed; color: var(--muted, #98a3ad); }
+.pent .chip.part { border-color: #4a6b8a88; } /* pairs with .prender's blue */
 .pent .chip.made b { color: #8fb8d1; }
 .pent .pdesc p { margin: .25rem 0; }
 .pent .pent-images { flex: 0 0 auto; display: flex; flex-direction: row-reverse; flex-wrap: wrap;
@@ -62,14 +63,19 @@
 				<?php if( $entry['gcodes'] || $entry['items'] ): ?>
 					<div class="chips">
 						<?php foreach( $entry['gcodes'] as $gcode ): $gl = TOGoS_TS1010_Prints::gcodeLabel($PU, $gcode); ?>
-							<?php if( $gcode['known'] ): ?>
+							<?php if( !empty($gcode['gcodeUri']) && $gcode['nodeKnown'] ): ?>
+								<?php /* The slicing itself: link to its statements page. */ ?>
+								<a class="chip" href="<?= $PU->e($PU->subjectUrl($gcode['gcodeUri'])) ?>"
+									title="slicing <?= $PU->e($gl) ?> — settings and statements"><?= $PU->e($gl) ?></a>
+								<?php if( $gcode['known'] ): ?>
+									<a class="chip part" href="<?= $PU->e($PU->url('/part', ['uri' => $gcode['uri']])) ?>"
+										title="part sliced"><?= $PU->e($PU->shortUri($gcode['uri'])) ?></a>
+								<?php endif; ?>
+							<?php elseif( $gcode['known'] ): ?>
 								<a class="chip" href="<?= $PU->e($PU->url('/part', ['uri' => $gcode['uri']])) ?>"
 									title="part"><?= $PU->e($gl) ?></a>
-							<?php elseif( !empty($gcode['gcodeUri']) && $gcode['nodeKnown'] ): ?>
-								<a class="chip" href="<?= $PU->e($PU->url('/part', ['uri' => $gcode['gcodeUri']])) ?>"
-									title="gcode file (no slicedFromPart asserted)"><?= $PU->e($gl) ?></a>
 							<?php else: ?>
-								<span class="chip unresolved" title="<?= $PU->e($gcode['uri'] ? 'part not in DB: '.$gcode['uri'] : ($gcode['gcodeUri'] ? 'gcode file not in DB: '.$gcode['gcodeUri'] : 'no part matches this label')) ?>"><?= $PU->e($gl) ?></span>
+								<span class="chip unresolved" title="<?= $PU->e($gcode['gcodeUri'] ? 'slicing not in DB: '.$gcode['gcodeUri'] : ($gcode['uri'] ? 'part not in DB: '.$gcode['uri'] : 'no part matches this label')) ?>"><?= $PU->e($gl) ?></span>
 							<?php endif; ?>
 						<?php endforeach; ?>
 						<?php foreach( $entry['items'] as $item ): ?>
