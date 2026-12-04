@@ -843,3 +843,31 @@ pending-amber (dark-mode-contrast versions of the previous colors).
 - deno fmt --check confirms the JS parses (style diffs kept: house
   formatting beats deno canon); live: triggers/popovers pair 1:1, js
   served text/javascript, zero fatals. Suite 13/127/284.
+
+### detect() audit: shed the obsolete policy, trust the library's verdicts (2026-12-04 - Master Qwen)
+
+- Architect's diagnosis, refined: the hand-rolled SCANNER died in the
+  0.4.4 round (score()/decide() do all scanning/classifying since). What
+  survived was a POLICY layer -- and the catnip case proved parts of it
+  were exactly the obsolete guessing they suspected.
+- Audit against actual renderer behaviour (probe: org vs md vs plain
+  output per hint family):
+  - featureless prose -> now flows (library Markdown default; the veto
+    flip was already staged last round);
+  - ordered lists and bare pipe tables -> were being vetoed to PLAIN,
+    showing literal "1."/"|" even though BOTH parsers render real
+    <ul>/<table>: veto removed, verdict trusted;
+  - line-initial-star special rule -> redundant (the library's own
+    generic-bullet-to-Org tiebreak reaches it); deleted;
+  - the ONLY surviving veto: text whose evidence is exclusively
+    LINE_STRUCTURE_HINTS (diary/date stamps, planning, `::` lists,
+    md-quotes) -> PLAIN, because no available renderer preserves those
+    breaks (timestamps verifiably flow into one paragraph as org).
+- Trap: 0.4.6's release renamed the hint 'quote' -> 'md-quote' (the
+  architect's merge polished my branch); a name-keyed veto silently
+  missed it until a pinned test caught the drift. Name-check script now
+  worth repeating on every tsoft1009 bump -- consider a test fixture.
+- Corpus (old-PLAIN population): 1,274 -> flow, 125 -> real lists/tables,
+  136 correctly stay plain. Catnip page verified flowing live.
+  Tests: 2 pins updated for the policy flip + 4 trust-the-library pins
+  added. Suite 13/127/287.

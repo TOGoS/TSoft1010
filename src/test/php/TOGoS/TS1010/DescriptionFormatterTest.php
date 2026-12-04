@@ -43,25 +43,36 @@ class TOGoS_TS1010_DescriptionFormatterTest extends TOGoS_SimplerTest_TestCase
 
 	public function testDetectPlainFallback() {
 		$this->assertEquals('text/plain',
-			TOGoS_TS1010_DescriptionFormatter::detect('a simple square block'), 'prose stays plain');
-		$this->assertEquals('text/plain',
 			TOGoS_TS1010_DescriptionFormatter::detect(''), 'empty is plain');
-		// Bare emphasis is ambiguous (Markdown, Org, or neither); stay conservative.
-		$this->assertEquals('text/plain',
-			TOGoS_TS1010_DescriptionFormatter::detect('the *very* thin walls'), 'bare emphasis not guessed');
+		// Policy flip 2026-12-04 (architect): truly featureless text takes the
+		// library's own default -- Markdown, i.e. prose flows to the container.
+		// The PLAIN veto now applies only where line-structure hints fired.
+		$this->assertEquals('text/markdown',
+			TOGoS_TS1010_DescriptionFormatter::detect('a simple square block'), 'prose flows');
+		$this->assertEquals('text/markdown',
+			TOGoS_TS1010_DescriptionFormatter::detect('the *very* thin walls'), 'bare emphasis reads as md');
 	}
 
 	public function testTailPolicyIncidentalShapesStayPlain() {
 		$DF = 'TOGoS_TS1010_DescriptionFormatter';
 		// TEF-sourced literals commonly hold diary-style dates and quote
-		// lines; the library reads those as Org evidence, our tail policy
-		// does not -- hard newlines (nl2br) must survive.
+		// lines; both parsers FLOW those into one paragraph, so the veto to
+		// PLAIN (nl2br) keeps their line structure. (The quote case also
+		// pins the 0.4.6 hint name 'md-quote'.)
 		$this->assertEquals('text/plain',
 			$DF::detect("[2019-07-12T09:58]--[10:01]\n[2019-07-12T10:16] - wiped\n"),
 			'timestamp log lines stay plain');
 		$this->assertEquals('text/plain',
 			$DF::detect("> Dries in 25 minutes\n> For wood & more\n"),
 			'quote lines stay plain');
+		// Trust-the-library round (2026-12-04): shapes both parsers RENDER
+		// flow out of the veto and take the dialect verdict.
+		$this->assertEquals('text/org', $DF::detect("1. wash\n2. dry\n3. store\n"),
+			'ordered list renders as a list, not literal dots');
+		$this->assertEquals('text/org', $DF::detect("| A | B |\n| 1 | 2 |\n"),
+			'bare pipe table renders as a table, not literal pipes');
+		$html = $DF::toHtml("| A | B |\n| 1 | 2 |\n");
+		$this->assertContainsText('<table>', $html, 'and actually renders one');
 		// But distinctive dialect markers do upgrade.
 		$this->assertEquals('text/org',
 			$DF::detect("#+begin_quote\nquoted\n#+end_quote\n"), 'org literal block');
@@ -159,8 +170,9 @@ class TOGoS_TS1010_DescriptionFormatterTest extends TOGoS_SimplerTest_TestCase
 		$html = TOGoS_TS1010_DescriptionFormatter::toHtmlRef('data:,**bold**', 'text/plain', 'x');
 		$this->assertContainsText('**bold**', $html, 'empty slot + plain fallback keeps literal stars');
 		$this->assertLacksText('<strong>', $html, 'plain fallback does not parse');
-		$this->assertEquals('x', TOGoS_TS1010_DescriptionFormatter::toHtmlRef(
-			'data:weird/thing,x', null, 'x'), 'unknown slot falls through to detection');
+		$this->assertEquals('<p>x</p>', TOGoS_TS1010_DescriptionFormatter::toHtmlRef(
+			'data:weird/thing,x', null, 'x'), 'unknown slot falls through to detection'
+			.' (and detection now flows featureless text as the library default)');
 	}
 
 	public function testUrlPolicy() {
