@@ -13,8 +13,13 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	/** Root of the 3D parts number space. */
 	public const PARTS_OID_ROOT = 'urn:oid:1.3.6.1.4.1.44868.265.';
 
-	/** Display-only prefix compression; keys are prefixes, values short forms. */
-	protected static $displayPrefixes = [		'tag:nuke24.net,2026-11:togetl:tef:' => 'tef:',
+	/** Display-only prefix compression; keys are prefixes, values short forms.
+	 *  First-match wins, so longer prefixes must come before their parents. */
+	protected static $displayPrefixes = [
+		'tag:nuke24.net,2026-11:togetl:tef:' => 'tef:',
+		// Before the generic togetl: entry: the import hex abbreviated
+		// git-style (full value in the statement table's title/hover).
+		'tag:nuke24.net,2026-11:togetl:document-imports:' => 'import:',
 		'tag:nuke24.net,2026-11:togetl:' => 'togetl:',
 		'tag:nuke24.net,2026-11:3dparts:' => '3dparts:',
 		'tag:nuke24.net,2026-11:general:' => 'general:',
@@ -178,8 +183,10 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 			return '<span class="ref-value">'.$this->e($idbRef).'</span>';
 		}
 		// Subject links address the app, not the raw ref, so the full stored
-		// value (pipeline included) is the correct query parameter.
-		return '<a class="uri" href="'.$this->e($this->aboutUrl($idbRef)).'">'
+		// value (pipeline included) is the correct query parameter; the title
+		// keeps it recoverable where views clip the text (statement tables).
+		return '<a class="uri" href="'.$this->e($this->aboutUrl($idbRef)).'"'
+			.' title="'.$this->e($idbRef).'">'
 			.$this->e($this->shortUri($idbRef)).'</a>';
 	}
 
