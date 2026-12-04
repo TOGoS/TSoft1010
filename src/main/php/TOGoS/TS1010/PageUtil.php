@@ -297,14 +297,27 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		if( $comma === false ) return null;
 		$type = substr($rest, 0, $comma);
 		$semi = strpos($type, ';');
-		if( $semi !== false ) {
-			// TODO: base64-encoded bodies (`data:...;base64,...`) are neither
-			// percent-decoded nor typed yet; treat the slot as unspecified
-			// rather than misdeclaring the bytes before the ';' as a parser.
-			if( stripos(substr($type, $semi + 1), 'base64') === 0 ) return null;
-			$type = substr($type, 0, $semi);	// drop parameters, keep the type
-		}
+		if( $semi !== false ) $type = substr($type, 0, $semi);	// drop parameters
 		return $type === '' ? null : $type;
+	}
+
+	/**
+	 * Does the data: URI's parameter zone declare a base64 body? (Reporting
+	 * the type alongside base64 is deliberate: a specified type is never
+	 * treated as unspecified; mediaIsBase64 tells the display layer the
+	 * body needs decoding before reading, or not at all for non-text.)
+	 */
+	public static function mediaIsBase64( $idbRef ) {
+		if( strpos($idbRef, 'data:') !== 0 ) return false;
+		$rest = substr($idbRef, strlen('data:'));
+		$comma = strpos($rest, ',');
+		if( $comma === false ) return false;
+		$semi = strpos($rest, ';');
+		if( $semi === false || $semi > $comma ) return false;
+		foreach( explode(';', substr($rest, $semi + 1, $comma - $semi - 1)) as $param ) {
+			if( strcasecmp(trim($param), 'base64') === 0 ) return true;
+		}
+		return false;
 	}
 
 	public function shortUri( $uri ) {

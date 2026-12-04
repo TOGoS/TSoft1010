@@ -871,3 +871,23 @@ pending-amber (dark-mode-contrast versions of the previous colors).
   136 correctly stay plain. Catnip page verified flowing live.
   Tests: 2 pins updated for the policy flip + 4 trust-the-library pins
   added. Suite 13/127/287.
+
+### Content-type contract: specified means specified (2026-12-04 - Master Qwen)
+
+- Architect's rule, replacing my "unknown declarations fall through to
+  detection" behavior (a test had even PINNED that): guessing applies ONLY
+  when no type is given (`data:,x`'s empty slot counts as unspecified).
+  `data:weird/thing,x` is SPECIFIED -- left alone: never re-guessed, never
+  parsed as markup, rendered as escaped text (classify() -> PLAIN for
+  unknowns; the detection path is unreachable when a slot exists).
+- Known non-text majors (image/audio/video/font/model/*) are not shown as
+  text at all: a .nontext badge naming the type + the raw href link
+  replaces the body (toHtml + toHtmlRef both honour it).
+- Follow-on: mediaTypeOf no longer reports base64 URIs as type-less (the
+  old honesty-hack fed image/png;base64 blobs into the guesser, displaying
+  them as prose). The type is now reported as declared; new
+  mediaIsBase64() lets toHtmlRef decode text/*+base64 bodies properly.
+- Test updates: the fall-through pin inverted to "left alone" (proved with
+  a markdown-y body: `data:weird/thing,# Heading` stays literal '#
+  Heading'); +base64 decode, non-text notice, and mediaIsBase64 param-
+  position pins. Suite 13/127/295.
