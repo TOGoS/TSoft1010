@@ -62,8 +62,18 @@ $PU->emitHtmlBoilerplate(trim($pid.(($view === 'nice' && !empty($heading) && $he
 		<?php $PU->emitView('incoming', ['inboundByPredicate' => $inboundByPredicate, 'compact' => true, 'uri' => $uri]); ?>
 	<?php $PU->emitSectionEnd(); endif; ?>
 
-	<?php $PU->emitSectionStart('All statements', false, $count); ?>
+	<?php /* The raw tail, both directions to match its title: the full
+		outgoing table and the full incoming tables. The "Referenced by"
+		chips fold above is the quick curation; this is the completeness.
+		(Alternative shape on the architect's radar: split into two sibling
+		folds and drop the chips — three lines' work if preferred.) */ ?>
+	<?php $PU->emitSectionStart('All statements', false, $count + $inboundCount); ?>
+		<h3 class="muted">All outgoing (<?= $PU->e($count) ?>)</h3>
 		<?php $PU->emitView('statements-table', $vars + ['noHeading' => true]); ?>
+		<h3 class="muted">All incoming (<?= $PU->e($inboundCount) ?>)</h3>
+		<?php $PU->emitView('incoming', [
+			'inboundByPredicate' => $inboundByPredicate, 'uri' => $uri, 'headingTag' => 'h4',
+		]); ?>
 	<?php $PU->emitSectionEnd(); ?>
 <?php endif; ?>
 <?php $PU->emitHtmlFooter(); ?>
