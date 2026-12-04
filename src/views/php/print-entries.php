@@ -1,8 +1,9 @@
 <?php /*
 	Shared renderer for TOGoS_TS1010_Prints::fetchEntries() output: one block
 	per log entry (banner = linkable ID + kind/result badges + date/time,
-	then part/item/parameter chips, prose, and a depiction cluster bottom-right
-	like parts-list rows). Day headers when the date changes.
+	then part-slice/related-item/produced-item/parameter chips, prose, and a
+	depiction cluster bottom-right like parts-list rows). Day headers when
+	the date changes.
 	Vars: $entries, $PU. Self-contained styles; removable as one unit.
 	@see TOGoS_TS1010_PageAction_ShowPrintsPage, part-prints fragment
 */ ?>
@@ -28,6 +29,7 @@
 	border-radius: .3rem; background: var(--panel-alt, #2b333b); border: 1px solid var(--border, #3b444d); }
 .pent .chip b { color: var(--muted, #98a3ad); font-weight: 600; }
 .pent .chip.unresolved { border-style: dashed; color: var(--muted, #98a3ad); }
+.pent .chip.made b { color: #8fb8d1; }
 .pent .pdesc p { margin: .25rem 0; }
 .pent .pent-images { flex: 0 0 auto; display: flex; flex-direction: row-reverse; flex-wrap: wrap;
 	gap: .4rem; max-width: 15em; margin-left: auto; }
@@ -63,8 +65,11 @@
 							<?php if( $gcode['known'] ): ?>
 								<a class="chip" href="<?= $PU->e($PU->url('/part', ['uri' => $gcode['uri']])) ?>"
 									title="part"><?= $PU->e($gl) ?></a>
+							<?php elseif( !empty($gcode['gcodeUri']) && $gcode['nodeKnown'] ): ?>
+								<a class="chip" href="<?= $PU->e($PU->url('/part', ['uri' => $gcode['gcodeUri']])) ?>"
+									title="gcode file (no slicedFromPart asserted)"><?= $PU->e($gl) ?></a>
 							<?php else: ?>
-								<span class="chip unresolved" title="<?= $PU->e($gcode['uri'] ? 'part not in DB: '.$gcode['uri'] : 'no part matches this label') ?>"><?= $PU->e($gl) ?></span>
+								<span class="chip unresolved" title="<?= $PU->e($gcode['uri'] ? 'part not in DB: '.$gcode['uri'] : ($gcode['gcodeUri'] ? 'gcode file not in DB: '.$gcode['gcodeUri'] : 'no part matches this label')) ?>"><?= $PU->e($gl) ?></span>
 							<?php endif; ?>
 						<?php endforeach; ?>
 						<?php foreach( $entry['items'] as $item ): ?>
@@ -74,6 +79,10 @@
 							<?php else: ?>
 								<span class="chip" title="item"><?= $PU->e($item['label']) ?></span>
 							<?php endif; ?>
+						<?php endforeach; ?>
+						<?php foreach( $entry['produced'] as $item ): ?>
+							<a class="chip made" href="<?= $PU->e($PU->subjectUrl($item['uri'])) ?>"
+								title="item produced by this print"><b>made</b> <?= $PU->e($item['label']) ?></a>
 						<?php endforeach; ?>
 					</div>
 				<?php endif; ?>
