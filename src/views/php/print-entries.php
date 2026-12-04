@@ -34,6 +34,8 @@
 .pent .pent-images a { line-height: 0; }
 .pent .pent-images img { max-height: 110px; max-width: 110px; object-fit: contain;
 	border: 1px solid var(--border, #3b444d); background: var(--panel-alt, #2b333b); }
+/* renderings read as synthetic: cooler border than the photo thumbnails */
+.pent .pent-images img.prender { border-color: #4a6b8a; }
 </style>
 <?php $DF = 'TOGoS_TS1010_DescriptionFormatter'; ?>
 <div class="print-entries">
@@ -86,8 +88,16 @@
 					<div class="pdesc desc"><?= $DF::toHtmlRef($t, null, $entry['uri']) ?></div>
 				<?php endforeach; ?>
 			</div>
-			<?php if( $entry['images'] ): ?>
+			<?php if( $entry['images'] || $entry['renders'] ): ?>
 				<div class="pent-images">
+					<?php /* DOM order = visual right-to-left (row-reverse):
+						renderings hug the right edge, photos sit left of them. */ ?>
+					<?php foreach( $entry['renders'] as $ren ): ?>
+						<a href="<?= $PU->e($PU->url('/part', ['uri' => $ren['uri']])) ?>"
+							title="openscad render: <?= $PU->e($ren['part']) ?>">
+							<img class="prender" src="<?= $PU->e($ren['url']) ?>"
+								alt="render of <?= $PU->e($ren['part']) ?>" loading="lazy"></a>
+					<?php endforeach; ?>
 					<?php foreach( $entry['images'] as $img ): ?>
 						<a href="<?= $PU->e($img['url']) ?>" title="<?= $PU->e($img['name']) ?>">
 							<img src="<?= $PU->e($img['url']) ?>" alt="<?= $PU->e($img['name']) ?>" loading="lazy"></a>

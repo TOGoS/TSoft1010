@@ -17,6 +17,22 @@ class TOGoS_TS1010_PrintsTest extends TOGoS_SimplerTest_TestCase
 		$this->assertNull(TOGoS_TS1010_Prints::partUriForLabel('1404'), 'bare number: ambiguous, no mapping');
 		$this->assertNull(TOGoS_TS1010_Prints::partUriForLabel('p999a'), 'p below 1000 disallowed');
 		$this->assertNull(TOGoS_TS1010_Prints::partUriForLabel('thing'), 'non part-shaped label');
+		// Batch/attempt junk after the part number: the part is the leading
+		// digits (3DPrintingLog usage, e.g. p2560a8a).
+		$this->assertEquals($R.'2560', TOGoS_TS1010_Prints::partUriForLabel('p2560a8a'), 'digit junk accepted for p');
+		$this->assertEquals($R.'24185', TOGoS_TS1010_Prints::partUriForLabel('p24185'), 'maximal number, no junk');
+		$this->assertNull(TOGoS_TS1010_Prints::partUriForLabel('bt0091'), 'bt stays exactly 3 digits');
+	}
+
+	public function testEntryMentionsPartNumberBoundary() {
+		$R = TOGoS_TS1010_PageUtil::PARTS_OID_ROOT;
+		$mk = function( $localId ) { return ['gcodes' => [], 'localId' => $localId]; };
+		$this->assertTrue(TOGoS_TS1010_Prints::entryMentionsPart($mk('p2418a4a'), $R.'2418', 'p2418'),
+			'anchor with batch junk mentions the part');
+		$this->assertFalse(TOGoS_TS1010_Prints::entryMentionsPart($mk('p24185x'), $R.'2418', 'p2418'),
+			'digit right after the name means a different part');
+		$this->assertTrue(TOGoS_TS1010_Prints::entryMentionsPart($mk('bt009ca'), $R.'609', 'bt009'),
+			'bt letter junk suffix');
 	}
 
 	public function testEntryMentionsPartNarrowsOvermatch() {

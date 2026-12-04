@@ -596,3 +596,23 @@ pending-amber (dark-mode-contrast versions of the previous colors).
 - Trap noted: transcript rendering turns `/1999/02/22` into `1999-02-22`, so
   RDF-namespace literals must come from Parts::RDF_TYPE, never retyped from
   displayed text.
+
+### Print rows show their parts' openscad renderings (2026-12-03 - Master Qwen)
+
+- print-entries cluster gained renders (right edge, before the photos in the
+  row-reverse flex), sourced from every part an entry xrefs: resolvable
+  gcodeRefs plus the entry's own ID-as-label (anchors like bt009c). Capped
+  1-per-part / 3-per-entry; cooler border marks them synthetic; title/href
+  identify and link the part.
+- partUriForLabel relaxed for the observed batch/attempt junk: `p` labels take
+  any alnum suffix, the part being the maximal leading digits (p2560a8a ->
+  2560); `bt`/`gfm` stay exactly-3-digits + letters. The number is maximal,
+  so p24185 is part 24185, never p2418+ junk -- entryMentionsPart gets the
+  same (?![0-9]) boundary rule.
+- Item->part hop left undone deliberately: work:printedVia exists but 8 of its
+  15 targets are `data:,2024-02-19T22:00-E3`-style literals -- the
+  "gcode/print isn't a subject yet" problem, an importer-side (TOGETL) task
+  before the browser can traverse it.
+- Live: /prints 120ms, 165 render thumbs; 103/294 print events get renders
+  (rest have no resolvable gcode or unrendered parts); p2560a8a chip now
+  links; suite 13/122/266.

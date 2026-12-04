@@ -33,6 +33,10 @@ class TOGoS_TS1010_Prints
 	public const RESULT = self::WORK.'result';
 	public const DEPICTION = 'http://xmlns.com/foaf/0.1/depiction';
 
+	/** Openscad renders per referenced part, and per entry overall. */
+	public const RENDERS_PER_PART = 1;
+	public const MAX_RENDERS = 3;
+
 	/** Predicate -> short chip label; order in this map is display order. */
 	public const PARAM_LABELS = [
 		self::WORK.'filamentRef' => 'filament',
@@ -56,15 +60,16 @@ class TOGoS_TS1010_Prints
 	 * caller (see sortEntries()).
 	 *
 	 * @return array list of ['uri','short','localId','date','time','printer',
-	 *   'badge','result','gcodes','items','params','texts','images'], where
-	 *   gcodes are ['label','uri'|null,'known'] part references.
+	 *   'badge','result','gcodes','items','params','texts','images','renders'],
+	 *   where gcodes are ['label','uri'|null,'known'] part references and
+	 *   renders are ['url','part','uri'] openscad renderings of the parts involved.
 	 */
 	public static function fetchEntries( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db, $subjectSql, array $subjectParams = [] ) {
 		$uris = [];
 		foreach( $db->fetchAll($subjectSql, $subjectParams) as $r ) $uris[$r['subject']] = true;
 		if( empty($uris) ) return [];
 
-		$gcodesByEntry = [];
+		$xrefsByEntry = [];
 		$entries = [];
 		$uris = array_keys($uris);
 		foreach( array_chunk($uris, 400) as $chunk ) {
@@ -78,20 +83,35 @@ class TOGoS_TS1010_Prints
 			foreach( $bySubject as $uri => $rows2 ) {
 				$pending = [];
 				$entries[$uri] = self::assemble($pu, $uri, TOGoS_TS1010_Parts::groupByPredicate($rows2), $pending);
-				$gcodesByEntry[$uri] = $pending;
+				$xrefsByEntry[$uri] = $pending;
 			}
 		}
 
 		// One existence check for every referenced part, so chips only link
 		// to parts actually loaded (unlinked labels stay visible as text).
-		$allGcode = [];
-		foreach( $gcodesByEntry as $pending ) foreach( $pending as $g ) $allGcode[$g] = true;
+		$allXref = [];
+		foreach( $xrefsByEntry as $pending ) foreach( $pending as $g ) $allXref[$g] = true;
 		$known = [];
-		$allGcode = array_keys($allGcode);
-		foreach( array_chunk($allGcode, 400) as $chunk ) {
+		$allXref = array_keys($allXref);
+		foreach( array_chunk($allXref, 400) as $chunk ) {
 			$in = implode(',', array_fill(0, count($chunk), '?'));
 			foreach( $db->fetchAll("SELECT DISTINCT subject FROM statement WHERE subject IN ($in)", $chunk) as $r ) {
 				$known[$r['subject']] = true;
+			}
+		}
+
+		// Openscad renderings of the referenced parts, so a print row shows
+		// what the part looks like without a visit to the part page.
+		$renders = [];
+		$renderPred = TOGoS_TS1010_Parts::PARTS.'openscadRendering';
+		foreach( array_chunk(array_keys($known), 400) as $chunk ) {
+			$in = implode(',', array_fill(0, count($chunk), '?'));
+			$rows = $db->fetchAll(
+				"SELECT subject, object FROM statement WHERE predicate = ? AND subject IN ($in)",
+				array_merge([$renderPred], $chunk)
+			);
+			foreach( $rows as $row ) {
+				if( TOGoS_TS1010_Parts::isHttp($row['object']) ) $renders[$row['subject']][] = $row['object'];
 			}
 		}
 
@@ -100,6 +120,13 @@ class TOGoS_TS1010_Prints
 			foreach( $entry['gcodes'] as $i => $gcode ) {
 				$entry['gcodes'][$i]['known'] = $gcode['uri'] !== null && isset($known[$gcode['uri']]);
 			}
+			$seen = [];
+			foreach( $xrefsByEntry[$uri] as $partUri ) {
+				if( !isset($renders[$partUri]) || ($seen[$partUri] ?? 0) >= self::RENDERS_PER_PART ) continue;
+				$seen[$partUri] = ($seen[$partUri] ?? 0) + 1;
+				$entry['renders'][] = ['url' => $renders[$partUri][0], 'part' => $pu->shortUri($partUri), 'uri' => $partUri];
+			}
+			$entry['renders'] = array_slice($entry['renders'], 0, self::MAX_RENDERS);
 			$out[] = $entry;
 		}
 		return $out;
@@ -128,6 +155,7 @@ class TOGoS_TS1010_Prints
 			'params' => [],
 			'texts' => [],
 			'images' => [],
+			'renders' => [],
 		];
 		if( preg_match('/^(\d{8})(?:T(\d{4}))?(?:-([A-Za-z0-9]+))?$/', $localId, $m) ) {
 			$entry['date'] = substr($m[1], 0, 4).'-'.substr($m[1], 4, 2).'-'.substr($m[1], 6, 2);
@@ -154,6 +182,11 @@ class TOGoS_TS1010_Prints
 				$pendingGcode[] = $object;
 			}
 		}
+		// The entry's own ID may be a part label (anchors like bt009c, and
+		// notes embedding p1149a); use it as a renders xref only -- the ID
+		// isn't an asserted gcodeRef, so it gets no chip.
+		$self = self::partUriForLabel($localId);
+		if( $self !== null ) $pendingGcode[] = $self;
 		foreach( ($byPred[self::RELATED_ITEM] ?? []) as $object ) {
 			$entry['items'][] = [
 				'label' => strpos($object, 'data:') === 0 ? TOGoS_TS1010_Parts::literalText($object) : $pu->shortUri($object),
@@ -176,19 +209,20 @@ class TOGoS_TS1010_Prints
 
 	/**
 	 * Map a gcode/anchor label like p1404a, bt009c, or gfm023 to the part URI
-	 * it slices (inverse of PageUtil::partIdName's ranges); trailing slice
-	 * letters stay out of the URI. Null when the label isn't part-shaped
-	 * (bare numbers stay null: ambiguous with other ID spaces).
+	 * it slices (inverse of PageUtil::partIdName's ranges). p-labels carry
+	 * batch/attempt junk after the number (p2560a8a); the part is still the
+	 * leading digits. bt/gfm stay strict: exactly the 3 padded digits, then
+	 * letters only. Null when the label isn't part-shaped (bare numbers stay
+	 * null: ambiguous with other ID spaces).
 	 */
 	public static function partUriForLabel( $label ) {
-		if( !preg_match('/^(gfm|bt|p)(\d+)[a-z]*$/i', $label, $m) ) return null;
-		$n = (int)$m[2];
-		switch( strtolower($m[1]) ) {
-			case 'gfm': $n += 500; break;
-			case 'bt': $n += 600; break;
-			case 'p': if( $n < 1000 ) return null; break;
+		if( preg_match('/^p(\d+)[a-z0-9]*$/i', $label, $m) ) {
+			$n = (int)$m[1];
+			return $n >= 1000 ? TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.$n : null;
 		}
-		return TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.$n;
+		if( preg_match('/^bt(\d{3})[a-z]*$/i', $label, $m) ) return TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.(600 + (int)$m[1]);
+		if( preg_match('/^gfm(\d{3})[a-z]*$/i', $label, $m) ) return TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.(500 + (int)$m[1]);
+		return null;
 	}
 
 	/** Human label for a gcode chip: the literal label, else shortUri(URI). */
@@ -231,8 +265,10 @@ class TOGoS_TS1010_Prints
 			if( $gcode['uri'] === $partUri ) return true;
 		}
 		if( $name === null ) return false;
-		if( preg_match('/^'.preg_quote($name, '/').'[a-z]*$/i', $entry['localId']) ) return true; // anchor
-		return (bool)preg_match('/-'.preg_quote($name, '/').'[a-z]*$/i', $entry['localId']); // notes ID
+		// (?![0-9]): the number is maximal, so a digit right after the name's
+		// digits means a different part (p24185x is not p2418).
+		if( preg_match('/^'.preg_quote($name, '/').'(?![0-9])[a-z0-9]*$/i', $entry['localId']) ) return true; // anchor
+		return (bool)preg_match('/-'.preg_quote($name, '/').'(?![0-9])[a-z0-9]*$/i', $entry['localId']); // notes ID
 	}
 
 	/**
@@ -240,7 +276,8 @@ class TOGoS_TS1010_Prints
 	 * given part: by gcodeRef URI, by slice-label prefix (data:,p1148...),
 	 * by anchor ID, or by log-entry ID label (notes:DATE-p1149a).
 	 */
-	public static function subjectsMentioningPart( TOGoS_TS1010_Database $db, $partUri ) {		$conds = ["predicate = ? AND object = ?"];
+	public static function subjectsMentioningPart( TOGoS_TS1010_Database $db, $partUri ) {
+		$conds = ["predicate = ? AND object = ?"];
 		$params = [self::GCODE_REF, $partUri];
 		$tail = null;
 		if( strpos($partUri, TOGoS_TS1010_PageUtil::PARTS_OID_ROOT) === 0 ) {
