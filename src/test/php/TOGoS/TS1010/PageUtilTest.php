@@ -53,6 +53,9 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			$pu->shortUri('tag:nuke24.net,2026-11:notes:20230729-TGA53H'), 'log entry IDs');
 		$this->assertEquals('work:gcodeRef',
 			$pu->shortUri('tag:nuke24.net,2026-11:work:gcodeRef'), 'work predicates');
+		$this->assertEquals('import:dffe983fece311ce',
+			$pu->shortUri('tag:nuke24.net,2026-11:togetl:document-imports:dffe983fece311ce'),
+			'import ids abbreviated git-style (beats the generic togetl: prefix)');
 	}
 
 	public function testPartIdNameRanges() {
@@ -132,9 +135,10 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 	public function testQueryCannotOverrideFrameworkHandle() {
 		// (historical): fortify must always bind $PU to the real PageUtil.
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry(dirname(__DIR__, 5)));
-		$blob = $pu->viewBlob('statements-table', ['rows' => [], 'PU' => 'hijack']);
+		$blob = $pu->viewBlob('all-statements',
+			['thisUri' => 'x', 'outgoing' => [], 'incoming' => [], 'PU' => 'hijack']);
 		$body = (string)$blob;
-		$this->assertTrue(strpos($body, 'All statements') !== false,
+		$this->assertTrue(strpos($body, 'No statements involve this URI') !== false,
 			'rendered despite a PU-clobber attempt');
 	}
 }

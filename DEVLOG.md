@@ -778,3 +778,28 @@ pending-amber (dark-mode-contrast versions of the previous colors).
   comment as three lines' work.
 - Live: p1148 5 out + 9 in -> (14) fold, h4 groups nested correctly,
   statements view untouched. Suite 13/125/274.
+
+### All statements = one combined table in the database's own shape (2026-12-04 - Master Qwen)
+
+- Architect dislike of grouped-by-predicate settled: the nerd fold is now
+  ONE table — subject | predicate | object | import | location — outgoing
+  and incoming rows merged, sorted by predicate. The viewed URI appears
+  literally as a .sthis chip in whichever column it occupies (14 chips
+  for p1148's 5+9 rows), so direction is self-evident and the count
+  matches the rows exactly. Statements view keeps grouped tables as the
+  alternative lens; the chips "Referenced by" fold stays the quick curation.
+- Width strategy: fixed table-layout + per-column %, CSS ellipsis
+  everywhere (copies full text, title hovers carry it — deliberately not
+  PHP truncation), shortUri abbreviations incl. NEW `import:` display
+  prefix (git-style hex ids; must precede the generic togetl: entry —
+  first-match ordering), literals rendered muted-italic with a pinned
+  leading `#` link to the exact stored value.
+- Literal `#` links are dead clicks in browsers that block top-level
+  data: navigation — logged in TODO.org (uri-res-style route or in-app
+  /raw?uri= text/plain echo; architect raised, not built yet).
+- Deleted the now-dead statements-table fragment (its PU-hijack test
+  repointed to all-statements). Fixed a pre-existing eaten newline at
+  the displayPrefixes array opening. refLink URI anchors gained
+  title=full-ref (clipping everywhere makes it load-bearing).
+- Live: p1148 14/14 rows+chips+import cells, 2470 28 chips/3 literal
+  cells, /imports shows import:<hex>; suite 13/125/275.

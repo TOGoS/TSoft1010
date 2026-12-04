@@ -2,7 +2,7 @@
 // The one entity page: presentation chosen by $view ('nice' | 'statements').
 // All sections share PageUtil::emitSectionStart/End (foldable by structure);
 // each call site picks its own default openness. Fragments: nice-head,
-// statements-table, incoming, parts-grid, print-entries.
+// all-statements, incoming, parts-grid, print-entries.
 // @see TOGoS_TS1010_PageAction_ShowAboutPage
 ?>
 <?php
@@ -62,17 +62,15 @@ $PU->emitHtmlBoilerplate(trim($pid.(($view === 'nice' && !empty($heading) && $he
 		<?php $PU->emitView('incoming', ['inboundByPredicate' => $inboundByPredicate, 'compact' => true, 'uri' => $uri]); ?>
 	<?php $PU->emitSectionEnd(); endif; ?>
 
-	<?php /* The raw tail, both directions to match its title: the full
-		outgoing table and the full incoming tables. The "Referenced by"
-		chips fold above is the quick curation; this is the completeness.
-		(Alternative shape on the architect's radar: split into two sibling
-		folds and drop the chips — three lines' work if preferred.) */ ?>
+	<?php /* The raw tail: ONE combined table in the database's own shape
+		(subject|predicate|object|import|location), both directions, the
+		viewed URI a chip in whichever column it sits -- grouping by
+		predicate was the wrong abstraction for the nerd section; rows
+		are the point. (Statements view keeps the grouped form as its
+		alternative lens.) */ ?>
 	<?php $PU->emitSectionStart('All statements', false, $count + $inboundCount); ?>
-		<h3 class="muted">All outgoing (<?= $PU->e($count) ?>)</h3>
-		<?php $PU->emitView('statements-table', $vars + ['noHeading' => true]); ?>
-		<h3 class="muted">All incoming (<?= $PU->e($inboundCount) ?>)</h3>
-		<?php $PU->emitView('incoming', [
-			'inboundByPredicate' => $inboundByPredicate, 'uri' => $uri, 'headingTag' => 'h4',
+		<?php $PU->emitView('all-statements', [
+			'thisUri' => $uri, 'outgoing' => $rows, 'incoming' => $inboundRows,
 		]); ?>
 	<?php $PU->emitSectionEnd(); ?>
 <?php endif; ?>
