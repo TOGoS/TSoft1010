@@ -10,8 +10,10 @@
  * toHtmlRef(); the document-level `content-type:` header (database predicate
  * togetl:contentType) is a legacy fallback the architect hopes to retire;
  * otherwise we guess — detect(), which delegates to togos/tsoft1009's
- * FormatHeuristics and applies a tail policy there (featureless prose stays
- * plain so hard newlines survive; TEF/XML/JSON render escaped).
+ * FormatHeuristics and applies a hint-level tail policy there (featureless
+ * prose takes the library's flowed-Markdown default; structurally-hinted
+ * lines like timestamps and quotes stay plain so their newlines survive;
+ * TEF/XML/JSON render escaped).
  *
  * Rich text is parsed for real by togos/tsoft1009 (org/markdown -> model tree
  * -> HTMLEmitter, wrapped as a Fragment root so we get body-only output). The
@@ -45,6 +47,15 @@ class TOGoS_TS1010_DescriptionFormatter
 		'md-atx-heading', 'md-link', 'md-refdef', 'md-fence', 'md-setext',
 		'md-table-separator', 'md-bold',
 		'atx-h1', // lone `# h1`: Org comment vs md heading; we read it as md
+	];
+
+	/** List/table/code shapes both parsers render identically. */
+	private const GENERIC_SHAPE_HINTS = ['bullet', 'ordered-item', 'table-row', 'inline-code'];
+
+	/** Hints whose lines carry meaning the dialect parsers would flow away. */
+	private const LINE_STRUCTURE_HINTS = [
+		'org-diary-timestamp', 'org-datestamp', 'org-planning',
+		'org-description-list', 'md-quote',	// 0.4.6 renamed 'quote' -> 'md-quote'
 	];
 
 	/**
@@ -84,45 +95,55 @@ class TOGoS_TS1010_DescriptionFormatter
 	}
 
 	/**
-	 * Guess the flavor of $text by delegating to togos/tsoft1009's
-	 * FormatHeuristics and applying our tail policy to the same evidence.
+	 * Guess the flavor of $text using togos/tsoft1009's FormatHeuristics
+	 * throughout -- score() for evidence, decide() for the verdict -- with
+	 * exactly one VETO class, informed by render-behaviour probes (2026-12-04):
 	 *
-	 * The library's decide() is tuned for whole documents; untyped literals
-	 * here are TEF field values, where diary-style dates and leading '>' or
-	 * numeric list lines are incidental, not dialect evidence. So a rich
-	 * classification requires a DISTINCTIVE_ORG/DISTINCTIVE_MD hint (or a
-	 * line-initial `* ` -- the Org single-star headline the library cannot
-	 * claim uniquely against Markdown bullets; we keep the legacy Org
-	 * reading). Featureless prose stays PLAIN, so hard newlines survive via
-	 * nl2br rather than the library's flowed-as-Markdown default; plain
-	 * bullet lists read as Markdown. Non-dialect stops (TEF/XML/JSON) and
-	 * preformat-dominated text render PLAIN; an unresolved Org/Markdown tie
-	 * goes to Markdown, the forgiving superset.
+	 *  - Text whose sole evidence is LINE_STRUCTURE_HINTS (diary/date stamps,
+	 *    planning lines, `::` description lists, leading-'> ' quotes) decides
+	 *    Org or Markdown, but neither parser preserves those lines' breaks --
+	 *    timestamped logs and quotes flow into one paragraph. PLAIN's nl2br
+	 *    renders them faithfully, so there we veto to PLAIN.
+	 *  - Everything else defers to the library: featureless prose flows as its
+	 *    Markdown default (source hard-wraps are formatting, not content --
+	 *    architect call); bullets, ordered lists, bare pipe tables and inline
+	 *    code all render as real <ul>/<table>/<code> through its Org/Markdown
+	 *    verdicts (an earlier blanket veto discarded them, and a star-line
+	 *    special rule proved redundant -- the library reaches Org for `* `
+	 *    bullets via its generic-shape tiebreak on its own).
+	 *  - Stops (HTML/XML/JSON/TEF), empty and preformat-dominated text stay
+	 *    the library's call via fromLibraryType(); the genuine Org/Markdown
+	 *    tie (AMBIGUOUS) resolves to Markdown, the forgiving superset.
 	 *
-	 * The remaining ambiguity is fundamental, not a parser gap, so declared
-	 * content-types (data: URI slot, togetl:contentType) remain the way to
-	 * force a reading -- and real Org sources arrive typed already.
+	 * Declared content-types (data: URI slot, togetl:contentType) still
+	 * outrank all of this -- the guess only serves the untyped.
 	 *
 	 * @see TOGoS_TS1009_Parser_FormatHeuristics
 	 */
 	public static function detect( $text ) {
 		$hints = TOGoS_TS1009_Parser_FormatHeuristics::score(new Nife_StringBlob($text));
 		$lib = TOGoS_TS1009_Parser_FormatHeuristics::decide($hints);
+		if( $lib === TOGoS_TS1009_Common_ContentTypes::AMBIGUOUS ) {
+			return self::MARKDOWN; // genuine dialect tie: forgiving superset wins
+		}
+		$mapped = self::fromLibraryType($lib);
 		if( $lib !== TOGoS_TS1009_Common_ContentTypes::ORG
-			&& $lib !== TOGoS_TS1009_Common_ContentTypes::MARKDOWN
-			&& $lib !== TOGoS_TS1009_Common_ContentTypes::AMBIGUOUS ) {
-			$mapped = self::fromLibraryType($lib); // HTML/XML/JSON/TEF/PLAIN
-			return $mapped === null ? self::PLAIN : $mapped;
+			&& $lib !== TOGoS_TS1009_Common_ContentTypes::MARKDOWN ) {
+			return $mapped === null ? self::PLAIN : $mapped; // stops + preformat
 		}
 		foreach( self::DISTINCTIVE_ORG as $hint ) {
 			if( isset($hints[$hint]) ) return self::ORG;
 		}
-		if( preg_match('/^\*+\s/m', $text) ) return self::ORG; // line-initial star
 		foreach( self::DISTINCTIVE_MD as $hint ) {
 			if( isset($hints[$hint]) ) return self::MARKDOWN;
 		}
-		if( isset($hints['bullet']) ) return self::MARKDOWN; // simple lists render fine
-		return self::PLAIN; // incidental dates/quotes/featureless prose
+		foreach( self::GENERIC_SHAPE_HINTS as $hint ) {
+			if( isset($hints[$hint]) ) return $mapped; // both parsers render it
+		}
+		foreach( self::LINE_STRUCTURE_HINTS as $hint ) {
+			if( isset($hints[$hint]) ) return self::PLAIN; // breaks are the content
+		}
+		return $mapped; // featureless: the library's flowed-Markdown default
 	}
 
 	/**
