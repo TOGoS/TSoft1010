@@ -616,3 +616,31 @@ pending-amber (dark-mode-contrast versions of the previous colors).
 - Live: /prints 120ms, 165 render thumbs; 103/294 print events get renders
   (rest have no resolvable gcode or unrendered parts); p2560a8a chip now
   links; suite 13/122/266.
+
+### TS1009 0.4.4 FormatHeuristics::guessType adopted for detect() (2026-12-03 - Master Qwen)
+
+- Bumped togos/tsoft1009 ^0.4.2 -> ^0.4.4; DescriptionFormatter::detect()'s
+  hand-rolled regexes replaced by score()+decide() with a C15004-side tail
+  policy -- the library exposes its evidence exactly for this.
+- Why not naive delegation: guessType defaults featureless prose to
+  MARKDOWN ("renders correctly either way") and treats leading '>' lines and
+  [2019-07-12...] diary stamps as Org evidence. That would have reflowed
+  2,390/2,393 untyped TEF literals into flowed markdown paragraphs, and
+  turned per-line activity logs into one <p>. Our untyped literals ARE TEF
+  prose (real Org arrives typed data:text/org); hard newlines are
+  load-bearing.
+- Tail policy: rich classification needs a DISTINCTIVE_ORG/DISTINCTIVE_MD
+  hint (line-initial `* ` kept as legacy Org). Featureless/quote/timestamp
+  text -> PLAIN (nl2br); bare bullet lists -> MARKDOWN; atx-h1 tie ->
+  MARKDOWN; TEF/XML/JSON stops -> PLAIN escaped; HTML unchanged.
+- resolveType now canonicalizes declared types via ContentTypes::normalize
+  (aliases like text/x-org, text/md honored; parameters stripped); unknown
+  declarations still fall through to detection.
+- Corpus effect: 21 literals upgraded -- org `+---+` and md `---` pipe
+  tables now render as <table>, #+begin_quote blocks as <pre> -- zero
+  downgrades. Existing tests pass unmodified; +1 test case pinning the
+  policy. Suite 13/123/271. Live: /prints shows OrgLiteral blocks; no
+  fatals.
+- Note for the importer thread: once cousin's Org-table branch lands,
+  typed refs will outrank detection anyway; the string-processing gcode
+  label fallback stays as fallback.

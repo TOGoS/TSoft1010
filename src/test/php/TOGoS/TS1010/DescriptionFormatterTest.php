@@ -51,6 +51,26 @@ class TOGoS_TS1010_DescriptionFormatterTest extends TOGoS_SimplerTest_TestCase
 			TOGoS_TS1010_DescriptionFormatter::detect('the *very* thin walls'), 'bare emphasis not guessed');
 	}
 
+	public function testTailPolicyIncidentalShapesStayPlain() {
+		$DF = 'TOGoS_TS1010_DescriptionFormatter';
+		// TEF-sourced literals commonly hold diary-style dates and quote
+		// lines; the library reads those as Org evidence, our tail policy
+		// does not -- hard newlines (nl2br) must survive.
+		$this->assertEquals('text/plain',
+			$DF::detect("[2019-07-12T09:58]--[10:01]\n[2019-07-12T10:16] - wiped\n"),
+			'timestamp log lines stay plain');
+		$this->assertEquals('text/plain',
+			$DF::detect("> Dries in 25 minutes\n> For wood & more\n"),
+			'quote lines stay plain');
+		// But distinctive dialect markers do upgrade.
+		$this->assertEquals('text/org',
+			$DF::detect("#+begin_quote\nquoted\n#+end_quote\n"), 'org literal block');
+		$this->assertEquals('text/markdown',
+			$DF::detect("Count\n\n| A | B |\n|---|---|\n| 1 | 2 |\n"), 'md pipe table');
+		$html = $DF::toHtml("| Item | Len |\n|------+-----|\n| rod  | 4in |\n");
+		$this->assertContainsText('<table>', $html, 'org plus-separator table renders');
+	}
+
 	public function testDeclaredTypeWins() {
 		// detect() would call this plain; declaring markdown must parse it rich.
 		$this->assertContainsText('<strong>bold</strong>',

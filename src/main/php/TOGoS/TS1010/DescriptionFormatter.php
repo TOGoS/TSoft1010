@@ -9,7 +9,9 @@
  * URI carries in its own type slot (`data:text/markdown,...`), read by
  * toHtmlRef(); the document-level `content-type:` header (database predicate
  * togetl:contentType) is a legacy fallback the architect hopes to retire;
- * otherwise we guess — that guess is detect(), the only heuristic left here.
+ * otherwise we guess — detect(), which delegates to togos/tsoft1009's
+ * FormatHeuristics and applies a tail policy there (featureless prose stays
+ * plain so hard newlines survive; TEF/XML/JSON render escaped).
  *
  * Rich text is parsed for real by togos/tsoft1009 (org/markdown -> model tree
  * -> HTMLEmitter, wrapped as a Fragment root so we get body-only output). The
@@ -21,8 +23,9 @@
  * for now (our sources are self-annotating).
  *
  * Remaining stopgaps: the HTML fragment path trusts its source outright
- * (TS1009's HTML parser is the library's named gap), and detect() cannot
- * resolve genuinely ambiguous syntax.
+ * (TS1009's HTML parser is the library's named gap), and detect()'s tail
+ * policy resolves TEF-incidental shapes but cannot decide genuinely
+ * ambiguous syntax.
  */
 class TOGoS_TS1010_DescriptionFormatter
 {
@@ -31,6 +34,18 @@ class TOGoS_TS1010_DescriptionFormatter
 	public const MARKDOWN = 'text/markdown';
 	public const ORG = 'text/org';
 	public const HTML = 'text/html';
+
+	/** Hint names whose presence means "this really is the dialect". */
+	private const DISTINCTIVE_ORG = [
+		'org-directive', 'org-headline', 'org-todo', 'org-link',
+		'org-description-list', 'org-planning', 'org-drawer', 'org-literal',
+		'org-table-separator',
+	];
+	private const DISTINCTIVE_MD = [
+		'md-atx-heading', 'md-link', 'md-refdef', 'md-fence', 'md-setext',
+		'md-table-separator', 'md-bold',
+		'atx-h1', // lone `# h1`: Org comment vs md heading; we read it as md
+	];
 
 	/**
 	 * Render a stored IDB-ref literal as HTML. Type precedence: the ref's own
@@ -69,24 +84,45 @@ class TOGoS_TS1010_DescriptionFormatter
 	}
 
 	/**
-	 * Guess the flavor of $text. The remaining ambiguity is fundamental, not
-	 * a parser gap: bare emphasis like "*very* thin" is valid in Markdown, in
-	 * Org, and in neither as prose — no parser can pick, so we default to the
-	 * safe (plain) reading and let declared content-types opt into rich.
+	 * Guess the flavor of $text by delegating to togos/tsoft1009's
+	 * FormatHeuristics and applying our tail policy to the same evidence.
+	 *
+	 * The library's decide() is tuned for whole documents; untyped literals
+	 * here are TEF field values, where diary-style dates and leading '>' or
+	 * numeric list lines are incidental, not dialect evidence. So a rich
+	 * classification requires a DISTINCTIVE_ORG/DISTINCTIVE_MD hint (or a
+	 * line-initial `* ` -- the Org single-star headline the library cannot
+	 * claim uniquely against Markdown bullets; we keep the legacy Org
+	 * reading). Featureless prose stays PLAIN, so hard newlines survive via
+	 * nl2br rather than the library's flowed-as-Markdown default; plain
+	 * bullet lists read as Markdown. Non-dialect stops (TEF/XML/JSON) and
+	 * preformat-dominated text render PLAIN; an unresolved Org/Markdown tie
+	 * goes to Markdown, the forgiving superset.
+	 *
+	 * The remaining ambiguity is fundamental, not a parser gap, so declared
+	 * content-types (data: URI slot, togetl:contentType) remain the way to
+	 * force a reading -- and real Org sources arrive typed already.
+	 *
+	 * @see TOGoS_TS1009_Parser_FormatHeuristics
 	 */
 	public static function detect( $text ) {
-		$t = ltrim($text);
-		if( $t === '' ) return self::PLAIN;
-		if( $t[0] === '<' ) return self::HTML;
-		if( preg_match('/^\*+\s+/m', $t) || strpos($t, '[[') !== false
-			|| strpos($t, ':PROPERTIES:') !== false ) {
-			return self::ORG;
+		$hints = TOGoS_TS1009_Parser_FormatHeuristics::score(new Nife_StringBlob($text));
+		$lib = TOGoS_TS1009_Parser_FormatHeuristics::decide($hints);
+		if( $lib !== TOGoS_TS1009_Common_ContentTypes::ORG
+			&& $lib !== TOGoS_TS1009_Common_ContentTypes::MARKDOWN
+			&& $lib !== TOGoS_TS1009_Common_ContentTypes::AMBIGUOUS ) {
+			$mapped = self::fromLibraryType($lib); // HTML/XML/JSON/TEF/PLAIN
+			return $mapped === null ? self::PLAIN : $mapped;
 		}
-		if( preg_match('/^#{1,6}\s+/m', $t) || strpos($t, '![') !== false
-			|| preg_match('/\[[^\]]+\]\([^)]+\)/', $t) || preg_match('/^\s*[-*]\s+/m', $t) ) {
-			return self::MARKDOWN;
+		foreach( self::DISTINCTIVE_ORG as $hint ) {
+			if( isset($hints[$hint]) ) return self::ORG;
 		}
-		return self::PLAIN;
+		if( preg_match('/^\*+\s/m', $text) ) return self::ORG; // line-initial star
+		foreach( self::DISTINCTIVE_MD as $hint ) {
+			if( isset($hints[$hint]) ) return self::MARKDOWN;
+		}
+		if( isset($hints['bullet']) ) return self::MARKDOWN; // simple lists render fine
+		return self::PLAIN; // incidental dates/quotes/featureless prose
 	}
 
 	/**
@@ -111,10 +147,35 @@ class TOGoS_TS1010_DescriptionFormatter
 	}
 
 	private static function resolveType( $text, $declared ) {
-		foreach( [ self::PLAIN, self::MARKDOWN, self::ORG, self::HTML ] as $type ) {
-			if( $declared !== null && stripos($declared, $type) !== false ) return $type;
+		// normalize() handles parameters and aliases (text/x-org, text/md, ...);
+		// unrecognized declarations fall through to content detection.
+		if( $declared !== null && trim($declared) !== '' ) {
+			$mapped = self::fromLibraryType(TOGoS_TS1009_Common_ContentTypes::normalize($declared));
+			if( $mapped !== null ) return $mapped;
 		}
 		return self::detect($text);
+	}
+
+	/**
+	 * Map a library ContentTypes value onto this class's four renderable
+	 * flavors; null for anything unrecognized (caller falls through). Types
+	 * without a dedicated renderer here (TEF/XML/JSON) are safest escaped.
+	 */
+	private static function fromLibraryType( $libraryType ) {
+		switch( $libraryType ) {
+			case TOGoS_TS1009_Common_ContentTypes::ORG: return self::ORG;
+			case TOGoS_TS1009_Common_ContentTypes::MARKDOWN: return self::MARKDOWN;
+			case TOGoS_TS1009_Common_ContentTypes::HTML: return self::HTML;
+			case TOGoS_TS1009_Common_ContentTypes::PLAIN:
+			case TOGoS_TS1009_Common_ContentTypes::TEF:
+			case TOGoS_TS1009_Common_ContentTypes::XML:
+			case TOGoS_TS1009_Common_ContentTypes::JSON: return self::PLAIN;
+			case TOGoS_TS1009_Common_ContentTypes::AMBIGUOUS:
+				// Org and Markdown tie; Markdown is the forgiving superset
+				// (`# h1` becomes a heading there, a comment in Org).
+				return self::MARKDOWN;
+			default: return null;
+		}
 	}
 
 	/**

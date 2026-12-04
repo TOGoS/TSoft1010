@@ -7,7 +7,7 @@
 		"php": ">=7.4",
 		"ryprop/nife": "^0.2.12",
 		"togos/action": "^1.0.0",
-		"togos/tsoft1009": "^0.4.2"
+		"togos/tsoft1009": "^0.4.4"
 	},
 	"require-dev": {
 		"togos/simpler-test": "^1.2"
