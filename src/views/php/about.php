@@ -41,7 +41,7 @@ $PU->emitHtmlBoilerplate(trim($pid.(($view === 'nice' && !empty($heading) && $he
 	<?php $vars = get_defined_vars(); // page params for the fragments (they do not inherit scope) ?>
 	<?php $PU->emitView('nice-head', $vars); ?>
 
-	<?php if( isset($members) ): ?>
+	<?php if( !empty($showMembers) ): ?>
 		<h2 class="section-h">Members</h2>
 		<?php if( !empty($members) ):
 			$PU->emitView('parts-grid', ['parts' => $members]);
@@ -55,14 +55,20 @@ $PU->emitHtmlBoilerplate(trim($pid.(($view === 'nice' && !empty($heading) && $he
 		<?php $PU->emitView('print-entries', ['entries' => $printEntries]); ?>
 	<?php endif; ?>
 
-	<?php /* Collapsed by default: raw rows stay one click away for entities
-		whose facts (e.g. GcodeFile slicing settings) match no curated slot,
-		without cluttering the ones that fill them. */ ?>
+	<?php /* The two raw-ish tails, folded alike: who points here, and every
+		restatement of the above. Collapsed by default so curated content
+		speaks first; GcodeFile-style strays stay one click down. */ ?>
 	<style>
 	.stmt-details { margin: 1.1rem 0 .4rem; }
 	.stmt-details > summary { cursor: pointer; color: var(--muted, #98a3ad); font-weight: 600; }
 	.stmt-details[open] > summary { margin-bottom: .3rem; }
 	</style>
+	<?php if( !empty($inboundByPredicate) ): ?>
+	<details class="stmt-details">
+		<summary>Referenced by (<?= $PU->e($inboundCount) ?>)</summary>
+		<?php $PU->emitView('incoming', ['inboundByPredicate' => $inboundByPredicate, 'compact' => true, 'uri' => $uri]); ?>
+	</details>
+	<?php endif; ?>
 	<details class="stmt-details">
 		<summary>All statements (<?= $PU->e($count) ?>)</summary>
 		<?php $PU->emitView('statements-table', $vars + ['noHeading' => true]); ?>
