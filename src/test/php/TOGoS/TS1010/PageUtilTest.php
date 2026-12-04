@@ -42,16 +42,6 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 		$this->assertTrue(strpos($again, 'lit-pop-2') !== false, 'per-instance unique ids');
 	}
 
-	public function testLiteralTooltipDecodes() {
-		$T = 'TOGoS_TS1010_PageUtil';
-		$this->assertEquals('2x2 cap &#039;here&#039;',
-			$T::literalTooltip("data:,2x2%20cap%20%27here%27"),
-			'decoded and attribute-safe, not raw percent-form');
-		$this->assertEquals('42 [|xsd:integer]', $T::literalTooltip('data:,42|xsd:integer'),
-			'pipeline tail surfaced visibly on hover');
-		$this->assertEquals('plain', $T::literalTooltip('plain'), 'non-data values pass through');
-	}
-
 	public function testEmitSectionPair() {
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		ob_start();

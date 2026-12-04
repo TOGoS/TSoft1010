@@ -1005,3 +1005,20 @@ pending-amber (dark-mode-contrast versions of the previous colors).
   interim AMBIGUOUS/featureless mappings deleted when the library adopts
   rules 1b/3; app decisions reduced to parse-known-types + never-format-
   a-blob.
+
+### TS1009 0.4.8: guessType owns the decision process; detect() collapses (2026-12-04 - TS1010 Qwen)
+
+- Bump 0.4.6 -> 0.4.8: the format-guessing branch landed the architect's
+  pseudocode as decide()'s tier ladder (strong tells -> compare, tie ->
+  DEFAULT_MARKDOWNISH == text/org; preformatted-look -> plain; weak
+  comparison; default Org), guessType never leaks AMBIGUOUS, and
+  summarizeHints buckets are renamed to state their role.
+- detect() collapses to fromLibraryType(guessType($text)) -- the two
+  interim mappings (AMBIGUOUS->Org, featureless-md->Org) deleted; the
+  app's only remaining type decisions are the specified-vs-unspecified
+  contract and never-format-a-blob.
+- Cruft purge: PageUtil::literalTooltip (superseded by literalPopover in
+  the rich-hover round) and its test deleted; stale doc references fixed.
+- Suite 13/126/294; behavioral spot-checks match the pseudocode table
+  (featureless->org, bare # -> org comment, quotes -> markdown, dense
+  diary -> org, indented -> plain, empty -> plain).

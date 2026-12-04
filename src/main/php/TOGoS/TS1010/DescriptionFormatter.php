@@ -11,10 +11,10 @@
  * togetl:contentType) is a legacy fallback the architect hopes to retire;
  * otherwise (and ONLY otherwise -- a specified type is never overridden by
  * guessing, however unrecognised; non-text majors are not shown as text at
- * all) we guess via detect(): the architect's decision process (tells ->
- * that dialect, ambiguous -> Org, preformatted-look -> plain, default Org),
- * computed over togos/tsoft1009 FormatHeuristics evidence. TEF/XML/JSON
- * stops render escaped.
+ * all) we ask togos/tsoft1009's FormatHeuristics::guessType(), which owns
+ * the decision process itself (tells -> that dialect; ties and featureless
+ * text -> Org; a preformatted look -> plain). Unrecognised types, including
+ * TEF/XML/JSON stops, render escaped.
  *
  * Rich text is parsed for real by togos/tsoft1009 (org/markdown -> model tree
  * -> HTMLEmitter, wrapped as a Fragment root so we get body-only output). The
@@ -118,37 +118,19 @@ class TOGoS_TS1010_DescriptionFormatter
 	}
 
 	/**
-	 * Guess the flavor of $text -- a direct encoding of the architect's
-	 * decision process (2026-12-04):
+	 * Guess the flavor of $text: entirely the library's call (TS1009
+	 * v0.4.8 implements the architect's decision process -- dialect
+	 * tells win, ties and featureless text default to Org, a
+	 * preformatted look means plain). This method only maps the
+	 * canonical MIME result onto this class's renderable flavors; an
+	 * unrecognized verdict (should one ever appear) escapes as plain.
 	 *
-	 *   1. Obvious signs of markdown and/or org? -> that dialect;
-	 *      ambiguous which -> Org.
-	 *   2. Lacking any signs, looks preformatted? -> text/plain.
-	 *   3. Otherwise -> Org.
-	 *
-	 * Evidence and verdicts come from togos/tsoft1009's FormatHeuristics.
-	 * Two interim mappings exist ONLY because the vendored library still
-	 * differs from the spec (raised with TS1009 Qwen): its AMBIGUOUS tie
-	 * maps to Org (rule 1b), and its featureless Markdown default maps to
-	 * Org when no dialect bucket was filled (rule 3). Diary/date/quote/
-	 * planning hints are ordinary dialect TELLS -- the "structure veto"
-	 * that once flattened dense timestamp logs here was a caller-side
-	 * invention, withdrawn 2026-12-04: both parsers (and real org export)
-	 * flow consecutive lines into one paragraph, and that is accepted.
-	 *
-	 * @see TOGoS_TS1009_Parser_FormatHeuristics
+	 * @see TOGoS_TS1009_Parser_FormatHeuristics::guessType()
 	 */
 	public static function detect( $text ) {
-		$hints = TOGoS_TS1009_Parser_FormatHeuristics::score(new Nife_StringBlob($text));
-		$lib = TOGoS_TS1009_Parser_FormatHeuristics::decide($hints);
-		if( $lib === TOGoS_TS1009_Common_ContentTypes::AMBIGUOUS ) return self::ORG; // rule 1b
-		$mapped = self::fromLibraryType($lib);
-		if( $mapped === null ) return self::PLAIN;	// stops already spoken; unknown -> escaped
-		if( $lib === TOGoS_TS1009_Common_ContentTypes::MARKDOWN ) {
-			$c = TOGoS_TS1009_Parser_FormatHeuristics::summarizeHints($hints);
-			return $c['md'] > 0 ? self::MARKDOWN : self::ORG;	// rule 3 vs a real md majority
-		}
-		return $mapped;
+		$mapped = self::fromLibraryType(
+			TOGoS_TS1009_Parser_FormatHeuristics::guessType($text));
+		return $mapped === null ? self::PLAIN : $mapped;
 	}
 
 	/**
