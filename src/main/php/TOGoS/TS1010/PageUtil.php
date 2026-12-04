@@ -31,6 +31,7 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		'tag:nuke24.net,2026-11:prints:' => 'print:',
 		'tag:nuke24.net,2026-11:notes:' => 'note:',
 		'tag:nuke24.net,2026-11:thingies:anchor:' => 'anchor:',
+		'tag:nuke24.net,2026-11:thingies:gcode:' => 'gcode:',
 		'http://www.w3.org/1999/02/22-rdf-syntax-ns#' => 'rdf:',
 		'http://www.w3.org/2000/01/rdf-schema#' => 'rdfs:',
 		'http://www.w3.org/2001/XMLSchema#' => 'xsd:',

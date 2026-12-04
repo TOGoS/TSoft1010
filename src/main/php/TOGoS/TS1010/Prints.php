@@ -32,6 +32,9 @@ class TOGoS_TS1010_Prints
 	public const RELATED_ITEM = self::WORK.'relatedItem';
 	public const RESULT = self::WORK.'result';
 	public const DEPICTION = 'http://xmlns.com/foaf/0.1/depiction';
+	public const SLICED_FROM_PART = self::WORK.'slicedFromPart';
+	public const WAS_GENERATED_BY = 'http://www.w3.org/ns/prov#wasGeneratedBy';
+	public const GCODE_ROOT = 'tag:nuke24.net,2026-11:thingies:gcode:';
 
 	/** Openscad renders per referenced part, and per entry overall. */
 	public const RENDERS_PER_PART = 1;
@@ -59,10 +62,19 @@ class TOGoS_TS1010_Prints
 	 * selection SQL (must yield a `subject` column). Ordering is left to the
 	 * caller (see sortEntries()).
 	 *
+	 * Three graph hops beyond the entries' own statements: gcodeRef targets
+	 * are GcodeFile nodes whose slicedFromPart gives the typed part link
+	 * (string-parsing the node's name is the fallback when the fact is
+	 * missing); PrintedItems link back at PrintEvents via prov:wasGeneratedBy
+	 * (inbound, indexed by statement_object); and the referenced parts'
+	 * openscad renderings ride along.
+	 *
 	 * @return array list of ['uri','short','localId','date','time','printer',
-	 *   'badge','result','gcodes','items','params','texts','images','renders'],
-	 *   where gcodes are ['label','uri'|null,'known'] part references and
-	 *   renders are ['url','part','uri'] openscad renderings of the parts involved.
+	 *   'badge','result','gcodes','items','produced','params','texts',
+	 *   'images','renders'], where gcodes are ['label','uri'|null,'gcodeUri',
+	 *   'known','nodeKnown'] part references (uri = resolved part), items are
+	 *   related items minus those already listed as produced, and renders are
+	 *   ['url','part','uri'] openscad renderings of the parts involved.
 	 */
 	public static function fetchEntries( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db, $subjectSql, array $subjectParams = [] ) {
 		$uris = [];
@@ -70,6 +82,7 @@ class TOGoS_TS1010_Prints
 		if( empty($uris) ) return [];
 
 		$xrefsByEntry = [];
+		$nodesByEntry = [];
 		$entries = [];
 		$uris = array_keys($uris);
 		foreach( array_chunk($uris, 400) as $chunk ) {
@@ -82,15 +95,45 @@ class TOGoS_TS1010_Prints
 			foreach( $rows as $row ) $bySubject[$row['subject']][] = $row;
 			foreach( $bySubject as $uri => $rows2 ) {
 				$pending = [];
-				$entries[$uri] = self::assemble($pu, $uri, TOGoS_TS1010_Parts::groupByPredicate($rows2), $pending);
+				$gcodeNodes = [];
+				$entries[$uri] = self::assemble($pu, $uri, TOGoS_TS1010_Parts::groupByPredicate($rows2), $pending, $gcodeNodes);
 				$xrefsByEntry[$uri] = $pending;
+				$nodesByEntry[$uri] = $gcodeNodes;
 			}
 		}
 
-		// One existence check for every referenced part, so chips only link
-		// to parts actually loaded (unlinked labels stay visible as text).
+		// Hop one: gcode node -> part, the typed fact, where asserted.
+		$allNodes = [];
+		foreach( $nodesByEntry as $nodes ) foreach( $nodes as $n ) $allNodes[$n] = true;
+		$partOfNode = [];
+		foreach( array_chunk(array_keys($allNodes), 400) as $chunk ) {
+			$in = implode(',', array_fill(0, count($chunk), '?'));
+			foreach( $db->fetchAll(
+				"SELECT subject, object FROM statement WHERE predicate = ? AND subject IN ($in)",
+				array_merge([self::SLICED_FROM_PART], $chunk)
+			) as $row ) {
+				if( !isset($partOfNode[$row['subject']]) ) $partOfNode[$row['subject']] = $row['object'];
+			}
+		}
+
+		// Hop two: items produced by these entries (inbound wasGeneratedBy).
+		$producedBy = [];
+		foreach( array_chunk($uris, 400) as $chunk ) {
+			$in = implode(',', array_fill(0, count($chunk), '?'));
+			foreach( $db->fetchAll(
+				"SELECT subject, object FROM statement WHERE predicate = ? AND object IN ($in)",
+				array_merge([self::WAS_GENERATED_BY], $chunk)
+			) as $row ) {
+				$producedBy[$row['object']][] = $row['subject'];
+			}
+		}
+
+		// One existence check for everything xref'd (parts, direct URIs,
+		// gcode nodes), so chips only link to things actually loaded.
 		$allXref = [];
 		foreach( $xrefsByEntry as $pending ) foreach( $pending as $g ) $allXref[$g] = true;
+		foreach( $allNodes as $node => $_ ) $allXref[$node] = true;
+		foreach( $partOfNode as $part ) $allXref[$part] = true;
 		$known = [];
 		$allXref = array_keys($allXref);
 		foreach( array_chunk($allXref, 400) as $chunk ) {
@@ -117,11 +160,26 @@ class TOGoS_TS1010_Prints
 
 		$out = [];
 		foreach( $entries as $uri => $entry ) {
+			$xrefs = $xrefsByEntry[$uri];
 			foreach( $entry['gcodes'] as $i => $gcode ) {
-				$entry['gcodes'][$i]['known'] = $gcode['uri'] !== null && isset($known[$gcode['uri']]);
+				if( $gcode['gcodeUri'] !== null ) {
+					$typed = $partOfNode[$gcode['gcodeUri']] ?? $gcode['uri']; // typed beats label-parse
+					$entry['gcodes'][$i]['uri'] = $typed;
+					if( $typed !== null ) $xrefs[] = $typed;
+					$entry['gcodes'][$i]['nodeKnown'] = isset($known[$gcode['gcodeUri']]);
+				}
+				$entry['gcodes'][$i]['known'] = $entry['gcodes'][$i]['uri'] !== null && isset($known[$entry['gcodes'][$i]['uri']]);
 			}
+			$produced = [];
+			foreach( ($producedBy[$uri] ?? []) as $itemUri ) {
+				$produced[] = ['label' => $pu->shortUri($itemUri), 'uri' => $itemUri];
+			}
+			$entry['produced'] = $produced;
+			$producedSet = array_column($produced, 'uri');
+			$entry['items'] = array_values(array_filter($entry['items'],
+				function( $item ) use( $producedSet ) { return $item['uri'] === null || !in_array($item['uri'], $producedSet); }));
 			$seen = [];
-			foreach( $xrefsByEntry[$uri] as $partUri ) {
+			foreach( $xrefs as $partUri ) {
 				if( !isset($renders[$partUri]) || ($seen[$partUri] ?? 0) >= self::RENDERS_PER_PART ) continue;
 				$seen[$partUri] = ($seen[$partUri] ?? 0) + 1;
 				$entry['renders'][] = ['url' => $renders[$partUri][0], 'part' => $pu->shortUri($partUri), 'uri' => $partUri];
@@ -133,10 +191,12 @@ class TOGoS_TS1010_Prints
 	}
 
 	/**
-	 * @param array $pendingGcode out: part URIs this entry references, for
-	 * the caller's existence check.
+	 * @param array $pendingGcode out: part/direct URIs this entry references,
+	 * for the caller's existence check.
+	 * @param array $gcodeNodes out: GcodeFile node URIs, for the caller's
+	 * slicedFromPart hop.
 	 */
-	private static function assemble( TOGoS_TS1010_PageUtil $pu, $uri, array $byPred, array &$pendingGcode ) {
+	private static function assemble( TOGoS_TS1010_PageUtil $pu, $uri, array $byPred, array &$pendingGcode, array &$gcodeNodes ) {
 		$short = $pu->shortUri($uri);
 		$localId = $short;
 		$pos = strrpos($localId, ':');
@@ -152,6 +212,7 @@ class TOGoS_TS1010_Prints
 			'result' => null,
 			'gcodes' => [],
 			'items' => [],
+			'produced' => [],
 			'params' => [],
 			'texts' => [],
 			'images' => [],
@@ -170,15 +231,33 @@ class TOGoS_TS1010_Prints
 		if( $result !== null ) $entry['result'] = TOGoS_TS1010_Parts::literalText($result);
 
 		foreach( ($byPred[self::GCODE_REF] ?? []) as $object ) {
-			if( strpos($object, 'data:') === 0 ) {
+			if( strpos($object, self::GCODE_ROOT) === 0 ) {
+				// A GcodeFile node: the part comes from its slicedFromPart
+				// fact (resolved by the caller); the label-parse is fallback.
+				$label = substr($object, strlen(self::GCODE_ROOT));
+				$entry['gcodes'][] = [
+					'label' => $label, 'uri' => self::partUriForLabel($label),
+					'gcodeUri' => $object, 'known' => false, 'nodeKnown' => false,
+				];
+				$gcodeNodes[] = $object;
+				$pendingGcode[] = $object;
+			}
+			elseif( strpos($object, 'data:') === 0 ) {
+				// Legacy literal (the importer no longer emits these).
 				$label = TOGoS_TS1010_Parts::literalText($object);
+				$entry['gcodes'][] = [
+					'label' => $label, 'uri' => self::partUriForLabel($label),
+					'gcodeUri' => null, 'known' => false, 'nodeKnown' => false,
+				];
 				$part = self::partUriForLabel($label);
-				$entry['gcodes'][] = ['label' => $label, 'uri' => $part, 'known' => false];
 				if( $part !== null ) $pendingGcode[] = $part;
 			}
 			else {
 				// Already a part/item reference; label comes from its URI.
-				$entry['gcodes'][] = ['label' => null, 'uri' => $object, 'known' => false];
+				$entry['gcodes'][] = [
+					'label' => null, 'uri' => $object,
+					'gcodeUri' => null, 'known' => false, 'nodeKnown' => false,
+				];
 				$pendingGcode[] = $object;
 			}
 		}
@@ -279,6 +358,11 @@ class TOGoS_TS1010_Prints
 	public static function subjectsMentioningPart( TOGoS_TS1010_Database $db, $partUri ) {
 		$conds = ["predicate = ? AND object = ?"];
 		$params = [self::GCODE_REF, $partUri];
+		// Entries whose gcodeRef node declares slicedFromPart = this part.
+		$conds[] = 'predicate = ? AND object IN (SELECT subject FROM statement WHERE predicate = ? AND object = ?)';
+		$params[] = self::GCODE_REF;
+		$params[] = self::SLICED_FROM_PART;
+		$params[] = $partUri;
 		$tail = null;
 		if( strpos($partUri, TOGoS_TS1010_PageUtil::PARTS_OID_ROOT) === 0 ) {
 			$tail = substr($partUri, strlen(TOGoS_TS1010_PageUtil::PARTS_OID_ROOT));
