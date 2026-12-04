@@ -85,8 +85,8 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 	public function testUrlDefaultsToRelative() {
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		$this->assertEquals('./parts', $pu->url('/parts'), 'dot-relative: resolves against the current directory');
-		$this->assertEquals('./part?uri=x%20y', $pu->url('/part', ['uri' => 'x y']), 'query appended');
-		$this->assertEquals('./subject?uri=a%2Fb%23c', $pu->url('/subject', ['uri' => 'a/b#c']), 'RFC3986-encodes');
+		$this->assertEquals('./about?uri=x%20y', $pu->url('/about', ['uri' => 'x y']), 'query appended');
+		$this->assertEquals('./about?uri=a%2Fb%23c', $pu->url('/about', ['uri' => 'a/b#c']), 'RFC3986-encodes');
 	}
 
 	public function testUrlUsesBasePathConstructionParam() {

@@ -30,11 +30,11 @@
 			<td><a href="<?= $PU->e($PU->importUrl($row['source'])) ?>">
 				<?= $PU->e($PU->shortUri($row['source'])) ?></a></td>
 			<td><?php if( $fileLabel !== null ): ?>
-				<a href="<?= $PU->e($PU->subjectUrl($row['file_uri'])) ?>"><?= $PU->e($fileLabel) ?></a>
+				<a href="<?= $PU->e($PU->aboutUrl($row['file_uri'])) ?>"><?= $PU->e($fileLabel) ?></a>
 			<?php else: ?><span class="muted">—</span><?php endif; ?></td>
 			<td><?= $PU->e($filename ?? '—') ?></td>
 			<td><?php if( !empty($row['document_uri']) ): ?>
-				<a href="<?= $PU->e($PU->subjectUrl($row['document_uri'])) ?>"
+				<a href="<?= $PU->e($PU->aboutUrl($row['document_uri'])) ?>"
 					title="<?= $PU->e($row['document_uri']) ?>"><?= $PU->e($docLabel) ?></a>
 			<?php else: ?><span class="muted">—</span><?php endif; ?></td>
 			<td><?= $PU->e($row['statement_count']) ?></td>

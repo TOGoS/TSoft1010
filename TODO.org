@@ -52,7 +52,17 @@ still unexplored.)
 `WITHOUT ROWID` (the table is already effectively keyed by its 5 columns).
 Physical layout only; doesn't change the conceptual 5-column model.
 
-** COULDDO Rethink /subject vs /part naming, or fold view into a query param
+** DONE Rethink /subject vs /part naming, or fold view into a query param
+
+(Update 2026-12-03: done on branch ~page-rework~ — one ~ShowAboutPage~
+action + ~/about?uri=X&view=nice|statements~ route replaced ~/part~,
+~/group~ and ~/subject~ (old routes deleted outright; no compat
+requirement, architect's call). ~PageUtil::subjectUrl()~ became
+~aboutUrl($uri, $view = null)~; ~Parts::refLinks~ lost its per-ref type
+query. Nice view ends in a collapsed <details>All statements</details>
+so under-curated entities (GcodeFile settings etc.) stay one click from
+complete without cluttering parts. Maybe revisit the route *name*
+(~about~ vs ~thing~ vs ~entity~) once muscle memory forms.)
 
 The two overlap conceptually: `/subject` is the wordy all-statements page
 for any URI, `/part` is the "nice view of whatever" catch-all that happens

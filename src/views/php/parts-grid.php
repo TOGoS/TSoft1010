@@ -19,16 +19,16 @@
 	<?php foreach( $parts as $part ):
 		$label = $part['name'] ?: $PU->shortUri($part['uri']); ?>
 		<div class="card">
-			<div class="id"><a href="<?= $PU->e($PU->url('/part', ['uri' => $part['uri']])) ?>">
+			<div class="id"><a href="<?= $PU->e($PU->aboutUrl($part['uri'])) ?>">
 				<?= $PU->e($PU->shortUri($part['uri'])) ?></a></div>
-			<a class="thumb" href="<?= $PU->e($PU->url('/part', ['uri' => $part['uri']])) ?>">
+			<a class="thumb" href="<?= $PU->e($PU->aboutUrl($part['uri'])) ?>">
 				<?php if( $part['thumb'] ): ?>
 					<img src="<?= $PU->e($part['thumb']) ?>" alt="" loading="lazy">
 				<?php else: ?>
 					<div class="noimg">no image</div>
 				<?php endif; ?>
 			</a>
-			<div class="name"><a href="<?= $PU->e($PU->url('/part', ['uri' => $part['uri']])) ?>">
+			<div class="name"><a href="<?= $PU->e($PU->aboutUrl($part['uri'])) ?>">
 				<?= $PU->e($label) ?></a></div>
 		</div>
 	<?php endforeach; ?>

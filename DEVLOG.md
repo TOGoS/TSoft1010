@@ -703,3 +703,25 @@ pending-amber (dark-mode-contrast versions of the previous colors).
   fold presentation into a view= query param on a single about-ish route.
   Deliberately not acted on -- let it stew. Also noted there that the
   subject indexes landed.
+
+### One /about page: part/group/subject consolidate (2026-12-03 - Master Qwen)
+
+- Started branch page-rework (architect: commits after 7addece are
+  page-reworking; old routes need NO compatibility — re-think freely).
+- TOGoS_TS1010_Entity = the model (rows, inbound via statement_object,
+  curated describe() bundle). ShowAboutPage + about.php replace
+  ShowPartPage/ShowGroupPage/ShowSubjectPage + their three templates;
+  /about?uri=X&view=nice (default) | statements; unknown view -> 400
+  (validated before DB contact — the requireParam-before-database lesson
+  bit once already this session).
+- nice view: nice-head (now incl. compact Referenced-by chips, +N jump to
+  the statements view) -> members (collections) -> print log (parts) ->
+  collapsed <details>All statements</details> -> "full statements" link.
+  statements view: grouped outgoing + full inbound tables.
+- PageUtil: subjectUrl -> aboutUrl($uri, $view); refLink targets the nice
+  view (the canonical page for anything URI-shaped, incl. predicates and
+  gcode nodes). Parts::refLinks lost its per-reference rdf:type query —
+  the type-routing it existed for is gone.
+- Term check with architect's phrasing: "view=nice|statements" chosen over
+  "compact/max-statement-verbosity"; route NAME may still stew (about vs
+  thing vs entity) — TODO.org records the DONE with that caveat.

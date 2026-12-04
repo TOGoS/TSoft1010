@@ -37,7 +37,7 @@
 						<?= $PU->refLink($subject) ?>
 					<?php endforeach; ?>
 					<?php if( count($subjects) > count($shown) ): ?>
-						<a href="<?= $PU->e($PU->subjectUrl($uri ?? $shown[0])) ?>"
+						<a href="<?= $PU->e($PU->aboutUrl($uri ?? $shown[0], 'statements')) ?>"
 							title="+<?= count($subjects) - count($shown) ?> more in the statements view">
 							+<?= count($subjects) - count($shown) ?></a>
 					<?php endif; ?>
@@ -46,7 +46,7 @@
 		<?php endforeach; ?>
 	<?php else: ?>
 		<?php foreach( $inboundByPredicate as $predicate => $rows ): ?>
-			<h3><a href="<?= $PU->e($PU->subjectUrl($predicate)) ?>">
+			<h3><a href="<?= $PU->e($PU->aboutUrl($predicate)) ?>">
 				<?= $PU->e($PU->shortUri($predicate)) ?></a> <span class="muted">from</span></h3>
 			<table>
 			<tr><th>Subject</th><th>Import</th><th>Location</th></tr>

@@ -13,14 +13,14 @@ class TOGoS_TS1010_RouterTest extends TOGoS_SimplerTest_TestCase
 
 	public function testMissingParamReturnsBadRequest() {
 		$response = $this->router()->handleRequest(
-			new TOGoS_TS1010_Request('GET', '/subject', '', []));
+			new TOGoS_TS1010_Request('GET', '/about', '', []));
 		$this->assertEquals(400, $response->getStatusCode(), 'missing uri -> 400');
 	}
 
 	public function testArrayParamReturnsBadRequest() {
 		// ?uri[]=x parses to a non-scalar-ish param name; must 400, not 500.
 		$response = $this->router()->handleRequest(
-			new TOGoS_TS1010_Request('GET', '/subject', 'uri[]=x'));
+			new TOGoS_TS1010_Request('GET', '/about', 'uri[]=x'));
 		$this->assertEquals(400, $response->getStatusCode(), 'array-ish uri -> 400');
 	}
 
@@ -28,7 +28,7 @@ class TOGoS_TS1010_RouterTest extends TOGoS_SimplerTest_TestCase
 		// Duplicate keys fold to a list (QueryString::pairsToParams) and must
 		// 400 rather than silently picking one value.
 		$response = $this->router()->handleRequest(
-			new TOGoS_TS1010_Request('GET', '/subject', 'uri=a&uri=b'));
+			new TOGoS_TS1010_Request('GET', '/about', 'uri=a&uri=b'));
 		$this->assertEquals(400, $response->getStatusCode(), 'repeated uri -> 400');
 	}
 
@@ -60,6 +60,13 @@ class TOGoS_TS1010_RouterTest extends TOGoS_SimplerTest_TestCase
 		$response = $this->router()->handleRequest(
 			new TOGoS_TS1010_Request('GET', '/nope', '', []));
 		$this->assertEquals(404, $response->getStatusCode(), 'unknown route -> 404');
+	}
+
+	public function testUnknownViewReturnsBadRequest() {
+		// /about's view parameter is validated before anything touches the DB.
+		$response = $this->router()->handleRequest(
+			new TOGoS_TS1010_Request('GET', '/about', 'uri=x&view=spreadsheet'));
+		$this->assertEquals(400, $response->getStatusCode(), 'unknown view -> 400');
 	}
 
 	public function testPathInfoComesFromRequestNotSuperglobals() {
