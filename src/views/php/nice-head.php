@@ -25,7 +25,7 @@
 </style>
 <div class="nice-head">
 	<p class="muted"><?php if( !empty($typeLabel) ): ?><span class="stype"><?= $PU->e($typeLabel) ?></span> · <?php endif; ?><code><?= $PU->e($uri) ?></code>
-		· <a href="<?= $PU->e($PU->subjectUrl($uri)) ?>">all statements (<?= $PU->e($count) ?>)</a></p>
+		· <a href="<?= $PU->e($PU->aboutUrl($uri, 'statements')) ?>">full statements (<?= $PU->e($count) ?>)</a></p>
 
 	<?php $DF = 'TOGoS_TS1010_DescriptionFormatter'; ?>
 	<?php if( $summary ): ?><p class="subtitle"><?= $DF::toHtmlRef($summary, $fallbackType, $uri) ?></p><?php endif; ?>

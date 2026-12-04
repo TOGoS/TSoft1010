@@ -80,7 +80,7 @@ class TOGoS_TS1010_Entity
 			'images' => TOGoS_TS1010_Parts::files($this->byPred, TOGoS_TS1010_Parts::IMAGES),
 			'downloads' => TOGoS_TS1010_Parts::files($this->byPred, TOGoS_TS1010_Parts::DOWNLOADS),
 			'links' => TOGoS_TS1010_Parts::files($this->byPred, TOGoS_TS1010_Parts::LINKS),
-			'seeAlso' => TOGoS_TS1010_Parts::seeAlsoLinks($pu, $this->db, $this->byPred),
+			'seeAlso' => TOGoS_TS1010_Parts::seeAlsoLinks($pu, $this->byPred),
 			'memberOf' => TOGoS_TS1010_Parts::memberOfLinks($pu, $this->db, $this->uri),
 			'inboundByPredicate' => $this->inboundByPredicate(),
 			'inboundCount' => count($this->inbound),

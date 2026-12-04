@@ -37,7 +37,7 @@ class TOGoS_TS1010_Router extends TOGoS_TS1010_Component
 	}
 
 	/**
-	 * @param string $path  path info, e.g. '/subject'
+	 * @param string $path  path info, e.g. '/about'
 	 * @param array  $queryParams query parameters
 	 * @param array  $pageUtilParams per-instance PageUtil settings (basePath)
 	 * @return TOGoS_TS1010_PageAction|null
@@ -50,16 +50,12 @@ class TOGoS_TS1010_Router extends TOGoS_TS1010_Component
 				return new TOGoS_TS1010_PageAction_ShowImportsPage($this->registry, $queryParams, $pageUtilParams);
 			case '/import':
 				return new TOGoS_TS1010_PageAction_ShowDocumentPage($this->registry, $queryParams, $pageUtilParams);
-			case '/subject':
-				return new TOGoS_TS1010_PageAction_ShowSubjectPage($this->registry, $queryParams, $pageUtilParams);
-			case '/part':
-				return new TOGoS_TS1010_PageAction_ShowPartPage($this->registry, $queryParams, $pageUtilParams);
+			case '/about':
+				return new TOGoS_TS1010_PageAction_ShowAboutPage($this->registry, $queryParams, $pageUtilParams);
 			case '/parts':
 				return new TOGoS_TS1010_PageAction_ShowPartsPage($this->registry, $queryParams, $pageUtilParams);
 			case '/prints':
 				return new TOGoS_TS1010_PageAction_ShowPrintsPage($this->registry, $queryParams, $pageUtilParams);
-			case '/group':
-				return new TOGoS_TS1010_PageAction_ShowGroupPage($this->registry, $queryParams, $pageUtilParams);
 			default:
 				return null;
 		}

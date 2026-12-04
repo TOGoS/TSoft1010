@@ -127,8 +127,14 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		return $base.ltrim($path, '/').$qs;
 	}
 
-	public function subjectUrl( $uri ) {
-		return $this->url('/subject', ['uri'=>$uri]);
+	/**
+	 * The canonical entity page: everything about one URI. $view selects
+	 * presentation ('nice' default; 'statements' for the full tables).
+	 */
+	public function aboutUrl( $uri, $view = null ) {
+		$query = ['uri' => $uri];
+		if( $view !== null ) $query['view'] = $view;
+		return $this->url('/about', $query);
 	}
 	public function importUrl( $source ) {
 		return $this->url('/import', ['source'=>$source]);
@@ -154,7 +160,7 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		}
 		// Subject links address the app, not the raw ref, so the full stored
 		// value (pipeline included) is the correct query parameter.
-		return '<a class="uri" href="'.$this->e($this->subjectUrl($idbRef)).'">'
+		return '<a class="uri" href="'.$this->e($this->aboutUrl($idbRef)).'">'
 			.$this->e($this->shortUri($idbRef)).'</a>';
 	}
 
