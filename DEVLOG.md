@@ -928,3 +928,20 @@ pending-amber (dark-mode-contrast versions of the previous colors).
   structure)? The library knows its own renderer gaps (no blockquote/
   line-block) -- but it flips the 0.4.6 quote pin, so it's his call,
   not mine. Proof scripts: /tmp/opencode/slim-proof2.php.
+
+### Ruling: the type IS the render instruction -- veto moves into decide() (2026-12-04)
+
+- Architect rejected the classify-vs-display split I'd drawn: if a text
+  should keep its line breaks, its TYPE is text/plain -- full stop; no
+  "markdown-but-don't-render" states. TS1009 decide() now carries the
+  density veto itself (structure*2 > content && dialect == 0 -> plain),
+  upstream commit following b5ecaaa; 0.4.6's quote-pin flipped
+  accordingly (md-lean lives in the evidence, loses to dominance).
+- Consequence here: when the tagged release lands, detect() collapses to
+  guessType + fromLibraryType (stop-map + AMBIGUOUS tiebreak) -- the
+  three name tables, both loops, and the local density gate all delete.
+  Proof over 2757 corpus literals vs today's cascades: 4 diffs remain,
+  all in the evidence-weighting family where the library's bucket vote
+  is now the authority. Until then the vendored 0.4.6 lacks the veto,
+  so this app's tables keep carrying it -- dead code the day the bump
+  happens.
