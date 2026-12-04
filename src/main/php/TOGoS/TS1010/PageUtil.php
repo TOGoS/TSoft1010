@@ -43,6 +43,8 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	];
 
 	protected $pageUtilParams;
+	/** @var int instance counter for literal hover popover ids. */
+	private $literalPopSeq = 0;
 
 	/**
 	 * @param array $pageUtilParams PER-INSTANCE presentation settings —
@@ -166,7 +168,8 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 
 	/**
 	 * Link an IDB ref; refs become links, literals render as decoded quoted
-	 * text with a link to the raw value, blank nodes as plain text. A stored
+	 * text with a rich hover (literalPopover) and a link to the raw value,
+	 * blank nodes as plain text. A stored
 	 * ref may carry a `|`-pipeline tail (see splitPipeline); hrefs only ever
 	 * use the head (the only URI-shaped part), and any tail that the href or
 	 * displayed text elides is flagged with a pendingNote().
@@ -174,9 +177,8 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	public function refLink( $idbRef ) {
 		list($head, $tail) = self::splitPipeline($idbRef);
 		if( $this->isLiteral($head) ) {
-			return '<span class="literal" title="'.self::literalTooltip($idbRef).'">'.
-				$this->e(self::literalText($head)).'</span> '.
-				'<a class="lit-ref" href="'.$this->e($head).'">ref</a>'.
+			return $this->literalPopover($idbRef).' '.
+				'<a class="lit-ref" href="'.$this->e($head).'" title="exact stored value">ref</a>'.
 				($tail !== null ? ' '.$this->pendingNote($tail) : '');
 		}
 		if( $this->isBlank($idbRef) ) {
@@ -247,6 +249,39 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		$text = self::literalText($head);
 		if( $tail !== null ) $text .= ' [|'.$tail.']';
 		return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+	}
+
+	/**
+	 * Rich literal hover: the display label wrapped in a Popover-API
+	 * trigger whose panel (anchor-positioned, so it escapes the
+	 * overflow-clipped table cells) carries the FULL decoded text
+	 * (wrapping, selectable) plus the exact stored value and a copy-raw
+	 * button. Progressive enhancement: the trigger keeps a raw-value
+	 * title= for no-JS/no-API contexts (embedded fragments, old
+	 * browsers); www/lithover.js drops it only where the popover works,
+	 * and handles hover/focus opening and click-pinning.
+	 *
+	 * $label overrides the visible text (callers with custom clipping);
+	 * null defaults to the decoded literal.
+	 */
+	public function literalPopover( $idbRef, $label = null ) {
+		list($head, $tail) = self::splitPipeline($idbRef);
+		if( $label === null ) $label = self::literalText($head);
+		$id = 'lit-pop-'.(++$this->literalPopSeq);
+		$raw = $this->e($idbRef);
+		$decoded = $this->e(self::literalText($idbRef));
+		$tailHtml = $tail === null ? ''
+			: '<span class="pop-tail">pipeline: <code>|'.$this->e($tail).'</code></span>';
+		return '<span class="lithover" tabindex="0" title="'.$raw.'"'
+			.' style="anchor-name:--'.$id.'" aria-describedby="'.$id.'">'
+			.'<span class="literal">'.$this->e($label).'</span>'
+			.'<span class="lit-pop" id="'.$id.'" popover="auto" role="tooltip"'
+			.' style="position-anchor:--'.$id.';">'
+			.'<span class="pop-dec">'.$decoded.'</span>'
+			.$tailHtml
+			.'<span class="pop-raw"><code>'.$raw.'</code></span>'
+			.'<button class="pop-copy" type="button">copy raw</button>'
+			.'</span></span>';
 	}
 
 	/**

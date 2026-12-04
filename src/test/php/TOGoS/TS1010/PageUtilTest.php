@@ -27,6 +27,21 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			TOGoS_TS1010_PageUtil::splitPipeline('data:,x|'), 'trailing bar alone is not a pending tail');
 	}
 
+	public function testLiteralPopoverMarkup() {
+		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
+		$html = $pu->literalPopover("data:,two%20words|xsd:string");
+		$this->assertTrue(strpos($html, 'popover="auto"') !== false, 'top-layer popover');
+		$this->assertTrue(strpos($html, 'anchor-name:--lit-pop-1') !== false
+			&& strpos($html, 'position-anchor:--lit-pop-1') !== false, 'paired anchor ids');
+		$this->assertTrue(strpos($html, 'title="data:,two%20words|xsd:string"') !== false,
+			'no-JS fallback carries the raw value on the trigger');
+		$this->assertTrue(strpos($html, '<span class="pop-dec">two words</span>') !== false,
+			'decoded full text in panel');
+		$this->assertTrue(strpos($html, '<code>|xsd:string</code>') !== false, 'tail broken out');
+		$again = $pu->literalPopover('data:,x');
+		$this->assertTrue(strpos($again, 'lit-pop-2') !== false, 'per-instance unique ids');
+	}
+
 	public function testLiteralTooltipDecodes() {
 		$T = 'TOGoS_TS1010_PageUtil';
 		$this->assertEquals('2x2 cap &#039;here&#039;',

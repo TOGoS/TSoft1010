@@ -116,7 +116,7 @@ class TOGoS_TS1010_Parts
 		foreach( $byPred[self::SEE_ALSO] ?? [] as $object ) {
 			list($head, $tail) = TOGoS_TS1010_PageUtil::splitPipeline($object);
 			if( self::isHttp($head) ) $out[] = ['label' => self::filename($head), 'url' => $head, 'pending' => $tail];
-			elseif( $pu->isLiteral($object) || $pu->isBlank($object) ) $out[] = ['label' => self::literalText($object), 'url' => null, 'pending' => null];
+			elseif( $pu->isLiteral($object) || $pu->isBlank($object) ) $out[] = ['label' => self::literalText($object), 'url' => null, 'pending' => null, 'ref' => $object];
 			else $refs[] = $object;
 		}
 		return array_merge($out, self::refLinks($pu, self::sortIris($refs)));
