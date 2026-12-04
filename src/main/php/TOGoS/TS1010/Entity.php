@@ -83,6 +83,7 @@ class TOGoS_TS1010_Entity
 			'seeAlso' => TOGoS_TS1010_Parts::seeAlsoLinks($pu, $this->byPred),
 			'memberOf' => TOGoS_TS1010_Parts::memberOfLinks($pu, $this->db, $this->uri),
 			'inboundByPredicate' => $this->inboundByPredicate(),
+			'inboundRows' => $this->inbound,
 			'inboundCount' => count($this->inbound),
 			'rows' => $this->rows,
 			'count' => count($this->rows),

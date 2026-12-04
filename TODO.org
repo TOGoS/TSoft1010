@@ -52,6 +52,21 @@ still unexplored.)
 `WITHOUT ROWID` (the table is already effectively keyed by its 5 columns).
 Physical layout only; doesn't change the conceptual 5-column model.
 
+** COULDDO Make literal `#`/ref links actually openable (data: is browser-blocked)
+
+Chrome/Firefox refuse top-level navigation to ~data:~ URLs from links,
+so the all-statements table's ~#~ (and nice-view ~ref~) hrefs are dead
+clicks there. Workaround ideas (architect's + mine):
+
+- Route through a resolver-style path, e.g.
+  ~/uri-res/raw/data:,blah/foo.md~-style (what the picture/file hosts
+  already do for bitprints).
+- Or an in-app ~/raw?uri=~ echo route: decode the data: literal and
+  serve as ~text/plain~ + ~X-Content-Type-Options: nosniff~ +
+  ~Content-Disposition: inline~ (never HTML) — safe since everything
+  data: can carry is already escaped on-page, and the route hands back
+  bytes, not markup.
+
 ** DONE Rethink /subject vs /part naming, or fold view into a query param
 
 (Update 2026-12-03: done on branch ~page-rework~ — one ~ShowAboutPage~
