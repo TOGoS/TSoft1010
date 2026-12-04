@@ -174,7 +174,7 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	public function refLink( $idbRef ) {
 		list($head, $tail) = self::splitPipeline($idbRef);
 		if( $this->isLiteral($head) ) {
-			return '<span class="literal" title="'.$this->e($idbRef).'">'.
+			return '<span class="literal" title="'.self::literalTooltip($idbRef).'">'.
 				$this->e(self::literalText($head)).'</span> '.
 				'<a class="lit-ref" href="'.$this->e($head).'">ref</a>'.
 				($tail !== null ? ' '.$this->pendingNote($tail) : '');
@@ -223,7 +223,7 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	 * Trailing whitespace is stripped (display only): many source comments end
 	 * in a newline, which would otherwise wrap the closing quote to the next
 	 * line. The raw value (encoding and whitespace intact) lives in the ref
-	 * link's href and title.
+	 * link's href; hovers use literalTooltip()'s decoded form.
 	 */
 	public static function literalText( $object ) {
 		if( strpos($object, 'data:') !== 0 ) return $object;
@@ -233,6 +233,20 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		$bar = strpos($rest, '|');
 		if( $bar !== false ) $rest = substr($rest, 0, $bar);
 		return rtrim(rawurldecode($rest));
+	}
+
+	/**
+	 * Hover text for a stored literal: the DECODED value (what the human is
+	 * reading clipped on screen), not the raw data: URI — percent-encoding
+	 * belongs in hrefs, not tooltips. A pipeline tail is appended visibly in
+	 * brackets, so hovers stay strictly more informative than the label.
+	 * Returns HTML-escaped output, attribute-ready.
+	 */
+	public static function literalTooltip( $idbRef ) {
+		list($head, $tail) = self::splitPipeline($idbRef);
+		$text = self::literalText($head);
+		if( $tail !== null ) $text .= ' [|'.$tail.']';
+		return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 	}
 
 	/**

@@ -10,8 +10,10 @@
 	attribute carries it), terms abbreviated via PageUtil::shortUri (incl.
 	git-style `import:hex…`), and literals rendered muted-italic with a
 	leading `#` link pinned outside the clip (jumps to the exact stored
-	data: value — top-level data: navigation is browser-blocked, see
-	TODO.org for the raw-echo workaround) (full value on hover).
+	data: value — top-level data: navigation is browser-blocked, but
+	copy-link works; see TODO.org for the raw-echo workaround). Literal
+	hovers show the DECODED text (PageUtil::literalTooltip), raw values
+	belong in hrefs only.
 
 	Vars: $thisUri, $outgoing (source, location, predicate, object),
 	$incoming (source, location, subject, predicate), $PU.
@@ -76,7 +78,7 @@ usort($rows, function( $a, $b ) {
 				if( $isLiteral ):
 					?><span class="cw lit"><a class="lit-ref" href="<?= $PU->e($head[0]) ?>"
 						title="exact stored value"><?= $PU->e($head[1] !== null ? '#|' : '#') ?></a><span
-						class="littext" title="<?= $PU->e($object) ?>"><?= $PU->e(TOGoS_TS1010_Parts::literalText($object)) ?></span></span><?php
+						class="littext" title="<?= TOGoS_TS1010_PageUtil::literalTooltip($object) ?>"><?= $PU->e(TOGoS_TS1010_Parts::literalText($object)) ?></span></span><?php
 				elseif( $thisEnd === 'object' ):
 					?><span class="cw"><span class="sthis" title="<?= $PU->e($object) ?>"><?= $PU->e($PU->shortUri($object)) ?></span></span><?php
 				else:
