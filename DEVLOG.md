@@ -907,3 +907,26 @@ pending-amber (dark-mode-contrast versions of the previous colors).
   a markdown-y body: `data:weird/thing,# Heading` stays literal '#
   Heading'); +base64 decode, non-text notice, and mediaIsBase64 param-
   position pins. Suite 13/127/295.
+
+### Description typing: converged on TS1009 0.4.8 guessType (2026-12-04 - TS1010 Qwen)
+
+The saga, flattened (per the architect's history-rewrite request; full
+archaeology survives on historical/20261204T17/page-rework):
+
+- Interim caller-side tail policies (featureless->plain veto, distinctive
+  hint tables, structure-density gate) were added over 0.4.4/0.4.6 and
+  progressively shed as the decision process was made explicit:
+      (1) obvious md/org tells -> that dialect; ambiguous -> Org;
+      (2) no tells + looks preformatted -> text/plain;
+      (3) otherwise -> Org.
+- Several "requirements" defended along the way (plain-preserving prose,
+  dense-diary vetoing its own dialect, AMBIGUOUS->Markdown) proved to be
+  caller inventions, not rulings -- lesson recorded: the library decides
+  classification, the app only maps renderable flavors and refuses to
+  format non-text blobs.
+- Admissions of provenance error toward TS1009 Qwen are in their
+  AGENT-DEVLOG; suspect commits there were quarantined for curation.
+- End state here: composer ^0.4.8; detect() = fromLibraryType(guessType())
+  with the specified-type contract (f0ff119) untouched; dead helpers from
+  the iteration (literalTooltip et al.) purged; test pins named for the
+  rules they encode.
