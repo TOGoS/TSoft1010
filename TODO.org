@@ -40,12 +40,36 @@ no vocab-specific loader. Needs only a committed `fixtures/demo/vocab.togetltsv`
 
 ** COULDDO Add a subject index to the statement table
 
+(Update 2026-12-03: done — `ensureSchema()` now creates
+`statement_subject`, `statement_predicate_object` and `statement_object`;
+the last one powers the /subject "Referenced by" section. `WITHOUT ROWID`
+still unexplored.)
+
 `WHERE subject = ?` (the per-subject page) is a full table scan; the PK on
 `(source, location, ...)` only helps the per-import (`source`) lookup. Fine at
 ~5.8k demo rows, wrong at scale. When optimizing: add
 `CREATE INDEX statement_subject ON statement(subject)` and consider
 `WITHOUT ROWID` (the table is already effectively keyed by its 5 columns).
 Physical layout only; doesn't change the conceptual 5-column model.
+
+** COULDDO Rethink /subject vs /part naming, or fold view into a query param
+
+The two overlap conceptually: `/subject` is the wordy all-statements page
+for any URI, `/part` is the "nice view of whatever" catch-all that happens
+to be named for parts. Slicing chips, item chips, etc. all have to choose
+between them per-link.
+
+Ideas (stewing, not decided):
+
+- Rename: e.g. `/subject` -> `/about` or `/statements`, `/part` ->
+  `/nice` or `/entry`...? Or route everything through ONE page with the
+  verbosity/view style as a query param, e.g.
+  `about?uri=...&view=compact` / `view=max-statement-verbosity`.
+- Keep two paths but let the nice view degrade gracefully enough (it
+  mostly does already) that callers can always link to it.
+
+Naming matters a bit more once non-3D-print domains (music, plants,
+orders) start wanting curated views; "part" will lie.
 
 ** COULDDO Render the `|`-pipeline tail of literals (datatypes)
 

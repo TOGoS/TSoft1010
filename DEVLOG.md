@@ -693,3 +693,13 @@ pending-amber (dark-mode-contrast versions of the previous colors).
   First real consumer of the statement_object index; print statements page
   now shows its wasGeneratedBy items, gcode nodes show their referencing
   events. Counts headline: "N outgoing, M incoming".
+
+### Slicing chips route to the nice view after all; view-naming stewing (2026-12-03 - Master Qwen)
+
+- Architect: /subject is the wordy one, /part is the catch-all nice view --
+  so slicing chips go to /part?uri=thingies:gcode:NAME (reverting last
+  round's subject-target choice; companion part chip unchanged).
+- Naming/view question logged in TODO.org (COULDDO): rename the pair, or
+  fold presentation into a view= query param on a single about-ish route.
+  Deliberately not acted on -- let it stew. Also noted there that the
+  subject indexes landed.
