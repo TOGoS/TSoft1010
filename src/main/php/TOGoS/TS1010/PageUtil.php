@@ -74,6 +74,25 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	}
 
 	/**
+	 * One uniform section structure for the entity pages: a <details
+	 * .sect> whose <summary> wraps an h2.section-h (heading content in a
+	 * summary is explicitly spec-allowed), opened and closed as a pair so
+	 * the body streams inline like every other view construct. Every
+	 * section is therefore foldable; the ONLY per-call-site decision is
+	 * $open — which sections start collapsed is one word to change.
+	 * Styles live in base.css (cross-fragment by nature).
+	 */
+	public function emitSectionStart( $label, $open = true, $count = null ) {
+		echo '<details class="sect"' . ($open ? ' open' : '') . '><summary>'
+			.'<h2 class="section-h">'.$this->e($label)
+			.($count !== null ? ' <span class="muted">('.$this->e($count).')</span>' : '')
+			.'</h2></summary>';
+	}
+	public function emitSectionEnd() {
+		echo '</details>';
+	}
+
+	/**
 	 * Include a view, streaming straight to php://output (no buffering).
 	 * The primitive; viewBlob() wraps this for Nife responses.
 	 */
