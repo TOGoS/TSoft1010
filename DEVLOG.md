@@ -905,3 +905,26 @@ pending-amber (dark-mode-contrast versions of the previous colors).
 - Live + corpus verified: dense stained-items log density=1.00 stays plain;
   sparse samples (0.14) and joelets flow; catnip unaffected (featureless).
   +1 pin. Suite 13/127/297.
+
+### Hint taxonomy moved upstream; TS1010 tables marked for deletion (2026-12-04 - Master Qwen)
+
+- Architect audit question ("are we rebuilding TS1009?") resolved: partly
+  yes -- three hint-NAME tables in the viewer re-encoded library
+  semantics, and the md-quote rename had already proven the fragility.
+- TS1009 master b5ecaaa+ (untagged; next release 0.4.8 per even-digit
+  convention, architect tags): HINT_INFO entries gained a 'nature' axis
+  (dialect|shape|structure|preformat|meta) and summarizeHints exposes
+  'structure' + 'dialect' occurrence counts. decide() deliberately
+  unchanged (additive; all existing pins pass).
+- Slim consumer rule proven over the full untyped corpus (2757 literals)
+  against today's cascades: named behaviours (dense log, joelets,
+  catnip, quote-heavy) exact; 5 residual diffs, all evidence-weighting
+  edges where the library's vote is arguably the better answer. After
+  the version bump, DescriptionFormatter::detect() becomes: score/decide
+  (or guessType), stop-map + AMBIGUOUS->markdown, ONE density veto from
+  buckets -- ~40 lines and all name tables deleted.
+- Open question parked FOR THE ARCHITECT: should the structure-density
+  veto move into decide() itself (guessType returns plain for dense
+  structure)? The library knows its own renderer gaps (no blockquote/
+  line-block) -- but it flips the 0.4.6 quote pin, so it's his call,
+  not mine. Proof scripts: /tmp/opencode/slim-proof2.php.
