@@ -12,8 +12,8 @@
 	leading `#` link pinned outside the clip (jumps to the exact stored
 	data: value — top-level data: navigation is browser-blocked, but
 	copy-link works; see TODO.org for the raw-echo workaround). Literal
-	hovers show the DECODED text (PageUtil::literalTooltip), raw values
-	belong in hrefs only.
+	hovers are rich popovers (PageUtil::literalPopover: full decoded text,
+	raw value, copy button); raw strings stay in hrefs only.
 
 	Vars: $thisUri, $outgoing (source, location, predicate, object),
 	$incoming (source, location, subject, predicate), $PU.
@@ -29,8 +29,10 @@
 /* clipping wrapper: block needed for text-overflow in table cells */
 .all-stmts .cw { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .all-stmts .cw.lit { display: flex; gap: .45em; align-items: baseline; }
-.all-stmts .cw.lit .littext { flex: 0 1 auto; min-width: 1.5rem; overflow: hidden; text-overflow: ellipsis;
-	white-space: nowrap; color: var(--muted, #98a3ad); font-style: italic; }
+.all-stmts .cw.lit .lithover { flex: 0 1 auto; min-width: 1.5rem; display: inline-block;
+	overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.all-stmts .cw.lit .lithover .literal { white-space: nowrap; color: var(--muted, #98a3ad);
+	font-style: italic; }
 .all-stmts a.lit-ref { flex: 0 0 auto; font-size: .78rem; }
 .all-stmts .sthis { font-family: ui-monospace, monospace; color: var(--heading, #cfd8de);
 	background: var(--panel-alt, #2b333b); border: 1px solid var(--border, #3b444d);
@@ -77,8 +79,8 @@ usort($rows, function( $a, $b ) {
 			<td><?php
 				if( $isLiteral ):
 					?><span class="cw lit"><a class="lit-ref" href="<?= $PU->e($head[0]) ?>"
-						title="exact stored value"><?= $PU->e($head[1] !== null ? '#|' : '#') ?></a><span
-						class="littext" title="<?= TOGoS_TS1010_PageUtil::literalTooltip($object) ?>"><?= $PU->e(TOGoS_TS1010_Parts::literalText($object)) ?></span></span><?php
+						title="exact stored value"><?= $PU->e($head[1] !== null ? '#|' : '#') ?></a><?=
+						$PU->literalPopover($object) ?></span><?php
 				elseif( $thisEnd === 'object' ):
 					?><span class="cw"><span class="sthis" title="<?= $PU->e($object) ?>"><?= $PU->e($PU->shortUri($object)) ?></span></span><?php
 				else:

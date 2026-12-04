@@ -52,7 +52,13 @@ still unexplored.)
 `WITHOUT ROWID` (the table is already effectively keyed by its 5 columns).
 Physical layout only; doesn't change the conceptual 5-column model.
 
-** COULDDO Rich hovers for literals via Popover API / ARIA, not title=
+** DONE Rich hovers for literals via Popover API / ARIA, not title=
+
+(Update 2026-12-04: done on page-rework — PageUtil::literalPopover +
+www/lithover.js; hover/focus open, click-pin for touch, Esc/outside
+dismiss, copy-raw button; title= kept server-side as the no-JS/no-API
+fallback. Possible future polish: popover=manual vs auto semantics on
+pinned panels, and wiring /raw (below) as the copy target's fallback.)
 
 `title=` tooltips are hover-only (no keyboard or touch), unstyleable, and
 can't contain markup or actions. The standards route for a "second
