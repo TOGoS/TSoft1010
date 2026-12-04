@@ -4,7 +4,9 @@
 	description texts, membership/see-also links, inline renderings, file
 	downloads, and reference links.
 	Vars: $uri, $count, $typeLabel, $summary, $texts, $memberOf, $seeAlso,
-	$images, $downloads, $links, $fallbackType, $PU. ($summary/$texts are raw
+	$images, $downloads, $links, $fallbackType, $PU. Optional
+	$inboundByPredicate/$inboundCount render the compact "Referenced by"
+	block. ($summary/$texts are raw
 	IDB-ref literals — each one's embedded media type wins over $fallbackType.
 	$memberOf/$seeAlso are
 	['label','url'|null,'pending'] pairs; $images/$downloads/$links are
@@ -41,6 +43,15 @@
 			if( !empty($link['pending']) ) echo ' '.$PU->pendingNote($link['pending']);
 		endforeach; ?>.</p>
 	<?php endforeach; ?>
+
+	<?php /* Compact inbound edges: which statements point AT this URI.
+		Same fragment the statements view renders in full-table mode. */ ?>
+	<?php if( !empty($inboundByPredicate) ): ?>
+		<p><b>Referenced by</b> (<?= $PU->e($inboundCount ?? 0) ?>):</p>
+		<?php $PU->emitView('incoming', [
+			'inboundByPredicate' => $inboundByPredicate, 'compact' => true, 'uri' => $uri,
+		]); ?>
+	<?php endif; ?>
 
 	<?php if( $images ): ?>
 		<h2 class="section-h">Renderings</h2>
