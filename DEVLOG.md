@@ -803,3 +803,20 @@ pending-amber (dark-mode-contrast versions of the previous colors).
   title=full-ref (clipping everywhere makes it load-bearing).
 - Live: p1148 14/14 rows+chips+import cells, 2470 28 chips/3 literal
   cells, /imports shows import:<hex>; suite 13/125/275.
+
+### Literal hovers decode the data: URI (2026-12-04 - Master Qwen)
+
+- Architect: `#` links stay as-is (dead left-click, alive right-click-copy
+  — fine for the nerds), but `title=` hovers showed raw percent-mess; they
+  should show what the human is actually looking at. New
+  PageUtil::literalTooltip(): decoded text, pipeline tail appended
+  visibly (`1.003 [|togetl:quantity]`), HTML-escaped for attribute use.
+  Adopted in refLink's literal span (all views) and the all-statements
+  littext cell. Raw values now live exclusively in hrefs — the escape
+  hatch IS the copy-link flow.
+- Second-iteration idea parked in TODO.org: proper rich hovers via the
+  HTML Popovers API / ARIA role=tooltip (title= is hover-only,
+  unstyleable, no markup/actions).
+- LiteralText's docblock corrected (it claimed the raw value lived in the
+  ref title; that's what changed). +1 test; live: 2470 hovers read
+  "routing templates for use with 7/16-inch…", zero title="data:," left.
