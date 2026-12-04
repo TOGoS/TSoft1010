@@ -44,11 +44,17 @@ class TOGoS_TS1010_PageAction_ShowAboutPage extends TOGoS_TS1010_PageAction
 
 		$params = $entity->describe($this->pageUtil);
 		$params['view'] = $view;
-		// Type-shaped extras: a collection gets its member gallery, a part
-		// gets the print-log cross-references.
-		if( $entity->isCollection() ) {
-			$membersSql = 'SELECT object AS subject FROM statement WHERE predicate = ? AND subject = ?'
-				.' UNION SELECT subject FROM statement WHERE predicate = ? AND object = ?';
+		// Members are edge-driven, not type-driven: PartSets link forward
+		// (general:member), categories link INBOUND (parts' isMemberOf --
+		// any category vocabulary, e.g. general:Category, works the same),
+		// so anything with a membership edge gets the gallery.
+		$membersSql = 'SELECT object AS subject FROM statement WHERE predicate = ? AND subject = ?'
+			.' UNION SELECT subject FROM statement WHERE predicate = ? AND object = ?';
+		$memberUris = $this->database->fetchAll($membersSql, [
+			TOGoS_TS1010_Parts::MEMBER, $uri, TOGoS_TS1010_Parts::IS_MEMBER_OF, $uri,
+		]);
+		$params['showMembers'] = $entity->isCollection() || !empty($memberUris);
+		if( $params['showMembers'] ) {
 			$params['members'] = TOGoS_TS1010_Parts::partCards($this->database, $membersSql, [
 				TOGoS_TS1010_Parts::MEMBER, $uri, TOGoS_TS1010_Parts::IS_MEMBER_OF, $uri,
 			]);

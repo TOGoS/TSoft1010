@@ -725,3 +725,20 @@ pending-amber (dark-mode-contrast versions of the previous colors).
 - Term check with architect's phrasing: "view=nice|statements" chosen over
   "compact/max-statement-verbosity"; route NAME may still stew (about vs
   thing vs entity) — TODO.org records the DONE with that caveat.
+
+### Members are edge-driven; Referenced by joins the bottom folds (2026-12-04 - Master Qwen)
+
+- general:Category URIs (e.g. ...265.2470) were invisible to the gallery:
+  isCollection() only knew the two 3dparts types. Members now computed
+  whenever the either-direction membership UNION is non-empty (or the URI
+  is a typed collection, so empty PartSets still say "No members
+  recorded"): linked-to categories render the same grid as linked-from
+  sets. Vocabulary-driven, not type-whitelist-driven.
+- "Referenced by" moved out of nice-head (now purely outbound curation)
+  into the about page's tail, as a <details> fold styled identically to
+  "All statements", shown only when inbound edges exist. Nice-view
+  section order: head -> Members -> Print log -> Referenced by (M) ->
+  All statements (N).
+- Naming (about vs thing vs entity): architect musing; no action. Fair
+  point that every page is "about" something — /parts and /prints are
+  too; "thing" names the subject, "about" names the page. Left open.
