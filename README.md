@@ -35,6 +35,11 @@ This follows the Phrebar / PHPTemplateProject conventions:
   Database, TOGETLTSVImporter, TOGETLTSVParser, LineSplitter,
   DBStatementInserter, PageUtil, PageAction/*).
 - `src/views/php/` - view templates.
+- `src/tools/ts/` - Bun/TypeScript query model and client shared by the query
+  CLIs and the OpenCode plugin (`schema.ts`, `query.ts`, `DBClient.ts`,
+  `sql.ts`, `formatTable.ts`, `cli.ts`).
+- `.opencode/plugins/ts1010-db.ts` - OpenCode plugin exposing
+  `ts1010_db_query` and `ts1010_db_query_statements`.
 - `out/` - generated: the loaded `out/thedb.sqlite3`.
 
 ## Terminology
@@ -77,6 +82,47 @@ of that one's entity -- keeper is chosen by identity, never by arrival.
 The database is disposable and can be recreated from TOGETLTSV streams on demand.
 See [SETUP.md](SETUP.md) for prerequisites.
 
+## Query tools
+
+`util/db-statements` and `util/db-query` are Bun scripts over the same database.
+They open it read-only by default and require it to already exist, so a missing
+path fails instead of creating an empty file. The path comes from `--db=<path>`,
+then `TOGETL_DB`, then `out/thedb.sqlite3` next to the script. `util/db-query
+--allow-write` is the only way to open it read-write.
+
+```sh
+util/db-statements --filter='object=like:%gridbeam%' --limit=50
+util/db-statements --filter='predicate=eq:http://www.w3.org/1999/02/22-rdf-syntax-ns#type&object=like:%grid%' --table
+util/db-statements --filter='subject=eq:urn:oid:...' --order-by=subject,-object --limit=10
+util/db-query "SELECT predicate, COUNT(*) AS n FROM statement GROUP BY predicate ORDER BY n DESC LIMIT 10"
+```
+
+`util/db-statements` takes a filter expression instead of SQL. The shorthand
+is `field=pattern` pairs joined by `&` (ANDed): a colon-less token is a literal
+value (implicit `eq`), otherwise the token before the first colon is the
+operator. Operators are `eq`, `neq`, `lt`, `le`, `gt`, `ge`, `like`, `notlike`,
+`in`, `notin`, `is` (`is:null`, `is:notnull`), and `not:` (negation). `in` and
+`notin` take comma-separated lists. Values are percent-decoded once (write
+`%25` for a literal `%`), and `LIKE` uses SQL wildcards (`%` and `_`). Two traps
+follow from the decoding: a wildcard right before hex-looking text is eaten by
+it (`like:%100...` begins with `%10` — a control byte), and stored `data:`
+values are themselves percent-encoded, so matching one means double-encoding
+(`%2520` → `%20` → a stored space). The structured `filter` model (plugin) skips
+decoding entirely; prefer it when `%` is meaningful. A value containing a colon must be introduced by an
+operator, so `subject=urn:oid:...` is an error; write
+`subject=eq:urn:oid:...`. `--where=<sql>` is the escape hatch: a raw SQL boolean
+predicate, ANDed with `--filter`.
+
+`util/db-query` runs exactly one SQL statement. A query without an explicit
+`LIMIT` (or `--limit`) that would return more than 100 rows is an error.
+`--table` renders an aligned table; the default is JSON.
+
+The OpenCode plugin exposes the same query model as `ts1010_db_query` and
+`ts1010_db_query_statements`. Both tools require an explicit `dbPath`, for
+example `out/thedb.sqlite3`. `ts1010_db_query_statements` accepts a structured
+`filter` object, the `filterText` shorthand, or the raw `whereSql` predicate,
+plus `orderBy`, `limit`, and `offset`.
+
 ## Status
 
 - **Importer**: loads TOGETLTSV streams into the SQLite database; exercised by
@@ -87,6 +133,8 @@ See [SETUP.md](SETUP.md) for prerequisites.
   (`/parts?$anyText:containsWords=filament+port&$format.layout=list`).
   Goal is to be able to 'nicely' show information on various types of things.
 - **Schema**: lean 5-column `statement` table, no surrogate ID.
+- **Query tools**: Bun CLIs and an OpenCode plugin for read-only SQL and
+  filtered statement queries against the browsed database.
 - **Known inefficiency**: text search decodes every candidate `object`
   per-row via a SQL callback (`togetltext`); fine at demo scale, and the
   scale answer (a derived FTS5-trigram index) touches the import, supersede,

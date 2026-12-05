@@ -11,9 +11,12 @@ renamed for standalone Composer packaging)
 loads TOGETLTSV 202601 statement streams into SQLite
 and provides a read-only web browser in `www/`.
 
-It is PHP-only. Scratch38-S0036 converts source documents into TOGETLTSV; this
-project loads those streams and browses them. An earlier Java loader was retired
-once the PHP importer covered what the browser needs.
+It is primarily PHP. Scratch38-S0036 converts source documents into TOGETLTSV;
+this project loads those streams and browses them. An earlier Java loader was
+retired once the PHP importer covered what the browser needs. A small
+Bun/TypeScript layer (`util/db-query`, `util/db-statements`, and the
+`.opencode/plugins/ts1010-db.ts` OpenCode plugin) provides read-only query
+tools over the browsed database.
 
 ## Structure and conventions
 
@@ -35,6 +38,17 @@ leading indentation, same-line braces):
   personal dataset: regenerate them from the full streams in `out/` with
   `util/curate-fixtures out fixtures/demo`, which the `~/bin/togetl-update-pn2`
   flow does after loading the browsed DB from `out/` directly.
+- TypeScript lives in `src/tools/ts/` and uses tabs, double quotes, and
+  semicolons. It has no build step: Bun runs the `.ts` files directly.
+- The query tools open the database read-only by default and never create it.
+  Path order is `--db=<path>`, then `TOGETL_DB`, then `out/thedb.sqlite3` next
+  to the script; the OpenCode tools require an explicit `dbPath`. `--allow-write`
+  on `util/db-query` is the only write path. Queries are one statement, and
+  more than 100 rows without an explicit limit is an error.
+- Query expressions are data-only tagged unions in `src/tools/ts/query.ts`,
+  rendered by pure functions; values are bound parameters and columns are
+  allowlisted. Fronts accept a structured `filter`, the `field=operator:value`
+  shorthand, or the raw `--where`/`whereSql` escape hatch.
 
 ## Validation
 
@@ -43,4 +57,5 @@ make
 ```
 
 Lints the PHP, runs `composer install`, and loads the demo streams into
-`out/thedb.sqlite3`. Serve with `make run-web-server`.
+`out/thedb.sqlite3`. Serve with `make run-web-server`. If Bun is available,
+smoke-test the query tools with `util/db-statements --limit=5 --table`.
