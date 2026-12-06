@@ -943,3 +943,24 @@ archaeology survives on historical/20261204T17/page-rework):
   simultaneous right+bottom overflow lands on center (vertical possibly
   tight) -- acceptable vs a combinatorial ladder; no JS, no markup.
 - Pre-anchor browsers keep the old centered-top-layer fallback unchanged.
+
+### nice-head link rows: nested alternative syntax silently swallowed links (2026-12-05 - TS1010 Qwen)
+
+- Symptom: "See also: ." / "Member of: ." on /about pages (p2310, p2114-6)
+  despite describe() emitting perfect ['label','url'] pairs.
+- Root cause: the popover commit (ac748ed) nested an `if(ref): else:
+  endif;` inside the outer `if(url===null): ... else: ... endif;` — and
+  the outer `else:` sat AFTER an `endif; ?>` line, i.e. in INLINE HTML,
+  where it is literal text, not a control token. Token dump proof:
+  T_IF T_IF T_ELSE T_ENDIF T_ENDIF — one else, for the inner if. The
+  outer if thus had NO else branch: url-set links (the normal case)
+  rendered nothing; the literal "else: ?>..." leaked into the page.
+- Fix: the three cases are mutually exclusive -- flattened to a single
+  if/elseif/else (verified all three branches produce output).
+- Guard added as a permanent test: every view file is tokenized and no
+  T_INLINE_HTML chunk may start with else/elseif/endif/endforeach —
+  catches the whole bug class at test time (642 assertions now).
+- Meta-irony: writing the guard's COMMENT introduced the sister bug —
+  `?>` inside a `//` comment ends PHP mode (documented, delightful).
+  Reproduced in isolation, comment reworded, lesson noted: `?>` is
+  radioactive in single-line comments and post-`?>` lines alike.

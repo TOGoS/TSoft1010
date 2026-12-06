@@ -34,14 +34,13 @@
 		if( empty($linkRow[1]) ) continue; ?>
 		<p><?= $linkRow[0] ?>: <?php $first = true; foreach( $linkRow[1] as $link ):
 			$sep = $first ? '' : ', '; $first = false;
-			if( $link['url'] === null ):
-				?><?= $sep ?><?php if( isset($link['ref']) ):
-					?><?= $PU->literalPopover($link['ref'], $link['label']) ?><?php
-				else:
-					?><span class="literal"><?= $PU->e($link['label']) ?></span><?php
-				endif; ?>
-			else:
-				?><?= $sep ?><a href="<?= $PU->e($link['url']) ?>"><?= $PU->e($link['label']) ?></a><?php
+			/* Flat if/elseif/else: these three cases are mutually exclusive,
+			   and nesting alternative-syntax if/else/endif across ?>/<?php
+			   boundaries silently mis-parses (the url!=null case rendered
+			   nothing). @see 2026-12-05 fix. */
+			if( $link['url'] !== null ): ?><?= $sep ?><a href="<?= $PU->e($link['url']) ?>"><?= $PU->e($link['label']) ?></a><?php
+			elseif( isset($link['ref']) ): ?><?= $sep ?><?= $PU->literalPopover($link['ref'], $link['label']) ?><?php
+			else: ?><?= $sep ?><span class="literal"><?= $PU->e($link['label']) ?></span><?php
 			endif;
 			if( !empty($link['pending']) ) echo ' '.$PU->pendingNote($link['pending']);
 		endforeach; ?>.</p>

@@ -42,6 +42,48 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 		$this->assertTrue(strpos($again, 'lit-pop-2') !== false, 'per-instance unique ids');
 	}
 
+	public function testNiceHeadLinkRowsRender() {
+		// Regression 2026-12-05: nested alternative-syntax if/else/endif
+		// inside nice-head silently swallowed the url!=null link case
+		// ("See also: ." with no anchor). Cases are now flat if/elseif/else.
+		$reg = new TOGoS_TS1010_Registry(getcwd(), ['TOGETL_DB' => 'nope']);	// not touched
+		$pu = new TOGoS_TS1010_PageUtil($reg);
+		$blob = $pu->viewBlob('nice-head', [
+			'uri' => 'urn:oid:x', 'count' => 1, 'typeLabel' => null, 'summary' => null,
+			'fallbackType' => null, 'texts' => [], 'images' => [], 'downloads' => [],
+			'links' => [], 'inboundByPredicate' => [], 'inboundCount' => 0,
+			'memberOf' => [['label' => 'p2310', 'url' => './about?uri=urn:oid:set', 'pending' => null]],
+			'seeAlso' => [
+				[['label' => 'p2140', 'url' => './about?uri=urn:oid:peer', 'pending' => null]][0],
+				['label' => 'note', 'url' => null, 'pending' => null, 'ref' => 'data:,note'],
+				['label' => 'bare', 'url' => null, 'pending' => null],
+			],
+		]);
+		$html = (string)$blob;
+		$this->assertTrue(strpos($html, '<a href="./about?uri=urn:oid:set">p2310</a>') !== false,
+			'memberOf anchor renders');
+		$this->assertTrue(strpos($html, '<a href="./about?uri=urn:oid:peer">p2140</a>') !== false,
+			'seeAlso url-set anchor renders (the bug case)');
+		$this->assertTrue(strpos($html, 'lithover') !== false, 'url-null-with-ref gets popover');
+		$this->assertTrue(strpos($html, '<span class="literal">bare</span>') !== false,
+			'url-null gets literal span');
+		$this->assertTrue(strpos($html, 'p2140</a>,') !== false, 'comma separator follows first seeAlso link');
+	}
+
+	public function testViewTemplatesNoHtmlModeControlKeywords() {
+		// token_get_all() catches the bug CLASS: an `else:`/`endif`/`elseif(`
+		// that landed in inline HTML (after a close-tag) is printed as text and
+		// silently drops the branch, instead of parsing as PHP.
+		$dir = dirname(__DIR__, 5) . '/src/views/php';
+		foreach( glob($dir.'/*.php') as $file ) {
+			foreach( token_get_all(file_get_contents($file)) as $token ) {
+				if( !is_array($token) || token_name($token[0]) !== 'T_INLINE_HTML' ) continue;
+				$this->assertTrue(!preg_match('/(^|\n)\s*(else|elseif|endif|endforeach)\b/', $token[1]),
+					'HTML-mode control keyword in '.$file.': '.trim(substr($token[1], 0, 60)));
+			}
+		}
+	}
+
 	public function testEmitSectionPair() {
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		ob_start();
