@@ -27,7 +27,7 @@ main > .nice-head { padding-inline: 0; }
 /* No border: the color shift alone delineates the band -- the page is
    busy enough, and the header/nav manages without rules (architect). */
 .nice-head > .text-band { padding-inline: 0; margin: .7rem 0;
-	background: var(--text-bg, #171b20); }
+	background: var(--text-bg, #10151a); }
 .text-band .subtitle { margin: 0; padding: .5rem 1.25rem 0; }
 .text-band .desc { padding: .45rem 1.25rem .5rem; }
 .nice-head .obs-label { color: #d1a58f; }

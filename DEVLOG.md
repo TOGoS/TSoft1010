@@ -1027,3 +1027,15 @@ archaeology survives on historical/20261204T17/page-rework):
   its own decision later -- TODO.org now carries the options (cap the
   listing wrappers instead, ch-based prose measure, or wider-flexing
   rows). CSS comments mark where the constraint lived and why.
+
+### Theme split: --text-bg deepened, --row-bg introduced (2026-12-06 - TS1010 Qwen)
+
+- Architect tuning: the description band wanted darker (matching the
+  header), the part-row text surface wanted lighter than that -- one
+  variable couldn't do both. So: --text-bg #171b20 -> #10151a (the exact
+  old header hex; header.site now uses var(--text-bg) so the match holds
+  structurally, not by copy-paste), and new --row-bg keeps #171b20 for
+  .prow bodies (its only prior consumer besides the band).
+- Contrast ladder now: --bg #1c2127 (page) > --panel/--head-bg/--files-bg
+  (#232930/#2b333b, structure) > --row-bg #171b20 (row prose) > --text-bg
+  #10151a (header + bled prose well, the deepest).

@@ -14,8 +14,12 @@
 	/* row-section dials: one per visible surface, no inheritance puzzles.
 	   --head-bg and --files-bg initially match the old implicit surfaces
 	   (banner=--panel-alt, files=row --panel) so this is pure refactor;
-	   --text-bg starts darker than --bg per the architect's tuning goal. */
-	--text-bg: #171b20;
+	   --text-bg is the deep well (prose bands; also the header's
+	   background, so "matches the header" holds by construction), and
+	   --row-bg the lighter text surface inside part rows (2026-12-06
+	   split, architect tuning). */
+	--text-bg: #10151a;
+	--row-bg: #171b20;
 	--head-bg: #2b333b;
 	--files-bg: #232930;
 	--text: #dfe5ea;
@@ -27,7 +31,7 @@
 }
 body { font-family: system-ui, sans-serif; margin: 0; color: var(--text); background: var(--bg); }
 a { color: var(--link); }
-header.site { background: #10151a; color: #fff; padding: 0.6rem 1rem; }
+header.site { background: var(--text-bg, #10151a); color: #fff; padding: 0.6rem 1rem; }
 header.site a { color: #fff; margin-right: 1rem; text-decoration: none; }
 /* Horizontal padding lives on main's blocks, not on main -- so the
    nice-view description band (.text-band in nice-head) can bleed edge to
