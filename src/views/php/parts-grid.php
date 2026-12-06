@@ -14,21 +14,25 @@
 .card .name a { text-decoration: none; }
 .card .id { font-family: ui-monospace, monospace; font-size: .95rem; font-weight: 600; color: var(--heading, #cfd8de); }
 .card .id a { color: inherit; text-decoration: none; }
+.card .obsolete-mark { font-size: .62rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+	color: #d1a58f; border: 1px solid #d1a58f66; border-radius: .3rem; padding: 0 .35rem; margin-left: .35rem; }
 </style>
 <div class="gallery">
 	<?php foreach( $parts as $part ):
 		$label = $part['name'] ?: $PU->shortUri($part['uri']); ?>
 		<div class="card">
-			<div class="id"><a href="<?= $PU->e($PU->url('/part', ['uri' => $part['uri']])) ?>">
+			<div class="id"><a href="<?= $PU->e($PU->aboutUrl($part['uri'])) ?>">
 				<?= $PU->e($PU->shortUri($part['uri'])) ?></a></div>
-			<a class="thumb" href="<?= $PU->e($PU->url('/part', ['uri' => $part['uri']])) ?>">
+			<a class="thumb" href="<?= $PU->e($PU->aboutUrl($part['uri'])) ?>">
 				<?php if( $part['thumb'] ): ?>
 					<img src="<?= $PU->e($part['thumb']) ?>" alt="" loading="lazy">
 				<?php else: ?>
 					<div class="noimg">no image</div>
 				<?php endif; ?>
 			</a>
-			<div class="name"><a href="<?= $PU->e($PU->url('/part', ['uri' => $part['uri']])) ?>">
+			<?php if( !empty($part['obsoleted']) ): ?><span class="obsolete-mark"
+				title="Superseded — see the part page for its successor chain">obsolete</span><?php endif; ?>
+			<div class="name"><a href="<?= $PU->e($PU->aboutUrl($part['uri'])) ?>">
 				<?= $PU->e($label) ?></a></div>
 		</div>
 	<?php endforeach; ?>

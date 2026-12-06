@@ -27,6 +27,93 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			TOGoS_TS1010_PageUtil::splitPipeline('data:,x|'), 'trailing bar alone is not a pending tail');
 	}
 
+	public function testLiteralPopoverMarkup() {
+		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
+		$html = $pu->literalPopover("data:,two%20words|xsd:string");
+		$this->assertTrue(strpos($html, 'popover="auto"') !== false, 'top-layer popover');
+		$this->assertTrue(strpos($html, 'anchor-name:--lit-pop-1') !== false
+			&& strpos($html, 'position-anchor:--lit-pop-1') !== false, 'paired anchor ids');
+		$this->assertTrue(strpos($html, 'title="data:,two%20words|xsd:string"') !== false,
+			'no-JS fallback carries the raw value on the trigger');
+		$this->assertTrue(strpos($html, '<span class="pop-dec">two words</span>') !== false,
+			'decoded full text in panel');
+		$this->assertTrue(strpos($html, '<code>|xsd:string</code>') !== false, 'tail broken out');
+		$again = $pu->literalPopover('data:,x');
+		$this->assertTrue(strpos($again, 'lit-pop-2') !== false, 'per-instance unique ids');
+	}
+
+	public function testNiceHeadLinkRowsRender() {
+		// Regression 2026-12-05: nested alternative-syntax if/else/endif
+		// inside nice-head silently swallowed the url!=null link case
+		// ("See also: ." with no anchor). Cases are now flat if/elseif/else.
+		$reg = new TOGoS_TS1010_Registry(getcwd(), ['TOGETL_DB' => 'nope']);	// not touched
+		$pu = new TOGoS_TS1010_PageUtil($reg);
+		$blob = $pu->viewBlob('nice-head', [
+			'uri' => 'urn:oid:x', 'count' => 1, 'typeLabel' => null, 'summary' => null,
+			'fallbackType' => null, 'texts' => [], 'images' => [], 'downloads' => [],
+			'links' => [], 'inboundByPredicate' => [], 'inboundCount' => 0,
+			'obsoletedBy' => [['label' => 'p2119', 'url' => './about?uri=urn:oid:succ', 'pending' => null,
+				'chain' => [['label' => 'p2119', 'url' => './about?uri=urn:oid:succ'], ['label' => 'p2120', 'url' => './about?uri=urn:oid:succ2']]]],
+			'obsoletes' => [['label' => 'p2118', 'url' => './about?uri=urn:oid:pred', 'pending' => null]],
+			'memberOf' => [['label' => 'p2310', 'url' => './about?uri=urn:oid:set', 'pending' => null]],
+			'seeAlso' => [
+				[['label' => 'p2140', 'url' => './about?uri=urn:oid:peer', 'pending' => null]][0],
+				['label' => 'note', 'url' => null, 'pending' => null, 'ref' => 'data:,note'],
+				['label' => 'bare', 'url' => null, 'pending' => null],
+			],
+		]);
+		$html = (string)$blob;
+		$this->assertTrue(strpos($html, '<a href="./about?uri=urn:oid:set">p2310</a>') !== false,
+			'memberOf anchor renders');
+		$this->assertTrue(strpos($html, '<a href="./about?uri=urn:oid:peer">p2140</a>') !== false,
+			'seeAlso url-set anchor renders (the bug case)');
+		$this->assertTrue(strpos($html, 'lithover') !== false, 'url-null-with-ref gets popover');
+		$this->assertTrue(strpos($html, '<span class="literal">bare</span>') !== false,
+			'url-null gets literal span');
+		$this->assertTrue(strpos($html, 'p2140</a>,') !== false, 'comma separator follows first seeAlso link');
+		$this->assertTrue(strpos($html, '<strong class="obs-label">Obsoleted by:</strong> <a href="./about?uri=urn:oid:succ">p2119</a>') !== false,
+			'obsoleted-by renders emphasized in the meta line');
+		$this->assertTrue(strpos($html, '<li>See also: <a href="./about?uri=urn:oid:peer">p2140</a>') !== false,
+			'see-also moved into meta as its own list item');
+		$this->assertTrue(strpos($html, '<ul class="meta">') !== false, 'meta line is a list');
+		$this->assertTrue(strpos($html, '<li>Obsoletes: <a href="./about?uri=urn:oid:pred">p2118</a></li>') !== false,
+			'obsoletes renders as a meta item');
+		$this->assertTrue(strpos($html, '<p>Member of: <a href="./about?uri=urn:oid:set">p2310</a></p>') !== false,
+			'member-of remains a row below the band');
+		$this->assertTrue(strpos($html, 'p2119</a><span class="obs-arrow">&#8594;</span><a href="./about?uri=urn:oid:succ2">p2120</a>') !== false,
+			'chain renders with arrow between successors');
+	}
+
+	public function testViewTemplatesNoHtmlModeControlKeywords() {
+		// token_get_all() catches the bug CLASS: an `else:`/`endif`/`elseif(`
+		// that landed in inline HTML (after a close-tag) is printed as text and
+		// silently drops the branch, instead of parsing as PHP.
+		$dir = dirname(__DIR__, 5) . '/src/views/php';
+		foreach( glob($dir.'/*.php') as $file ) {
+			foreach( token_get_all(file_get_contents($file)) as $token ) {
+				if( !is_array($token) || token_name($token[0]) !== 'T_INLINE_HTML' ) continue;
+				$this->assertTrue(!preg_match('/(^|\n)\s*(else|elseif|endif|endforeach)\b/', $token[1]),
+					'HTML-mode control keyword in '.$file.': '.trim(substr($token[1], 0, 60)));
+			}
+		}
+	}
+
+	public function testEmitSectionPair() {
+		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
+		ob_start();
+		$pu->emitSectionStart('Things', true, 2);
+		echo '<i>body</i>';
+		$pu->emitSectionEnd();
+		$pu->emitSectionStart('Hidden', false);
+		$pu->emitSectionEnd();
+		$out = ob_get_clean();
+		$this->assertTrue(strpos($out, '<details class="sect" open><summary><h2 class="section-h">Things'
+			.' <span class="muted">(2)</span></h2></summary><i>body</i></details>') !== false,
+			'open section with count and streamed body');
+		$this->assertTrue(strpos($out, '<details class="sect"><summary><h2 class="section-h">Hidden</h2></summary></details>') !== false,
+			'collapsed section renders without the open attribute, no count');
+	}
+
 	public function testPrintLogDisplayPrefixes() {
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		$this->assertEquals('print:20231027T2200-KM',
@@ -37,6 +124,9 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			$pu->shortUri('tag:nuke24.net,2026-11:notes:20230729-TGA53H'), 'log entry IDs');
 		$this->assertEquals('work:gcodeRef',
 			$pu->shortUri('tag:nuke24.net,2026-11:work:gcodeRef'), 'work predicates');
+		$this->assertEquals('import:dffe983fece311ce',
+			$pu->shortUri('tag:nuke24.net,2026-11:togetl:document-imports:dffe983fece311ce'),
+			'import ids abbreviated git-style (beats the generic togetl: prefix)');
 	}
 
 	public function testPartIdNameRanges() {
@@ -59,6 +149,12 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testMediaTypeOf() {
+		$P = 'TOGoS_TS1010_PageUtil';
+		$this->assertEquals('image/png', $P::mediaTypeOf('data:image/png;base64,iVBOR'),
+			'base64 keeps its declared type (specified is specified)');
+		$this->assertTrue($P::mediaIsBase64('data:text/plain;charset=utf8;base64,SGk='),
+			'base64 detected anywhere in the parameter list');
+		$this->assertFalse($P::mediaIsBase64('data:text/plain,hi'), 'plain is not base64');
 		$this->assertNull(TOGoS_TS1010_PageUtil::mediaTypeOf('data:,hello'), 'empty slot is no type');
 		$this->assertEquals('text/markdown',
 			TOGoS_TS1010_PageUtil::mediaTypeOf('data:text/markdown,hi'), 'embedded type read');
@@ -85,8 +181,8 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 	public function testUrlDefaultsToRelative() {
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		$this->assertEquals('./parts', $pu->url('/parts'), 'dot-relative: resolves against the current directory');
-		$this->assertEquals('./part?uri=x%20y', $pu->url('/part', ['uri' => 'x y']), 'query appended');
-		$this->assertEquals('./subject?uri=a%2Fb%23c', $pu->url('/subject', ['uri' => 'a/b#c']), 'RFC3986-encodes');
+		$this->assertEquals('./about?uri=x%20y', $pu->url('/about', ['uri' => 'x y']), 'query appended');
+		$this->assertEquals('./about?uri=a%2Fb%23c', $pu->url('/about', ['uri' => 'a/b#c']), 'RFC3986-encodes');
 	}
 
 	public function testUrlUsesBasePathConstructionParam() {
@@ -116,9 +212,10 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 	public function testQueryCannotOverrideFrameworkHandle() {
 		// (historical): fortify must always bind $PU to the real PageUtil.
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry(dirname(__DIR__, 5)));
-		$blob = $pu->viewBlob('statements-table', ['rows' => [], 'PU' => 'hijack']);
+		$blob = $pu->viewBlob('all-statements',
+			['thisUri' => 'x', 'outgoing' => [], 'incoming' => [], 'PU' => 'hijack']);
 		$body = (string)$blob;
-		$this->assertTrue(strpos($body, 'All statements') !== false,
+		$this->assertTrue(strpos($body, 'No statements involve this URI') !== false,
 			'rendered despite a PU-clobber attempt');
 	}
 }

@@ -13,8 +13,13 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	/** Root of the 3D parts number space. */
 	public const PARTS_OID_ROOT = 'urn:oid:1.3.6.1.4.1.44868.265.';
 
-	/** Display-only prefix compression; keys are prefixes, values short forms. */
-	protected static $displayPrefixes = [		'tag:nuke24.net,2026-11:togetl:tef:' => 'tef:',
+	/** Display-only prefix compression; keys are prefixes, values short forms.
+	 *  First-match wins, so longer prefixes must come before their parents. */
+	protected static $displayPrefixes = [
+		'tag:nuke24.net,2026-11:togetl:tef:' => 'tef:',
+		// Before the generic togetl: entry: the import hex abbreviated
+		// git-style (full value in the statement table's title/hover).
+		'tag:nuke24.net,2026-11:togetl:document-imports:' => 'import:',
 		'tag:nuke24.net,2026-11:togetl:' => 'togetl:',
 		'tag:nuke24.net,2026-11:3dparts:' => '3dparts:',
 		'tag:nuke24.net,2026-11:general:' => 'general:',
@@ -38,6 +43,8 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	];
 
 	protected $pageUtilParams;
+	/** @var int instance counter for literal hover popover ids. */
+	private $literalPopSeq = 0;
 
 	/**
 	 * @param array $pageUtilParams PER-INSTANCE presentation settings —
@@ -71,6 +78,25 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		$viewVars = ['PU' => $this] + $viewVars;
 		$viewVars['viewVars'] = $viewVars;
 		return $viewVars;
+	}
+
+	/**
+	 * One uniform section structure for the entity pages: a <details
+	 * .sect> whose <summary> wraps an h2.section-h (heading content in a
+	 * summary is explicitly spec-allowed), opened and closed as a pair so
+	 * the body streams inline like every other view construct. Every
+	 * section is therefore foldable; the ONLY per-call-site decision is
+	 * $open — which sections start collapsed is one word to change.
+	 * Styles live in base.css (cross-fragment by nature).
+	 */
+	public function emitSectionStart( $label, $open = true, $count = null ) {
+		echo '<details class="sect"' . ($open ? ' open' : '') . '><summary>'
+			.'<h2 class="section-h">'.$this->e($label)
+			.($count !== null ? ' <span class="muted">('.$this->e($count).')</span>' : '')
+			.'</h2></summary>';
+	}
+	public function emitSectionEnd() {
+		echo '</details>';
 	}
 
 	/**
@@ -127,8 +153,14 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		return $base.ltrim($path, '/').$qs;
 	}
 
-	public function subjectUrl( $uri ) {
-		return $this->url('/subject', ['uri'=>$uri]);
+	/**
+	 * The canonical entity page: everything about one URI. $view selects
+	 * presentation ('nice' default; 'statements' for the full tables).
+	 */
+	public function aboutUrl( $uri, $view = null ) {
+		$query = ['uri' => $uri];
+		if( $view !== null ) $query['view'] = $view;
+		return $this->url('/about', $query);
 	}
 	public function importUrl( $source ) {
 		return $this->url('/import', ['source'=>$source]);
@@ -136,7 +168,8 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 
 	/**
 	 * Link an IDB ref; refs become links, literals render as decoded quoted
-	 * text with a link to the raw value, blank nodes as plain text. A stored
+	 * text with a rich hover (literalPopover) and a link to the raw value,
+	 * blank nodes as plain text. A stored
 	 * ref may carry a `|`-pipeline tail (see splitPipeline); hrefs only ever
 	 * use the head (the only URI-shaped part), and any tail that the href or
 	 * displayed text elides is flagged with a pendingNote().
@@ -144,17 +177,18 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	public function refLink( $idbRef ) {
 		list($head, $tail) = self::splitPipeline($idbRef);
 		if( $this->isLiteral($head) ) {
-			return '<span class="literal" title="'.$this->e($idbRef).'">'.
-				$this->e(self::literalText($head)).'</span> '.
-				'<a class="lit-ref" href="'.$this->e($head).'">ref</a>'.
+			return $this->literalPopover($idbRef).' '.
+				'<a class="lit-ref" href="'.$this->e($head).'" title="exact stored value">ref</a>'.
 				($tail !== null ? ' '.$this->pendingNote($tail) : '');
 		}
 		if( $this->isBlank($idbRef) ) {
 			return '<span class="ref-value">'.$this->e($idbRef).'</span>';
 		}
 		// Subject links address the app, not the raw ref, so the full stored
-		// value (pipeline included) is the correct query parameter.
-		return '<a class="uri" href="'.$this->e($this->subjectUrl($idbRef)).'">'
+		// value (pipeline included) is the correct query parameter; the title
+		// keeps it recoverable where views clip the text (statement tables).
+		return '<a class="uri" href="'.$this->e($this->aboutUrl($idbRef)).'"'
+			.' title="'.$this->e($idbRef).'">'
 			.$this->e($this->shortUri($idbRef)).'</a>';
 	}
 
@@ -191,7 +225,7 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	 * Trailing whitespace is stripped (display only): many source comments end
 	 * in a newline, which would otherwise wrap the closing quote to the next
 	 * line. The raw value (encoding and whitespace intact) lives in the ref
-	 * link's href and title.
+	 * link's href; hovers show decoded text (literalPopover).
 	 */
 	public static function literalText( $object ) {
 		if( strpos($object, 'data:') !== 0 ) return $object;
@@ -201,6 +235,39 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		$bar = strpos($rest, '|');
 		if( $bar !== false ) $rest = substr($rest, 0, $bar);
 		return rtrim(rawurldecode($rest));
+	}
+
+	/**
+	 * Rich literal hover: the display label wrapped in a Popover-API
+	 * trigger whose panel (anchor-positioned, so it escapes the
+	 * overflow-clipped table cells) carries the FULL decoded text
+	 * (wrapping, selectable) plus the exact stored value and a copy-raw
+	 * button. Progressive enhancement: the trigger keeps a raw-value
+	 * title= for no-JS/no-API contexts (embedded fragments, old
+	 * browsers); www/lithover.js drops it only where the popover works,
+	 * and handles hover/focus opening and click-pinning.
+	 *
+	 * $label overrides the visible text (callers with custom clipping);
+	 * null defaults to the decoded literal.
+	 */
+	public function literalPopover( $idbRef, $label = null ) {
+		list($head, $tail) = self::splitPipeline($idbRef);
+		if( $label === null ) $label = self::literalText($head);
+		$id = 'lit-pop-'.(++$this->literalPopSeq);
+		$raw = $this->e($idbRef);
+		$decoded = $this->e(self::literalText($idbRef));
+		$tailHtml = $tail === null ? ''
+			: '<span class="pop-tail">pipeline: <code>|'.$this->e($tail).'</code></span>';
+		return '<span class="lithover" tabindex="0" title="'.$raw.'"'
+			.' style="anchor-name:--'.$id.'" aria-describedby="'.$id.'">'
+			.'<span class="literal">'.$this->e($label).'</span>'
+			.'<span class="lit-pop" id="'.$id.'" popover="auto" role="tooltip"'
+			.' style="position-anchor:--'.$id.';">'
+			.'<span class="pop-dec">'.$decoded.'</span>'
+			.$tailHtml
+			.'<span class="pop-raw"><code>'.$raw.'</code></span>'
+			.'<button class="pop-copy" type="button">copy raw</button>'
+			.'</span></span>';
 	}
 
 	/**
@@ -216,14 +283,27 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		if( $comma === false ) return null;
 		$type = substr($rest, 0, $comma);
 		$semi = strpos($type, ';');
-		if( $semi !== false ) {
-			// TODO: base64-encoded bodies (`data:...;base64,...`) are neither
-			// percent-decoded nor typed yet; treat the slot as unspecified
-			// rather than misdeclaring the bytes before the ';' as a parser.
-			if( stripos(substr($type, $semi + 1), 'base64') === 0 ) return null;
-			$type = substr($type, 0, $semi);	// drop parameters, keep the type
-		}
+		if( $semi !== false ) $type = substr($type, 0, $semi);	// drop parameters
 		return $type === '' ? null : $type;
+	}
+
+	/**
+	 * Does the data: URI's parameter zone declare a base64 body? (Reporting
+	 * the type alongside base64 is deliberate: a specified type is never
+	 * treated as unspecified; mediaIsBase64 tells the display layer the
+	 * body needs decoding before reading, or not at all for non-text.)
+	 */
+	public static function mediaIsBase64( $idbRef ) {
+		if( strpos($idbRef, 'data:') !== 0 ) return false;
+		$rest = substr($idbRef, strlen('data:'));
+		$comma = strpos($rest, ',');
+		if( $comma === false ) return false;
+		$semi = strpos($rest, ';');
+		if( $semi === false || $semi > $comma ) return false;
+		foreach( explode(';', substr($rest, $semi + 1, $comma - $semi - 1)) as $param ) {
+			if( strcasecmp(trim($param), 'base64') === 0 ) return true;
+		}
+		return false;
 	}
 
 	public function shortUri( $uri ) {

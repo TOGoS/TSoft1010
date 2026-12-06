@@ -1,6 +1,16 @@
 #+TITLE: Scratchier46-C15004 Changes Planned Or Considering
 #+TODO: COULDDO(c) TODO(t) INPROGRESS(p) DAILY(i) | TABLED(b) MOVED(m) DONE(d)
 
+** COULDDO Rethink wide-screen width limiting (main max-width retired)
+
+`main { max-width: 2200px }` was removed 2026-12-06 so the description
+band and general layout bleed fully; it existed to stop part cards
+multiplying into very long rows on ultrawides. Options when it bites:
+max-width on the LISTING wrappers only (cards/rows/grids) while text
+regions bleed; a `ch`-based measure cap on prose blocks; or letting the
+flex rows grow wider instead of more columns. Deliberate decision, not
+a regression, this time.
+
 ** COULDDO Compress common URIs (and/or prefixes) via hardcoded prefix aliases
 
 Since loader and browser are in the same codebase,
@@ -52,7 +62,47 @@ still unexplored.)
 `WITHOUT ROWID` (the table is already effectively keyed by its 5 columns).
 Physical layout only; doesn't change the conceptual 5-column model.
 
-** COULDDO Rethink /subject vs /part naming, or fold view into a query param
+** DONE Rich hovers for literals via Popover API / ARIA, not title=
+
+(Update 2026-12-04: done on page-rework — PageUtil::literalPopover +
+www/lithover.js; hover/focus open, click-pin for touch, Esc/outside
+dismiss, copy-raw button; title= kept server-side as the no-JS/no-API
+fallback. Possible future polish: popover=manual vs auto semantics on
+pinned panels, and wiring /raw (below) as the copy target's fallback.)
+
+`title=` tooltips are hover-only (no keyboard or touch), unstyleable, and
+can't contain markup or actions. The standards route for a "second
+iteration" of literal presentation: the HTML Popovers API (`popover`,
+`popovertarget`) or an ARIA `role="tooltip"` pattern — giving decoded
+text, raw value, and maybe a copy button in one small panel. (Architect
+learned the idiom fixing up a webapp's ARIA attributes.)
+
+** COULDDO Make literal `#`/ref links actually openable (data: is browser-blocked)
+
+Chrome/Firefox refuse top-level navigation to ~data:~ URLs from links,
+so the all-statements table's ~#~ (and nice-view ~ref~) hrefs are dead
+clicks there. Workaround ideas (architect's + mine):
+
+- Route through a resolver-style path, e.g.
+  ~/uri-res/raw/data:,blah/foo.md~-style (what the picture/file hosts
+  already do for bitprints).
+- Or an in-app ~/raw?uri=~ echo route: decode the data: literal and
+  serve as ~text/plain~ + ~X-Content-Type-Options: nosniff~ +
+  ~Content-Disposition: inline~ (never HTML) — safe since everything
+  data: can carry is already escaped on-page, and the route hands back
+  bytes, not markup.
+
+** DONE Rethink /subject vs /part naming, or fold view into a query param
+
+(Update 2026-12-03: done on branch ~page-rework~ — one ~ShowAboutPage~
+action + ~/about?uri=X&view=nice|statements~ route replaced ~/part~,
+~/group~ and ~/subject~ (old routes deleted outright; no compat
+requirement, architect's call). ~PageUtil::subjectUrl()~ became
+~aboutUrl($uri, $view = null)~; ~Parts::refLinks~ lost its per-ref type
+query. Nice view ends in a collapsed <details>All statements</details>
+so under-curated entities (GcodeFile settings etc.) stay one click from
+complete without cluttering parts. Maybe revisit the route *name*
+(~about~ vs ~thing~ vs ~entity~) once muscle memory forms.)
 
 The two overlap conceptually: `/subject` is the wordy all-statements page
 for any URI, `/part` is the "nice view of whatever" catch-all that happens

@@ -719,3 +719,352 @@ pending-amber (dark-mode-contrast versions of the previous colors).
   fold presentation into a view= query param on a single about-ish route.
   Deliberately not acted on -- let it stew. Also noted there that the
   subject indexes landed.
+
+### One /about page: part/group/subject consolidate (2026-12-03 - Master Qwen)
+
+- Started branch page-rework (architect: commits after 7addece are
+  page-reworking; old routes need NO compatibility — re-think freely).
+- TOGoS_TS1010_Entity = the model (rows, inbound via statement_object,
+  curated describe() bundle). ShowAboutPage + about.php replace
+  ShowPartPage/ShowGroupPage/ShowSubjectPage + their three templates;
+  /about?uri=X&view=nice (default) | statements; unknown view -> 400
+  (validated before DB contact — the requireParam-before-database lesson
+  bit once already this session).
+- nice view: nice-head (now incl. compact Referenced-by chips, +N jump to
+  the statements view) -> members (collections) -> print log (parts) ->
+  collapsed <details>All statements</details> -> "full statements" link.
+  statements view: grouped outgoing + full inbound tables.
+- PageUtil: subjectUrl -> aboutUrl($uri, $view); refLink targets the nice
+  view (the canonical page for anything URI-shaped, incl. predicates and
+  gcode nodes). Parts::refLinks lost its per-reference rdf:type query —
+  the type-routing it existed for is gone.
+- Term check with architect's phrasing: "view=nice|statements" chosen over
+  "compact/max-statement-verbosity"; route NAME may still stew (about vs
+  thing vs entity) — TODO.org records the DONE with that caveat.
+
+### Members are edge-driven; Referenced by joins the bottom folds (2026-12-04 - Master Qwen)
+
+- general:Category URIs (e.g. ...265.2470) were invisible to the gallery:
+  isCollection() only knew the two 3dparts types. Members now computed
+  whenever the either-direction membership UNION is non-empty (or the URI
+  is a typed collection, so empty PartSets still say "No members
+  recorded"): linked-to categories render the same grid as linked-from
+  sets. Vocabulary-driven, not type-whitelist-driven.
+- "Referenced by" moved out of nice-head (now purely outbound curation)
+  into the about page's tail, as a <details> fold styled identically to
+  "All statements", shown only when inbound edges exist. Nice-view
+  section order: head -> Members -> Print log -> Referenced by (M) ->
+  All statements (N).
+- Naming (about vs thing vs entity): architect musing; no action. Fair
+  point that every page is "about" something — /parts and /prints are
+  too; "thing" names the subject, "about" names the page. Left open.
+
+### Uniform foldable sections: h2 lives inside summary (2026-12-04 - Master Qwen)
+
+- Architect asked: sections (h2s: Renderings/Files/Print log) vs folds
+  (<summary>) — can they be structurally the same, "some collapsed by
+  default"? Answer: free — the HTML spec allows heading content inside
+  <summary>, so every section is <details class="sect"><summary><h2
+  class="section-h">Label (N)</h2></summary>body</details>.
+- PageUtil::emitSectionStart($label, $open = true, $count = null) /
+  emitSectionEnd() — PAIRED methods, not a callable-body helper: views
+  stream straight to output, closures would force buffering, and (honest
+  note) my first callable attempt invented an `enduse` syntax and died in
+  lint-adjacent review. Call sites: nice-head Renderings/Files/References
+  open; about nice-view Members open, Print log NOW COLLAPSED (architect:
+  "kinda cluttery-looking"), Referenced by + All statements collapsed;
+  statements-view sections open. Re-deciding is one bool.
+- base.css .sect styling keeps folded headings on the same visual line as
+  plain ones (custom ▸/▾ marker, native suppressed); counts ride in the
+  h2 as muted (N).
+- Two API tests caught along the way (assertContains doesn't exist here;
+  $open made optional). Suite 13/125/274; live: section inventory + tag
+  balance verified on p1148/2470/both views.
+
+### "All statements" now means all: outgoing + incoming subsections (2026-12-04 - Master Qwen)
+
+- Architect's question: subsections in the fold, or two sibling folds?
+  Chose subsections: the tail already has the compact "Referenced by"
+  chips fold (quick curation), so a second incoming fold would show the
+  same edges twice in raw form; one "All statements (N+M)" fold holding
+  "All outgoing (N)" (the flat table) + "All incoming (M)" (grouped
+  tables, predicate groups demoted h3->h4 via new $headingTag param on
+  the incoming fragment) keeps titles honest at one fold. Alternative
+  shape (two symmetric folds, chips dropped) noted in the template
+  comment as three lines' work.
+- Live: p1148 5 out + 9 in -> (14) fold, h4 groups nested correctly,
+  statements view untouched. Suite 13/125/274.
+
+### All statements = one combined table in the database's own shape (2026-12-04 - Master Qwen)
+
+- Architect dislike of grouped-by-predicate settled: the nerd fold is now
+  ONE table — subject | predicate | object | import | location — outgoing
+  and incoming rows merged, sorted by predicate. The viewed URI appears
+  literally as a .sthis chip in whichever column it occupies (14 chips
+  for p1148's 5+9 rows), so direction is self-evident and the count
+  matches the rows exactly. Statements view keeps grouped tables as the
+  alternative lens; the chips "Referenced by" fold stays the quick curation.
+- Width strategy: fixed table-layout + per-column %, CSS ellipsis
+  everywhere (copies full text, title hovers carry it — deliberately not
+  PHP truncation), shortUri abbreviations incl. NEW `import:` display
+  prefix (git-style hex ids; must precede the generic togetl: entry —
+  first-match ordering), literals rendered muted-italic with a pinned
+  leading `#` link to the exact stored value.
+- Literal `#` links are dead clicks in browsers that block top-level
+  data: navigation — logged in TODO.org (uri-res-style route or in-app
+  /raw?uri= text/plain echo; architect raised, not built yet).
+- Deleted the now-dead statements-table fragment (its PU-hijack test
+  repointed to all-statements). Fixed a pre-existing eaten newline at
+  the displayPrefixes array opening. refLink URI anchors gained
+  title=full-ref (clipping everywhere makes it load-bearing).
+- Live: p1148 14/14 rows+chips+import cells, 2470 28 chips/3 literal
+  cells, /imports shows import:<hex>; suite 13/125/275.
+
+### Literal hovers decode the data: URI (2026-12-04 - Master Qwen)
+
+- Architect: `#` links stay as-is (dead left-click, alive right-click-copy
+  — fine for the nerds), but `title=` hovers showed raw percent-mess; they
+  should show what the human is actually looking at. New
+  PageUtil::literalTooltip(): decoded text, pipeline tail appended
+  visibly (`1.003 [|togetl:quantity]`), HTML-escaped for attribute use.
+  Adopted in refLink's literal span (all views) and the all-statements
+  littext cell. Raw values now live exclusively in hrefs — the escape
+  hatch IS the copy-link flow.
+- Second-iteration idea parked in TODO.org: proper rich hovers via the
+  HTML Popovers API / ARIA role=tooltip (title= is hover-only,
+  unstyleable, no markup/actions).
+- LiteralText's docblock corrected (it claimed the raw value lived in the
+  ref title; that's what changed). +1 test; live: 2470 hovers read
+  "routing templates for use with 7/16-inch…", zero title="data:," left.
+
+### Rich literal hovers: Popover API + anchor positioning (2026-12-04 - Master Qwen)
+
+- literalPopover(): label wrapped in a .lithover trigger whose popover
+  panel holds FULL decoded text (pre-wrap, selectable), the pipeline
+  tail broken out, the exact raw value, and a copy-raw button. Unique
+  per-instance ids double as anchor names (inline anchor-name/
+  position-anchor styles — duplicate CSS anchor names across many
+  triggers would collide otherwise).
+- Top-layer placement means the panel ESCAPES the statement table's
+  overflow:hidden clips — the reason plain-CSS tooltips were impossible
+  there; position-try-fallbacks: flip-block keeps it on-screen near edges.
+- www/lithover.js: progressive enhancement — hover/focus open (pointer-
+  type-guarded), click pins (touch), Esc/outside-click unpins, copy via
+  clipboard API with copied/failed feedback; if showPopover is absent the
+  script no-ops and the server-rendered title= (raw value) remains the
+  fallback — embedded fragment consumers (no JS) keep working.
+- Wiring: refLink's literal branch, all-statements cells, and seeAlso's
+  literal entries (link rows gained 'ref') all route through it; script
+  tag alongside base.css in the boilerplate.
+- deno fmt --check confirms the JS parses (style diffs kept: house
+  formatting beats deno canon); live: triggers/popovers pair 1:1, js
+  served text/javascript, zero fatals. Suite 13/127/284.
+
+### detect() audit: shed the obsolete policy, trust the library's verdicts (2026-12-04 - Master Qwen)
+
+- Architect's diagnosis, refined: the hand-rolled SCANNER died in the
+  0.4.4 round (score()/decide() do all scanning/classifying since). What
+  survived was a POLICY layer -- and the catnip case proved parts of it
+  were exactly the obsolete guessing they suspected.
+- Audit against actual renderer behaviour (probe: org vs md vs plain
+  output per hint family):
+  - featureless prose -> now flows (library Markdown default; the veto
+    flip was already staged last round);
+  - ordered lists and bare pipe tables -> were being vetoed to PLAIN,
+    showing literal "1."/"|" even though BOTH parsers render real
+    <ul>/<table>: veto removed, verdict trusted;
+  - line-initial-star special rule -> redundant (the library's own
+    generic-bullet-to-Org tiebreak reaches it); deleted;
+  - the ONLY surviving veto: text whose evidence is exclusively
+    LINE_STRUCTURE_HINTS (diary/date stamps, planning, `::` lists,
+    md-quotes) -> PLAIN, because no available renderer preserves those
+    breaks (timestamps verifiably flow into one paragraph as org).
+- Trap: 0.4.6's release renamed the hint 'quote' -> 'md-quote' (the
+  architect's merge polished my branch); a name-keyed veto silently
+  missed it until a pinned test caught the drift. Name-check script now
+  worth repeating on every tsoft1009 bump -- consider a test fixture.
+- Corpus (old-PLAIN population): 1,274 -> flow, 125 -> real lists/tables,
+  136 correctly stay plain. Catnip page verified flowing live.
+  Tests: 2 pins updated for the policy flip + 4 trust-the-library pins
+  added. Suite 13/127/287.
+
+### Content-type contract: specified means specified (2026-12-04 - Master Qwen)
+
+- Architect's rule, replacing my "unknown declarations fall through to
+  detection" behavior (a test had even PINNED that): guessing applies ONLY
+  when no type is given (`data:,x`'s empty slot counts as unspecified).
+  `data:weird/thing,x` is SPECIFIED -- left alone: never re-guessed, never
+  parsed as markup, rendered as escaped text (classify() -> PLAIN for
+  unknowns; the detection path is unreachable when a slot exists).
+- Known non-text majors (image/audio/video/font/model/*) are not shown as
+  text at all: a .nontext badge naming the type + the raw href link
+  replaces the body (toHtml + toHtmlRef both honour it).
+- Follow-on: mediaTypeOf no longer reports base64 URIs as type-less (the
+  old honesty-hack fed image/png;base64 blobs into the guesser, displaying
+  them as prose). The type is now reported as declared; new
+  mediaIsBase64() lets toHtmlRef decode text/*+base64 bodies properly.
+- Test updates: the fall-through pin inverted to "left alone" (proved with
+  a markdown-y body: `data:weird/thing,# Heading` stays literal '#
+  Heading'); +base64 decode, non-text notice, and mediaIsBase64 param-
+  position pins. Suite 13/127/295.
+
+### Description typing: converged on TS1009 0.4.8 guessType (2026-12-04 - TS1010 Qwen)
+
+The saga, flattened (per the architect's history-rewrite request; full
+archaeology survives on historical/20261204T17/page-rework):
+
+- Interim caller-side tail policies (featureless->plain veto, distinctive
+  hint tables, structure-density gate) were added over 0.4.4/0.4.6 and
+  progressively shed as the decision process was made explicit:
+      (1) obvious md/org tells -> that dialect; ambiguous -> Org;
+      (2) no tells + looks preformatted -> text/plain;
+      (3) otherwise -> Org.
+- Several "requirements" defended along the way (plain-preserving prose,
+  dense-diary vetoing its own dialect, AMBIGUOUS->Markdown) proved to be
+  caller inventions, not rulings -- lesson recorded: the library decides
+  classification, the app only maps renderable flavors and refuses to
+  format non-text blobs.
+- Admissions of provenance error toward TS1009 Qwen are in their
+  AGENT-DEVLOG; suspect commits there were quarantined for curation.
+- End state here: composer ^0.4.8; detect() = fromLibraryType(guessType())
+  with the specified-type contract (f0ff119) untouched; dead helpers from
+  the iteration (literalTooltip et al.) purged; test pins named for the
+  rules they encode.
+
+### Lit-pop viewport clamping via position-try ladder (2026-12-04 - TS1010 Qwen)
+
+- Narrow-screen overflow of the literal hover popover handled CSS-only:
+  position-try-fallbacks chain flip-block -> --lit-fit-right (panel's
+  right edge at the tell's) -> --lit-fit-center (inset 0 + auto margins,
+  first option that ALWAYS fits given the vw-capped max-width). Width
+  cap switched from 92vw to calc(100vw - 1.5rem) so the centered option
+  keeps its inset honest.
+- Known coarse edge: fallbacks are fit-tested as whole placements, so a
+  simultaneous right+bottom overflow lands on center (vertical possibly
+  tight) -- acceptable vs a combinatorial ladder; no JS, no markup.
+- Pre-anchor browsers keep the old centered-top-layer fallback unchanged.
+
+### nice-head link rows: nested alternative syntax silently swallowed links (2026-12-05 - TS1010 Qwen)
+
+- Symptom: "See also: ." / "Member of: ." on /about pages (p2310, p2114-6)
+  despite describe() emitting perfect ['label','url'] pairs.
+- Root cause: the popover commit (ac748ed) nested an `if(ref): else:
+  endif;` inside the outer `if(url===null): ... else: ... endif;` — and
+  the outer `else:` sat AFTER an `endif; ?>` line, i.e. in INLINE HTML,
+  where it is literal text, not a control token. Token dump proof:
+  T_IF T_IF T_ELSE T_ENDIF T_ENDIF — one else, for the inner if. The
+  outer if thus had NO else branch: url-set links (the normal case)
+  rendered nothing; the literal "else: ?>..." leaked into the page.
+- Fix: the three cases are mutually exclusive -- flattened to a single
+  if/elseif/else (verified all three branches produce output).
+- Guard added as a permanent test: every view file is tokenized and no
+  T_INLINE_HTML chunk may start with else/elseif/endif/endforeach —
+  catches the whole bug class at test time (642 assertions now).
+- Meta-irony: writing the guard's COMMENT introduced the sister bug —
+  `?>` inside a `//` comment ends PHP mode (documented, delightful).
+  Reproduced in isolation, comment reworded, lesson noted: `?>` is
+  radioactive in single-line comments and post-`?>` lines alike.
+
+### obsoletedBy: both-direction rows on the nice view (2026-12-05 - TS1010 Qwen)
+
+- general:obsoletedBy (32 edges) was only visible raw in the statements
+  table. Now /about shows two link rows: emphasized amber "Obsoleted by"
+  (outbound -- the successor to print instead) first, above Member of;
+  "Obsoletes" (inbound) second. Chains in the real data (p2118->2119->
+  2120) make p2119 legitimately show BOTH rows.
+- Parts::obsoletedByLinks (two DISTINCT queries -> refLinks, sorted by
+  part number); Entity::describe computes it once and exposes
+  'obsoletedBy'/'obsoletes'; nice-head's row table gained a third
+  element (emphasize?) -- single-level if/else in PHP mode, per the
+  alternative-syntax lesson from earlier today.
+- Tests: new EntityTest (temp DB, chain seeded: both directions,
+  empties, labels p2119-style, successor links); nice-head render test
+  extended (emphasis on Obsoleted-by, empty Obsoletes row omitted).
+  Live: p2119 shows both rows; p2114 shows neither.
+
+### obsoletedBy chains + obsolete markers in listings (2026-12-06 - TS1010 Qwen)
+
+- Architect: instead of computing a "final successor", LIST the chain --
+  "Obsoleted by: p2119 → p2120". obsoletedByLinks now loads all 32 edges
+  once (one query, not per-node), builds next/prev maps, and walks
+  linearly: visited-seed kills cycles (tested 3100<->3101), a branch
+  (multiple unvisited hops) STOPS rather than flattening a tree, depth
+  capped at OBSOLETE_CHAIN_MAX. 'of' chains reverse-then-order so both
+  rows read oldest->newest.
+  Ordering bug caught pre-test: sorting inside the linkify closure
+  desynced $byUris[$i] from $linkify(...)[i] and would have re-sorted
+  chains chronologically-wrong -- sort the URI lists once, up front.
+- Amber "obsolete" chip on /parts rows and grid cards when the part has
+  an outgoing obsoletedBy edge (Parts::obsoletedSubjects, one query per
+  listing); 32 flagged in the live demo. Chain rendering built as string
+  segments + implode (no nested template syntax at all, per yesterday's
+  lesson).
+- Tests: chain forward/backward/mid/cycle + row/card flags + arrow
+  render assertions. 14/131/665.
+
+### Description band: --text-bg full-bleed on the nice view (2026-12-06 - TS1010 Qwen)
+
+- Motivation (architect): the about-page accretion (badges, link rows,
+  folds, chips) blurred where the ORIGINAL description starts/ends. The
+  summary+comments block now renders in a full-width --text-bg well,
+  like the parts-list rows' text region.
+- Restructure: main's horizontal padding moved to `main > *`; nice-head
+  opts out and pads its own children, while the band bleeds edge-to-
+  edge with padding on its leaves (subtitle/desc). No negative margins;
+  the house box-philosophy extended to the page shell.
+- Border dropped per architect mid-flight: color shift alone separates
+  regions -- header/nav never had rules either; the page is busy.
+- Verification note: p1148/p2310 showed no band BY DESIGN -- a lone
+  shortDescription becomes the <h1> heading (summary dedup), so only
+  genuinely-commented parts (p2654) exercise the band. Chose test
+  targets carelessly, not a code bug.
+
+### main max-width lifted; width-limiting deferred deliberately (2026-12-06 - TS1010 Qwen)
+
+- The 2200px cap on <main> (origin: keep part-card rows from sprawling on
+  ultrawides) was stopping the description band short of the right edge.
+  Architect: remove it "for the moment" and re-think width-limiting as
+  its own decision later -- TODO.org now carries the options (cap the
+  listing wrappers instead, ch-based prose measure, or wider-flexing
+  rows). CSS comments mark where the constraint lived and why.
+
+### Theme split: --text-bg deepened, --row-bg introduced (2026-12-06 - TS1010 Qwen)
+
+- Architect tuning: the description band wanted darker (matching the
+  header), the part-row text surface wanted lighter than that -- one
+  variable couldn't do both. So: --text-bg #171b20 -> #10151a (the exact
+  old header hex; header.site now uses var(--text-bg) so the match holds
+  structurally, not by copy-paste), and new --row-bg keeps #171b20 for
+  .prow bodies (its only prior consumer besides the band).
+- Contrast ladder now: --bg #1c2127 (page) > --panel/--head-bg/--files-bg
+  (#232930/#2b333b, structure) > --row-bg #171b20 (row prose) > --text-bg
+  #10151a (header + bled prose well, the deepest).
+
+### Meta line as a real list; obsoleted-by + see-also moved into it (2026-12-06 - TS1010 Qwen)
+
+- The muted id line became `<ul class="meta">` carrying parallel facts:
+  type · uri · Obsoleted by (chains inline) · See also · full statements.
+  Separator dots are `li + li::before` CSS -- decorative, so AT announces
+  discrete items, not "middle dot". dl/dt/dd rejected: semantically
+  closer for label:value pairs but wraps badly inline; bare spans would
+  bake dots into text.
+- Nice fallout: the link-render rules (chain arrows / literal popover /
+  plain literal / pending note) finally collapsed into ONE closure pair
+  ($renderLink/$joinLinks) shared by meta and the two remaining rows
+  (Obsoletes, Member of) -- replacing the flattened if/elseif template
+  of yesterday entirely; brace code, zero alternative syntax.
+
+### Header one line; obsoletes into meta; block-padding unified (2026-12-06 - TS1010 Qwen)
+
+- header.site is a flex baseline row: brand + nav inline; nav links use
+  the standard --link color, no underline (hover underlines), like part-
+  card links. Old #fff/margin-right rules replaced by gap.
+- "Obsoletes:" joined the meta list (after Obsoleted by; if it wraps, it
+  wraps -- architect). The rows loop shrank to a plain Member-of row.
+- Padding philosophy applied (architect): blockish children of the nice
+  head (p, ul, h2) share one inline inset via `.nice-head > *`; my
+  `ul.meta { padding: 0 }` and the older `.filelist { padding: 0 }`
+  resets OUTRANKED that rule by specificity and flush-left them --
+  removed, since author rules already defeat the UA list padding
+  without zeroing the shared inset. Lesson: when a container rule owns
+  the padding, children must not reset it, only list-style.

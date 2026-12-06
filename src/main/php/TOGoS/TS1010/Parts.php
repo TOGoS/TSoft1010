@@ -3,8 +3,8 @@
 /**
  * URI vocabulary and presentation helpers for the 3D-parts views.
  *
- * Self-contained to that feature (see PageAction/ShowPartPage, ShowPartsPage,
- * ShowGroupPage) so it can be removed alongside them. Knows nothing about the
+ * Self-contained to that feature (see PageAction/ShowAboutPage, ShowPartsPage)
+ * so it can be removed alongside them. Knows nothing about the
  * framework beyond a PageUtil for escaping/linking and a Database for cards.
  */
 class TOGoS_TS1010_Parts
@@ -25,6 +25,10 @@ class TOGoS_TS1010_Parts
 	public const MEMBER = self::GENERAL . 'member';
 	public const IS_MEMBER_OF = self::GENERAL . 'isMemberOf';
 	public const SEE_ALSO = self::GENERAL . 'seeAlso';
+	public const OBSOLETED_BY = self::GENERAL . 'obsoletedBy';
+
+	/** Chain-walk depth cap; branches stop the walk (see obsoletedByLinks). */
+	public const OBSOLETE_CHAIN_MAX = 10;
 
 	// Short display labels for rdf:type objects, for the "Part Set · <uri>" line.
 	// Unknown types fall back to their last URI segment.
@@ -96,37 +100,92 @@ class TOGoS_TS1010_Parts
 	}
 
 	/**
-	 * ['label','url'] pairs pointing at the nicest page for each referenced
-	 * subject: /part for Parts, /group for sets/categories, /subject otherwise.
-	 * (One small typed-query per ref; these lists are page-sized, not table-sized.)
+	 * ['label','url'] pairs pointing at every referenced subject's canonical
+	 * page. (Routing was per-type once (/part vs /group vs /subject); the
+	 * single /about page made the distinction — and its type queries — moot.)
 	 */
-	public static function refLinks( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db, array $iris ) {
+	public static function refLinks( TOGoS_TS1010_PageUtil $pu, array $iris ) {
 		$out = [];
 		foreach( array_values(array_unique($iris)) as $uri ) {
-			$types = array_column(
-				$db->fetchAll('SELECT object FROM statement WHERE predicate = ? AND subject = ?',
-					[self::RDF_TYPE, $uri]), 'object');
-			if( in_array(self::TYPE_PART, $types, true) ) $url = $pu->url('/part', ['uri' => $uri]);
-			elseif( array_intersect($types, [self::TYPE_PART_SET, self::TYPE_PART_CATEGORY]) !== [] ) $url = $pu->url('/group', ['uri' => $uri]);
-			else $url = $pu->subjectUrl($uri);
 			// Full stored value is the link target and label source; nothing elided.
-			$out[] = ['label' => $pu->shortUri($uri), 'url' => $url, 'pending' => null];
+			$out[] = ['label' => $pu->shortUri($uri), 'url' => $pu->aboutUrl($uri), 'pending' => null];
 		}
 		return $out;
 	}
 
-	/** seeAlso objects as links: http URLs direct, subject refs to their nice page. */
-	public static function seeAlsoLinks( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db, array $byPred ) {
+	/** seeAlso objects as links: http URLs direct, subject refs to their page. */
+	public static function seeAlsoLinks( TOGoS_TS1010_PageUtil $pu, array $byPred ) {
 		$out = [];
 		$refs = [];
 		foreach( $byPred[self::SEE_ALSO] ?? [] as $object ) {
 			list($head, $tail) = TOGoS_TS1010_PageUtil::splitPipeline($object);
 			if( self::isHttp($head) ) $out[] = ['label' => self::filename($head), 'url' => $head, 'pending' => $tail];
-			elseif( $pu->isLiteral($object) || $pu->isBlank($object) ) $out[] = ['label' => self::literalText($object), 'url' => null, 'pending' => null];
+			elseif( $pu->isLiteral($object) || $pu->isBlank($object) ) $out[] = ['label' => self::literalText($object), 'url' => null, 'pending' => null, 'ref' => $object];
 			else $refs[] = $object;
 		}
-		return array_merge($out, self::refLinks($pu, $db, self::sortIris($refs)));
+		return array_merge($out, self::refLinks($pu, self::sortIris($refs)));
 	}
+
+	/**
+	 * obsoletedBy edges both ways, CHAINED: 'by' lists successors of $uri
+	 * and 'of' lists predecessors (each entry's 'chain' extends linearly
+	 * via the same predicate, rendered oldest->newest with arrows; chains
+	 * are real, e.g. p2118->p2119->p2120). A node with multiple next/prev
+	 * entries is a branch -- the walk stops there rather than flattening
+	 * a tree into a misleading line. Visited-seed guards cycles; depth is
+	 * capped. Entries keep plain ['label','url'] fields too, so renderers
+	 * without chain support still show the direct link.
+	 */
+	public static function obsoletedByLinks( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db, $uri ) {
+		$next = [];	// subject => objects (successors)
+		$prev = [];	// object => subjects (predecessors)
+		foreach( $db->fetchAll('SELECT subject, object FROM statement WHERE predicate = ?',
+			[self::OBSOLETED_BY]) as $edge ) {
+			$next[$edge['subject']][] = $edge['object'];
+			$prev[$edge['object']][] = $edge['subject'];
+		}
+		$walk = function( $start, array $map, array $seen ) {
+			$chain = [$start];
+			$seen[$start] = true;
+			while( count($chain) < self::OBSOLETE_CHAIN_MAX ) {
+				$last = $chain[count($chain) - 1];
+				if( !isset($map[$last]) ) break;
+				$cands = array_values(array_filter($map[$last],
+					function( $n ) use( $seen ) { return !isset($seen[$n]); }));
+				if( count($cands) !== 1 ) break;	// branch: stop at the ambiguous hop
+				$chain[] = $cands[0];
+				$seen[$cands[0]] = true;
+			}
+			return $chain;
+		};
+		// NB: refLinks preserves order (unique+values only), so sorting the
+		// uri lists HERE keeps $byUris/$ofUris index-aligned with links and
+		// keeps chains in chronological (walk) order.
+		$linkify = function( $uris ) use( $pu ) {
+			return self::refLinks($pu, $uris);
+		};
+		$out = ['by' => [], 'of' => []];
+		$byUris = self::sortIris(array_values(array_unique($next[$uri] ?? [])));
+		foreach( $linkify($byUris) as $i => $link ) {
+			$link['chain'] = $linkify($walk($byUris[$i], $next, [$uri => true]));
+			$out['by'][] = $link;
+		}
+		$ofUris = self::sortIris(array_values(array_unique($prev[$uri] ?? [])));
+		foreach( $linkify($ofUris) as $i => $link ) {
+			$link['chain'] = $linkify(array_reverse($walk($ofUris[$i], $prev, [$uri => true])));
+			$out['of'][] = $link;
+		}
+		return $out;
+	}
+
+	/** Set-keyed subjects that any obsoletedBy edge marks as superseded. */
+	public static function obsoletedSubjects( TOGoS_TS1010_Database $db ) {
+		$out = [];
+		foreach( $db->fetchAll('SELECT DISTINCT subject FROM statement WHERE predicate = ?',
+			[self::OBSOLETED_BY]) as $row ) $out[$row['subject']] = true;
+		return $out;
+	}
+
 
 	/** Groups a subject belongs to (either membership direction), as refLinks. */
 	public static function memberOfLinks( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db, $uri ) {
@@ -135,7 +194,7 @@ class TOGoS_TS1010_Parts
 			.' UNION SELECT DISTINCT subject AS uri FROM statement WHERE predicate = ? AND object = ?',
 			[self::IS_MEMBER_OF, $uri, self::MEMBER, $uri]
 		);
-		return self::refLinks($pu, $db, self::sortIris(array_column($rows, 'uri')));
+		return self::refLinks($pu, self::sortIris(array_column($rows, 'uri')));
 	}
 
 	/** First non-empty decoded literal among the given predicates, or null. */
@@ -209,6 +268,7 @@ class TOGoS_TS1010_Parts
 		$uris = array_column($db->fetchAll($subjectSql, $subjectParams), 'subject');
 		$bySubject = self::valuesBySubject(
 			$db, $subjectSql, $subjectParams, [self::SUMMARY[0], self::IMAGES[0]]);
+		$obsolete = self::obsoletedSubjects($db);
 		$cards = [];
 		foreach( $uris as $uri ) {
 			$values = $bySubject[$uri] ?? [];
@@ -218,6 +278,7 @@ class TOGoS_TS1010_Parts
 				'uri' => $uri,
 				'name' => $names ? self::literalText($names[0]) : null,
 				'thumb' => self::httpUrl($images[0] ?? null),
+				'obsoleted' => isset($obsolete[$uri]),
 			];
 		}
 		self::sortRowsByUri($cards);
@@ -237,6 +298,7 @@ class TOGoS_TS1010_Parts
 			self::DOWNLOADS, self::LINKS, [self::CONTENT_TYPE]);
 		$uris = array_column($db->fetchAll($subjectSql, $subjectParams), 'subject');
 		$bySubject = self::valuesBySubject($db, $subjectSql, $subjectParams, $predicates);
+		$obsolete = self::obsoletedSubjects($db);
 		$rows = [];
 		foreach( $uris as $uri ) {
 			$values = $bySubject[$uri] ?? [];
@@ -249,6 +311,7 @@ class TOGoS_TS1010_Parts
 				'files' => self::files($values, self::DOWNLOADS),
 				'links' => self::files($values, self::LINKS),
 				'declaredType' => self::firstText($values, [self::CONTENT_TYPE]),
+				'obsoleted' => isset($obsolete[$uri]),
 			];
 		}
 		self::sortRowsByUri($rows);

@@ -35,33 +35,51 @@ class TOGoS_TS1010_DescriptionFormatterTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testDetectMarkdown() {
-		$this->assertEquals('text/markdown',
-			TOGoS_TS1010_DescriptionFormatter::detect('# Heading'), 'hash headline');
-		$this->assertEquals('text/markdown',
-			TOGoS_TS1010_DescriptionFormatter::detect('![alt](http://x/y.png)'), 'image syntax');
+		$D = 'TOGoS_TS1010_DescriptionFormatter::detect';
+		// Rule 1b: a bare '#' is ambiguous between Org comment and md heading
+		// -> Org. Real, unambiguous md tells still say markdown.
+		$this->assertEquals('text/org', $D('# Heading'), 'bare hash: ambiguous -> org');
+		$this->assertEquals('text/markdown', $D('![alt](http://x/y.png)'), 'image syntax: md tell');
+		$this->assertEquals('text/markdown', $D("## H\n\n[x](y)\n"), 'unmistakably md -> markdown');
 	}
 
-	public function testDetectPlainFallback() {
-		$this->assertEquals('text/plain',
-			TOGoS_TS1010_DescriptionFormatter::detect('a simple square block'), 'prose stays plain');
-		$this->assertEquals('text/plain',
-			TOGoS_TS1010_DescriptionFormatter::detect(''), 'empty is plain');
-		// Bare emphasis is ambiguous (Markdown, Org, or neither); stay conservative.
-		$this->assertEquals('text/plain',
-			TOGoS_TS1010_DescriptionFormatter::detect('the *very* thin walls'), 'bare emphasis not guessed');
+	public function testDetectDefaults() {
+		$D = 'TOGoS_TS1010_DescriptionFormatter::detect';
+		$this->assertEquals('text/plain', $D(''), 'empty is plain');
+		// Rule 3 (architect decision process 2026-12-04): no tells, not
+		// preformatted -> DEFAULT ORG (not the library's markdown default).
+		$this->assertEquals('text/org', $D('a simple square block'), 'featureless -> org');
+		$this->assertEquals('text/org', $D('the *very* thin walls'), 'bare emphasis: no tell -> org');
 	}
 
-	public function testTailPolicyIncidentalShapesStayPlain() {
+	public function testDialectTellsFlowNoStructureVetoes() {
 		$DF = 'TOGoS_TS1010_DescriptionFormatter';
-		// TEF-sourced literals commonly hold diary-style dates and quote
-		// lines; the library reads those as Org evidence, our tail policy
-		// does not -- hard newlines (nl2br) must survive.
-		$this->assertEquals('text/plain',
+		// Diary stamps and quotes are dialect TELLS, not preformatting
+		// (architect 2026-12-04, final): dense logs classify Org and FLOW --
+		// real org export does the same to consecutive lines. The old
+		// density veto to plain was a caller invention, withdrawn.
+		$this->assertEquals('text/org',
 			$DF::detect("[2019-07-12T09:58]--[10:01]\n[2019-07-12T10:16] - wiped\n"),
-			'timestamp log lines stay plain');
-		$this->assertEquals('text/plain',
+			'dense diary: org tell -> org (flows, accepted)');
+		$this->assertEquals('text/markdown',
 			$DF::detect("> Dries in 25 minutes\n> For wood & more\n"),
-			'quote lines stay plain');
+			'quotes are md tells -> markdown (flow, visible >)');
+		// Trust-the-library round (2026-12-04): shapes both parsers RENDER
+		// flow out of the veto and take the dialect verdict.
+		$this->assertEquals('text/org', $DF::detect("1. wash\n2. dry\n3. store\n"),
+			'ordered list renders as a list, not literal dots');
+		$this->assertEquals('text/org', $DF::detect("| A | B |\n| 1 | 2 |\n"),
+			'bare pipe table renders as a table, not literal pipes');
+		$html = $DF::toHtml("| A | B |\n| 1 | 2 |\n");
+		$this->assertContainsText('<table>', $html, 'and actually renders one');
+		// Density gate (joelets mystery 2026-12-04): ONE timestamp line among
+		// prose paragraphs is an addendum, not an activity log -- the Org
+		// verdict flows it instead of a presence-based PLAIN veto.
+		$this->assertEquals('text/org', $DF::detect(
+			"The plants look sad,\nI suspect insufficient watering.\n\n"
+			."WSITEM-400078 is dead.\n\n"
+			."[2026-10-27T17:10]: Okay, I sprayed peroxide,\nbut they need a change of scenery.\n"),
+			'sparse timestamp among prose: dialect verdict wins');
 		// But distinctive dialect markers do upgrade.
 		$this->assertEquals('text/org',
 			$DF::detect("#+begin_quote\nquoted\n#+end_quote\n"), 'org literal block');
@@ -159,8 +177,29 @@ class TOGoS_TS1010_DescriptionFormatterTest extends TOGoS_SimplerTest_TestCase
 		$html = TOGoS_TS1010_DescriptionFormatter::toHtmlRef('data:,**bold**', 'text/plain', 'x');
 		$this->assertContainsText('**bold**', $html, 'empty slot + plain fallback keeps literal stars');
 		$this->assertLacksText('<strong>', $html, 'plain fallback does not parse');
-		$this->assertEquals('x', TOGoS_TS1010_DescriptionFormatter::toHtmlRef(
-			'data:weird/thing,x', null, 'x'), 'unknown slot falls through to detection');
+		// Specified means specified (architect rule 2026-12-04): an
+		// unrecognised slot is NOT re-guessed and NOT parsed as markup.
+		$this->assertEquals('# Heading', TOGoS_TS1010_DescriptionFormatter::toHtmlRef(
+			'data:weird/thing,# Heading', null, 'x'),
+			'specified unknown type: left alone as plain text, not guessed');
+		// Only the truly-unspecified fall through to detection -- and the
+		// ambiguous '#' tell resolves Org (a comment), never an invented heading.
+		$amb = TOGoS_TS1010_DescriptionFormatter::toHtmlRef('data:,# Heading', null, 'x');
+		$this->assertTrue(strpos($amb, '<h1>') === false,
+			'ambiguous # under org is a comment, not a heading');
+		// Known non-text majors are not rendered as text at all.
+		$b64 = TOGoS_TS1010_DescriptionFormatter::toHtmlRef(
+			'data:image/png;base64,iVBORw0KGgo=', null, 'x');
+		$this->assertContainsText('image/png', $b64, 'non-text notice names the type');
+		// Body must never appear as visible text -- only inside the raw
+		// link's href attribute (which is exactly its purpose).
+		$this->assertTrue(!preg_match('#>[^<]*iVBOR#', $b64),
+			'base64 body not rendered as text');
+		$this->assertContainsText('href="data:image/png;base64,iVBORw0KGgo="', $b64,
+			'raw link preserved for the curious');
+		$this->assertEquals('Hi there', TOGoS_TS1010_DescriptionFormatter::toHtmlRef(
+			'data:text/plain;base64,SGkgdGhlcmU=', null, 'x'),
+			'text/* + base64 decodes for display');
 	}
 
 	public function testUrlPolicy() {

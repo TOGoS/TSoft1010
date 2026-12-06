@@ -7,6 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title><?= $PU->e($title) ?> — TSoft1010</title>
 <link rel="stylesheet" href="<?= $PU->e($PU->url('/base.css')) ?>">
+<script defer src="<?= $PU->e($PU->url('/lithover.js')) ?>"></script>
 </head>
 <body>
 <header class="site">

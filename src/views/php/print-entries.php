@@ -49,7 +49,7 @@
 	<?php endif; ?>
 	<div class="pent">
 		<div class="pent-head">
-			<span class="pid"><a href="<?= $PU->e($PU->url('/part', ['uri' => $entry['uri']])) ?>">
+			<span class="pid"><a href="<?= $PU->e($PU->aboutUrl($entry['uri'])) ?>">
 				<?= $PU->e($entry['short']) ?></a></span>
 			<?php if( $entry['time'] ): ?><span class="ptime"><?= $PU->e($entry['time']) ?></span><?php endif; ?>
 			<?php if( $entry['badge'] ): ?><span class="pk"><?= $PU->e($entry['badge']) ?></span><?php endif; ?>
@@ -65,14 +65,14 @@
 						<?php foreach( $entry['gcodes'] as $gcode ): $gl = TOGoS_TS1010_Prints::gcodeLabel($PU, $gcode); ?>
 							<?php if( !empty($gcode['gcodeUri']) && $gcode['nodeKnown'] ): ?>
 								<?php /* The slicing itself: the /part view is the catch-all nice view of any URI. */ ?>
-								<a class="chip" href="<?= $PU->e($PU->url('/part', ['uri' => $gcode['gcodeUri']])) ?>"
+								<a class="chip" href="<?= $PU->e($PU->aboutUrl($gcode['gcodeUri'])) ?>"
 									title="slicing <?= $PU->e($gl) ?>"><?= $PU->e($gl) ?></a>
 								<?php if( $gcode['known'] ): ?>
-									<a class="chip part" href="<?= $PU->e($PU->url('/part', ['uri' => $gcode['uri']])) ?>"
+									<a class="chip part" href="<?= $PU->e($PU->aboutUrl($gcode['uri'])) ?>"
 										title="part sliced"><?= $PU->e($PU->shortUri($gcode['uri'])) ?></a>
 								<?php endif; ?>
 							<?php elseif( $gcode['known'] ): ?>
-								<a class="chip" href="<?= $PU->e($PU->url('/part', ['uri' => $gcode['uri']])) ?>"
+								<a class="chip" href="<?= $PU->e($PU->aboutUrl($gcode['uri'])) ?>"
 									title="part"><?= $PU->e($gl) ?></a>
 							<?php else: ?>
 								<span class="chip unresolved" title="<?= $PU->e($gcode['gcodeUri'] ? 'slicing not in DB: '.$gcode['gcodeUri'] : ($gcode['uri'] ? 'part not in DB: '.$gcode['uri'] : 'no part matches this label')) ?>"><?= $PU->e($gl) ?></span>
@@ -80,14 +80,14 @@
 						<?php endforeach; ?>
 						<?php foreach( $entry['items'] as $item ): ?>
 							<?php if( $item['uri'] ): ?>
-								<a class="chip" href="<?= $PU->e($PU->subjectUrl($item['uri'])) ?>"
+								<a class="chip" href="<?= $PU->e($PU->aboutUrl($item['uri'])) ?>"
 									title="item"><?= $PU->e($item['label']) ?></a>
 							<?php else: ?>
 								<span class="chip" title="item"><?= $PU->e($item['label']) ?></span>
 							<?php endif; ?>
 						<?php endforeach; ?>
 						<?php foreach( $entry['produced'] as $item ): ?>
-							<a class="chip made" href="<?= $PU->e($PU->subjectUrl($item['uri'])) ?>"
+							<a class="chip made" href="<?= $PU->e($PU->aboutUrl($item['uri'])) ?>"
 								title="item produced by this print"><b>made</b> <?= $PU->e($item['label']) ?></a>
 						<?php endforeach; ?>
 					</div>
@@ -108,7 +108,7 @@
 					<?php /* DOM order = visual right-to-left (row-reverse):
 						renderings hug the right edge, photos sit left of them. */ ?>
 					<?php foreach( $entry['renders'] as $ren ): ?>
-						<a href="<?= $PU->e($PU->url('/part', ['uri' => $ren['uri']])) ?>"
+						<a href="<?= $PU->e($PU->aboutUrl($ren['uri'])) ?>"
 							title="openscad render: <?= $PU->e($ren['part']) ?>">
 							<img class="prender" src="<?= $PU->e($ren['url']) ?>"
 								alt="render of <?= $PU->e($ren['part']) ?>" loading="lazy"></a>

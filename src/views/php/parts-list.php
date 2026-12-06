@@ -41,11 +41,14 @@
 .prow { flex: 0 1 52rem; min-width: 38rem; display: flex; align-items: flex-start;
 	border: 1px solid var(--border, #3b444d); background: var(--panel, #232930); }
 .prow .part-row-body { flex: 1 1 24em; min-width: 20em; align-self: stretch;
-	background: var(--text-bg, #171b20); }
+	background: var(--row-bg, #171b20); }
 .prow .part-row-head { padding: .55rem .9rem .5rem .8rem; background: var(--head-bg, #2b333b);
 	border-bottom: 1px solid var(--border, #3b444d); }
 .prow .pid { font-family: ui-monospace, monospace; font-weight: 600; font-size: 1.05rem; color: var(--heading, #cfd8de); }
 .prow .pname { color: var(--heading, #cfd8de); }
+.prow .obsolete-mark { margin-left: .5em; font-size: .68rem; font-weight: 600; text-transform: uppercase;
+	letter-spacing: .04em; color: #d1a58f; border: 1px solid #d1a58f66; border-radius: .3rem;
+	padding: .05rem .4rem; vertical-align: baseline; }
 /* right inset (.6) deliberately matches top/bottom so a stacked cluster's
    corner spacing is uniform; left stays .8 to align text with the banner */
 .prow .part-row-flow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .8rem;
@@ -70,9 +73,11 @@
 	<div class="prow">
 		<div class="part-row-body">
 			<div class="part-row-head">
-				<span class="pid"><a href="<?= $PU->e($PU->url('/part', ['uri' => $row['uri']])) ?>">
+				<span class="pid"><a href="<?= $PU->e($PU->aboutUrl($row['uri'])) ?>">
 					<?= $PU->e($PU->shortUri($row['uri'])) ?></a></span>
 				<span class="pname"><?= $PU->e($row['name'] ?: '') ?></span>
+				<?php if( !empty($row['obsoleted']) ): ?><span class="obsolete-mark"
+					title="Superseded by a newer revision â see this part's page for its successor chain">obsolete</span><?php endif; ?>
 			</div>
 			<div class="part-row-flow">
 				<div class="pdesc">

@@ -14,8 +14,12 @@
 	/* row-section dials: one per visible surface, no inheritance puzzles.
 	   --head-bg and --files-bg initially match the old implicit surfaces
 	   (banner=--panel-alt, files=row --panel) so this is pure refactor;
-	   --text-bg starts darker than --bg per the architect's tuning goal. */
-	--text-bg: #171b20;
+	   --text-bg is the deep well (prose bands; also the header's
+	   background, so "matches the header" holds by construction), and
+	   --row-bg the lighter text surface inside part rows (2026-12-06
+	   split, architect tuning). */
+	--text-bg: #10151a;
+	--row-bg: #171b20;
 	--head-bg: #2b333b;
 	--files-bg: #232930;
 	--text: #dfe5ea;
@@ -27,9 +31,21 @@
 }
 body { font-family: system-ui, sans-serif; margin: 0; color: var(--text); background: var(--bg); }
 a { color: var(--link); }
-header.site { background: #10151a; color: #fff; padding: 0.6rem 1rem; }
-header.site a { color: #fff; margin-right: 1rem; text-decoration: none; }
-main { padding: 1rem 1.25rem; max-width: 2200px; }
+header.site { background: var(--text-bg, #10151a); color: #fff; padding: 0.6rem 1rem;
+	display: flex; align-items: baseline; gap: 1.25rem; }
+header.site nav { display: flex; gap: 1.25rem; }
+header.site a { color: var(--link); text-decoration: none; }
+header.site a:hover { text-decoration: underline; }
+
+/* Horizontal padding lives on main's blocks, not on main -- so the
+   nice-view description band (.text-band in nice-head) can bleed edge to
+   edge on --text-bg. Each block re-applies its inset via `main > *`; the
+   band opts out and pads its leaves instead. No negative margins. */
+/* (max-width: 2200px lived here to keep part-card grids off the horizons
+   of ultrawide monitors -- lifted 2026-12-06 so the description band can
+   bleed the FULL width; revisit width-limiting deliberately, see TODO.org.) */
+main { padding: 1rem 0; }
+main > * { padding-inline: 1.25rem; }
 h1 { font-size: 1.4rem; margin: 0.2rem 0 1rem; color: var(--heading); }
 h2 { font-size: 1.1rem; margin: 1.2rem 0 0.3rem; color: var(--heading); }
 table { border-collapse: collapse; width: 100%; margin: 0.4rem 0 1.2rem; }
@@ -43,6 +59,63 @@ a.lit-ref { font-family: ui-monospace, monospace; font-size: .7rem; color: var(-
 a.lit-ref::before { content: '['; color: var(--border); }
 a.lit-ref::after { content: ']'; color: var(--border); }
 a.lit-ref:hover { color: var(--literal); text-decoration: underline; }
+.nontext { color: var(--muted); border: 1px dashed var(--border, #3b444d); border-radius: .3rem;
+	padding: 0 .4em; font-size: .85em; }
+.nontext b { color: var(--heading); font-family: ui-monospace, monospace; }
+
+/* Rich literal hovers (PageUtil::literalPopover + www/lithover.js).
+   The panel is a Popover-API element: it lives in the top layer, so it
+   escapes overflow-clipped table cells; anchor positioning (inline
+   position-anchor per instance) places it under the trigger with a
+   flip-block fallback near screen edges. */
+.lit-pop {
+	inset: auto; margin: 0;
+	left: anchor(left); top: calc(anchor(bottom) + .3em);
+	/* Placement ladder: below-anchor; above it if the viewport bottom is
+	   too close; right-aligned to the tell if the right edge would clip;
+	   finally viewport-centered, which always fits thanks to the vw cap. */
+	position-try-fallbacks: flip-block, --lit-fit-right, --lit-fit-center;
+	max-width: min(30rem, calc(100vw - 1.5rem));
+	max-height: 50vh; overflow: auto;
+	background: var(--panel-alt, #2b333b); border: 1px solid var(--border, #3b444d);
+	border-radius: .35rem; padding: .45rem .6rem;
+	font-size: .82rem; line-height: 1.4; color: var(--text, #dce4ea);
+}
+/* @position-try options for .lit-pop (anchor-positioning fallbacks):
+   --lit-fit-right puts the panel's right edge at the tell's right edge;
+   --lit-fit-center stretches the positioning region across the viewport
+   and auto-margins the fit-content panel into it. */
+@position-try --lit-fit-right { left: auto; right: calc(100vw - anchor(right)); }
+@position-try --lit-fit-center {
+	left: 0; right: 0;
+	width: fit-content; margin-inline: auto;
+}
+
+.lit-pop .pop-dec { display: block; white-space: pre-wrap; overflow-wrap: break-word; }
+.lit-pop .pop-tail { display: block; margin-top: .3rem; color: var(--muted); font-size: .78rem; }
+.lit-pop .pop-raw { display: block; margin-top: .35rem; color: var(--muted);
+	font-family: ui-monospace, monospace; font-size: .75rem; overflow-wrap: anywhere; }
+.lit-pop .pop-raw::before { content: 'raw: '; }
+.lit-pop .pop-copy { margin-top: .4rem; font: inherit; font-size: .74rem; cursor: pointer;
+	background: var(--panel, #232930); color: var(--muted);
+	border: 1px solid var(--border, #3b444d); border-radius: .3rem; padding: .1rem .5rem; }
+.lit-pop .pop-copy:hover { color: var(--heading, #cfd8de); }
+.lithover { cursor: help; }
 .pending { font-size: .75rem; color: var(--pending); font-style: italic; white-space: nowrap; }
 .muted { color: var(--muted); }
 .section-h { font-size: 1rem; margin: 1rem 0 .2rem; color: var(--heading); }
+
+/* Uniform collapsible sections (PageUtil::emitSection): heading lives in
+   the summary, native marker replaced by a baseline-aligned triangle so
+   open and closed headings sit on the same line as plain .section-h ones. */
+details.sect { margin: .4rem 0 .9rem; }
+details.sect > summary { cursor: pointer; }
+details.sect > summary::marker { content: ''; }
+details.sect > summary::-webkit-details-marker { display: none; }
+details.sect > summary .section-h { margin-left: -.1rem; }
+details.sect > summary .section-h::before {
+	content: '\25B8'; display: inline-block; width: 1em;
+	color: var(--muted); font-size: .85em;
+}
+details.sect[open] > summary .section-h::before { content: '\25BE'; }
+details.sect > summary:hover .section-h { color: var(--text, #e6ecf1); }
