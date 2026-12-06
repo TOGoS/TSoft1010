@@ -21,6 +21,7 @@
 .nice-head .thumbs img { max-height: 160px; max-width: 160px; object-fit: contain; border: 1px solid var(--border, #3b444d); background: var(--panel-alt, #2b333b); }
 .nice-head .filelist { list-style: none; padding: 0; margin: .4rem 0; }
 .nice-head .filelist li { padding: .1rem 0; }
+.nice-head .obs-label { color: #d1a58f; }
 </style>
 <div class="nice-head">
 	<p class="muted"><?php if( !empty($typeLabel) ): ?><span class="stype"><?= $PU->e($typeLabel) ?></span> · <?php endif; ?><code><?= $PU->e($uri) ?></code>
@@ -30,9 +31,9 @@
 	<?php if( $summary ): ?><p class="subtitle"><?= $DF::toHtmlRef($summary, $fallbackType, $uri) ?></p><?php endif; ?>
 	<?php foreach( $texts as $t ): ?><div class="desc"><?= $DF::toHtmlRef($t, $fallbackType, $uri) ?></div><?php endforeach; ?>
 
-	<?php foreach( [['Member of', $memberOf ?? []], ['See also', $seeAlso ?? []]] as $linkRow ):
+	<?php foreach( [['Obsoleted by', $obsoletedBy ?? [], true], ['Obsoletes', $obsoletes ?? []], ['Member of', $memberOf ?? []], ['See also', $seeAlso ?? []]] as $linkRow ):
 		if( empty($linkRow[1]) ) continue; ?>
-		<p><?= $linkRow[0] ?>: <?php $first = true; foreach( $linkRow[1] as $link ):
+		<p><?php if( !empty($linkRow[2]) ): ?><b class="obs-label"><?= $linkRow[0] ?></b><?php else: ?><?= $linkRow[0] ?><?php endif; ?>: <?php $first = true; foreach( $linkRow[1] as $link ):
 			$sep = $first ? '' : ', '; $first = false;
 			/* Flat if/elseif/else: these three cases are mutually exclusive,
 			   and nesting alternative-syntax if/else/endif across ?>/<?php

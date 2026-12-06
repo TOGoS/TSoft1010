@@ -964,3 +964,20 @@ archaeology survives on historical/20261204T17/page-rework):
   `?>` inside a `//` comment ends PHP mode (documented, delightful).
   Reproduced in isolation, comment reworded, lesson noted: `?>` is
   radioactive in single-line comments and post-`?>` lines alike.
+
+### obsoletedBy: both-direction rows on the nice view (2026-12-05 - TS1010 Qwen)
+
+- general:obsoletedBy (32 edges) was only visible raw in the statements
+  table. Now /about shows two link rows: emphasized amber "Obsoleted by"
+  (outbound -- the successor to print instead) first, above Member of;
+  "Obsoletes" (inbound) second. Chains in the real data (p2118->2119->
+  2120) make p2119 legitimately show BOTH rows.
+- Parts::obsoletedByLinks (two DISTINCT queries -> refLinks, sorted by
+  part number); Entity::describe computes it once and exposes
+  'obsoletedBy'/'obsoletes'; nice-head's row table gained a third
+  element (emphasize?) -- single-level if/else in PHP mode, per the
+  alternative-syntax lesson from earlier today.
+- Tests: new EntityTest (temp DB, chain seeded: both directions,
+  empties, labels p2119-style, successor links); nice-head render test
+  extended (emphasis on Obsoleted-by, empty Obsoletes row omitted).
+  Live: p2119 shows both rows; p2114 shows neither.

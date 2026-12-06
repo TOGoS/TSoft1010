@@ -66,6 +66,7 @@ class TOGoS_TS1010_Entity
 	 * established view vars so templates are agnostic to entity kind.
 	 */
 	public function describe( TOGoS_TS1010_PageUtil $pu ) {
+		$obs = TOGoS_TS1010_Parts::obsoletedByLinks($pu, $this->db, $this->uri);
 		$heading = TOGoS_TS1010_Parts::firstText($this->byPred, TOGoS_TS1010_Parts::NAMES)
 			?: TOGoS_TS1010_Parts::firstText($this->byPred, TOGoS_TS1010_Parts::SUMMARY);
 		$summaryText = TOGoS_TS1010_Parts::firstText($this->byPred, TOGoS_TS1010_Parts::SUMMARY);
@@ -80,6 +81,8 @@ class TOGoS_TS1010_Entity
 			'images' => TOGoS_TS1010_Parts::files($this->byPred, TOGoS_TS1010_Parts::IMAGES),
 			'downloads' => TOGoS_TS1010_Parts::files($this->byPred, TOGoS_TS1010_Parts::DOWNLOADS),
 			'links' => TOGoS_TS1010_Parts::files($this->byPred, TOGoS_TS1010_Parts::LINKS),
+			'obsoletedBy' => $obs['by'],
+			'obsoletes' => $obs['of'],
 			'seeAlso' => TOGoS_TS1010_Parts::seeAlsoLinks($pu, $this->byPred),
 			'memberOf' => TOGoS_TS1010_Parts::memberOfLinks($pu, $this->db, $this->uri),
 			'inboundByPredicate' => $this->inboundByPredicate(),

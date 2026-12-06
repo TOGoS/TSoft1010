@@ -25,6 +25,7 @@ class TOGoS_TS1010_Parts
 	public const MEMBER = self::GENERAL . 'member';
 	public const IS_MEMBER_OF = self::GENERAL . 'isMemberOf';
 	public const SEE_ALSO = self::GENERAL . 'seeAlso';
+	public const OBSOLETED_BY = self::GENERAL . 'obsoletedBy';
 
 	// Short display labels for rdf:type objects, for the "Part Set · <uri>" line.
 	// Unknown types fall back to their last URI segment.
@@ -120,6 +121,22 @@ class TOGoS_TS1010_Parts
 			else $refs[] = $object;
 		}
 		return array_merge($out, self::refLinks($pu, self::sortIris($refs)));
+	}
+
+	/**
+	 * obsoletedBy edges both ways, as refLink pairs under 'by' (subjects
+	 * that supersede $uri -- "Obsoleted by") and 'of' (subjects $uri
+	 * supersedes -- "Obsoletes"). Chains are real (p2118->p2119->p2120),
+	 * so a mid-chain part legitimately fills both rows.
+	 */
+	public static function obsoletedByLinks( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db, $uri ) {
+		$by = array_column($db->fetchAll(
+			'SELECT DISTINCT object AS uri FROM statement WHERE predicate = ? AND subject = ?',
+			[self::OBSOLETED_BY, $uri]), 'uri');
+		$of = array_column($db->fetchAll(
+			'SELECT DISTINCT subject AS uri FROM statement WHERE predicate = ? AND object = ?',
+			[self::OBSOLETED_BY, $uri]), 'uri');
+		return ['by' => self::refLinks($pu, self::sortIris($by)), 'of' => self::refLinks($pu, self::sortIris($of))];
 	}
 
 	/** Groups a subject belongs to (either membership direction), as refLinks. */

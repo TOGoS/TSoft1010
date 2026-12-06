@@ -52,6 +52,8 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			'uri' => 'urn:oid:x', 'count' => 1, 'typeLabel' => null, 'summary' => null,
 			'fallbackType' => null, 'texts' => [], 'images' => [], 'downloads' => [],
 			'links' => [], 'inboundByPredicate' => [], 'inboundCount' => 0,
+			'obsoletedBy' => [['label' => 'p2119', 'url' => './about?uri=urn:oid:succ', 'pending' => null]],
+			'obsoletes' => [],
 			'memberOf' => [['label' => 'p2310', 'url' => './about?uri=urn:oid:set', 'pending' => null]],
 			'seeAlso' => [
 				[['label' => 'p2140', 'url' => './about?uri=urn:oid:peer', 'pending' => null]][0],
@@ -68,6 +70,9 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 		$this->assertTrue(strpos($html, '<span class="literal">bare</span>') !== false,
 			'url-null gets literal span');
 		$this->assertTrue(strpos($html, 'p2140</a>,') !== false, 'comma separator follows first seeAlso link');
+		$this->assertTrue(strpos($html, '<b class="obs-label">Obsoleted by</b>: <a href="./about?uri=urn:oid:succ">p2119</a>.') !== false,
+			'obsoleted-by row renders, emphasized, above the others');
+		$this->assertTrue(strpos($html, 'Obsoletes') === false, 'empty obsoletes row omitted');
 	}
 
 	public function testViewTemplatesNoHtmlModeControlKeywords() {
