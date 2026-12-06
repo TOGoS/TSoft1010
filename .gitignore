@@ -1,7 +1,8 @@
 *~
 /.available-ticket-ids.txt
+/.temp/
 /.worktrees/
-/out/
-/vendor/
 /config/www.json
 /logs/
+/out/
+/vendor/
