@@ -1053,3 +1053,18 @@ archaeology survives on historical/20261204T17/page-rework):
   ($renderLink/$joinLinks) shared by meta and the two remaining rows
   (Obsoletes, Member of) -- replacing the flattened if/elseif template
   of yesterday entirely; brace code, zero alternative syntax.
+
+### Header one line; obsoletes into meta; block-padding unified (2026-12-06 - TS1010 Qwen)
+
+- header.site is a flex baseline row: brand + nav inline; nav links use
+  the standard --link color, no underline (hover underlines), like part-
+  card links. Old #fff/margin-right rules replaced by gap.
+- "Obsoletes:" joined the meta list (after Obsoleted by; if it wraps, it
+  wraps -- architect). The rows loop shrank to a plain Member-of row.
+- Padding philosophy applied (architect): blockish children of the nice
+  head (p, ul, h2) share one inline inset via `.nice-head > *`; my
+  `ul.meta { padding: 0 }` and the older `.filelist { padding: 0 }`
+  resets OUTRANKED that rule by specificity and flush-left them --
+  removed, since author rules already defeat the UA list padding
+  without zeroing the shared inset. Lesson: when a container rule owns
+  the padding, children must not reset it, only list-style.

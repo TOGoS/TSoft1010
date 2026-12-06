@@ -54,7 +54,7 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			'links' => [], 'inboundByPredicate' => [], 'inboundCount' => 0,
 			'obsoletedBy' => [['label' => 'p2119', 'url' => './about?uri=urn:oid:succ', 'pending' => null,
 				'chain' => [['label' => 'p2119', 'url' => './about?uri=urn:oid:succ'], ['label' => 'p2120', 'url' => './about?uri=urn:oid:succ2']]]],
-			'obsoletes' => [],
+			'obsoletes' => [['label' => 'p2118', 'url' => './about?uri=urn:oid:pred', 'pending' => null]],
 			'memberOf' => [['label' => 'p2310', 'url' => './about?uri=urn:oid:set', 'pending' => null]],
 			'seeAlso' => [
 				[['label' => 'p2140', 'url' => './about?uri=urn:oid:peer', 'pending' => null]][0],
@@ -76,7 +76,10 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 		$this->assertTrue(strpos($html, '<li>See also: <a href="./about?uri=urn:oid:peer">p2140</a>') !== false,
 			'see-also moved into meta as its own list item');
 		$this->assertTrue(strpos($html, '<ul class="meta">') !== false, 'meta line is a list');
-		$this->assertTrue(strpos($html, 'Obsoletes') === false, 'empty obsoletes row omitted');
+		$this->assertTrue(strpos($html, '<li>Obsoletes: <a href="./about?uri=urn:oid:pred">p2118</a></li>') !== false,
+			'obsoletes renders as a meta item');
+		$this->assertTrue(strpos($html, '<p>Member of: <a href="./about?uri=urn:oid:set">p2310</a></p>') !== false,
+			'member-of remains a row below the band');
 		$this->assertTrue(strpos($html, 'p2119</a><span class="obs-arrow">&#8594;</span><a href="./about?uri=urn:oid:succ2">p2120</a>') !== false,
 			'chain renders with arrow between successors');
 	}

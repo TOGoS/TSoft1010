@@ -31,8 +31,12 @@
 }
 body { font-family: system-ui, sans-serif; margin: 0; color: var(--text); background: var(--bg); }
 a { color: var(--link); }
-header.site { background: var(--text-bg, #10151a); color: #fff; padding: 0.6rem 1rem; }
-header.site a { color: #fff; margin-right: 1rem; text-decoration: none; }
+header.site { background: var(--text-bg, #10151a); color: #fff; padding: 0.6rem 1rem;
+	display: flex; align-items: baseline; gap: 1.25rem; }
+header.site nav { display: flex; gap: 1.25rem; }
+header.site a { color: var(--link); text-decoration: none; }
+header.site a:hover { text-decoration: underline; }
+
 /* Horizontal padding lives on main's blocks, not on main -- so the
    nice-view description band (.text-band in nice-head) can bleed edge to
    edge on --text-bg. Each block re-applies its inset via `main > *`; the

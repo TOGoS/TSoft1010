@@ -17,19 +17,18 @@
 /* Meta line: parallel facts as list items; the separator dots are
    decorative CSS (::before), invisible to assistive tech, so screen
    readers announce discrete items instead of punctuation. */
-ul.meta { list-style: none; margin: .25rem 0 .55rem; padding: 0;
+ul.meta { list-style: none; margin: .25rem 0 .55rem;
 	display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem;
 	color: var(--muted, #98a3ad); }
 ul.meta li { display: flex; align-items: baseline; gap: .5rem; }
 ul.meta li + li::before { content: '\00b7'; color: var(--border, #3b444d); }
 ul.meta a { color: inherit; }
-ul.meta .obs-label { color: #d1a58f; }
 .nice-head .subtitle { color: var(--muted, #98a3ad); margin: .1rem 0 .6rem; }
 .nice-head .stype { font-weight: 600; color: var(--heading, #cfd8de); }
 .nice-head .thumbs { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0; }
 .nice-head .thumbs a { line-height: 0; }
 .nice-head .thumbs img { max-height: 160px; max-width: 160px; object-fit: contain; border: 1px solid var(--border, #3b444d); background: var(--panel-alt, #2b333b); }
-.nice-head .filelist { list-style: none; padding: 0; margin: .4rem 0; }
+.nice-head .filelist { list-style: none; margin: .4rem 0; }
 .nice-head .filelist li { padding: .1rem 0; }
 /* Description band: full-bleed --text-bg well; leaves bring padding */
 main > .nice-head { padding-inline: 0; }
@@ -72,6 +71,7 @@ main > .nice-head { padding-inline: 0; }
 	<?php if( !empty($typeLabel) ): ?><li><span class="stype"><?= $PU->e($typeLabel) ?></span></li><?php endif; ?>
 	<li><code><?= $PU->e($uri) ?></code></li>
 	<?php if( !empty($obsoletedBy) ): ?><li><strong class="obs-label">Obsoleted by:</strong> <?= $joinLinks($obsoletedBy) ?></li><?php endif; ?>
+	<?php if( !empty($obsoletes) ): ?><li>Obsoletes: <?= $joinLinks($obsoletes) ?></li><?php endif; ?>
 	<?php if( !empty($seeAlso) ): ?><li>See also: <?= $joinLinks($seeAlso) ?></li><?php endif; ?>
 	<li><a href="<?= $PU->e($PU->aboutUrl($uri, 'statements')) ?>">full statements (<?= $PU->e($count) ?>)</a></li>
 	</ul>
@@ -82,10 +82,7 @@ main > .nice-head { padding-inline: 0; }
 	<?php foreach( $texts as $t ): ?><div class="desc"><?= $DF::toHtmlRef($t, $fallbackType, $uri) ?></div><?php endforeach; ?>
 	<?php if( $band ): ?></div><?php endif; ?>
 
-	<?php foreach( [['Obsoletes', $obsoletes ?? []], ['Member of', $memberOf ?? []]] as $linkRow ):
-		if( empty($linkRow[1]) ) continue; ?>
-		<p><?= $linkRow[0] ?>: <?= $joinLinks($linkRow[1]) ?></p>
-	<?php endforeach; ?>
+	<?php if( !empty($memberOf) ): ?><p>Member of: <?= $joinLinks($memberOf) ?></p><?php endif; ?>
 
 	<?php if( $images ): $PU->emitSectionStart('Renderings', true, count($images)); ?>
 		<div class="thumbs">
