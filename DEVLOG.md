@@ -981,3 +981,23 @@ archaeology survives on historical/20261204T17/page-rework):
   empties, labels p2119-style, successor links); nice-head render test
   extended (emphasis on Obsoleted-by, empty Obsoletes row omitted).
   Live: p2119 shows both rows; p2114 shows neither.
+
+### obsoletedBy chains + obsolete markers in listings (2026-12-06 - TS1010 Qwen)
+
+- Architect: instead of computing a "final successor", LIST the chain --
+  "Obsoleted by: p2119 → p2120". obsoletedByLinks now loads all 32 edges
+  once (one query, not per-node), builds next/prev maps, and walks
+  linearly: visited-seed kills cycles (tested 3100<->3101), a branch
+  (multiple unvisited hops) STOPS rather than flattening a tree, depth
+  capped at OBSOLETE_CHAIN_MAX. 'of' chains reverse-then-order so both
+  rows read oldest->newest.
+  Ordering bug caught pre-test: sorting inside the linkify closure
+  desynced $byUris[$i] from $linkify(...)[i] and would have re-sorted
+  chains chronologically-wrong -- sort the URI lists once, up front.
+- Amber "obsolete" chip on /parts rows and grid cards when the part has
+  an outgoing obsoletedBy edge (Parts::obsoletedSubjects, one query per
+  listing); 32 flagged in the live demo. Chain rendering built as string
+  segments + implode (no nested template syntax at all, per yesterday's
+  lesson).
+- Tests: chain forward/backward/mid/cycle + row/card flags + arrow
+  render assertions. 14/131/665.

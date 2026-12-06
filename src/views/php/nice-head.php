@@ -22,6 +22,7 @@
 .nice-head .filelist { list-style: none; padding: 0; margin: .4rem 0; }
 .nice-head .filelist li { padding: .1rem 0; }
 .nice-head .obs-label { color: #d1a58f; }
+.nice-head .obs-arrow { color: var(--muted, #98a3ad); padding: 0 .3em; }
 </style>
 <div class="nice-head">
 	<p class="muted"><?php if( !empty($typeLabel) ): ?><span class="stype"><?= $PU->e($typeLabel) ?></span> · <?php endif; ?><code><?= $PU->e($uri) ?></code>
@@ -39,7 +40,13 @@
 			   and nesting alternative-syntax if/else/endif across ?>/<?php
 			   boundaries silently mis-parses (the url!=null case rendered
 			   nothing). @see 2026-12-05 fix. */
-			if( $link['url'] !== null ): ?><?= $sep ?><a href="<?= $PU->e($link['url']) ?>"><?= $PU->e($link['label']) ?></a><?php
+			if( $link['url'] !== null ): ?><?= $sep ?><?php
+				$chain = !empty($link['chain']) ? $link['chain'] : [$link];
+				$segs = [];
+				foreach( $chain as $c )
+					$segs[] = '<a href="'.$PU->e($c['url']).'">'.$PU->e($c['label']).'</a>';
+				echo implode('<span class="obs-arrow">&#8594;</span>', $segs);
+			?><?php
 			elseif( isset($link['ref']) ): ?><?= $sep ?><?= $PU->literalPopover($link['ref'], $link['label']) ?><?php
 			else: ?><?= $sep ?><span class="literal"><?= $PU->e($link['label']) ?></span><?php
 			endif;
