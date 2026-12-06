@@ -1039,3 +1039,17 @@ archaeology survives on historical/20261204T17/page-rework):
 - Contrast ladder now: --bg #1c2127 (page) > --panel/--head-bg/--files-bg
   (#232930/#2b333b, structure) > --row-bg #171b20 (row prose) > --text-bg
   #10151a (header + bled prose well, the deepest).
+
+### Meta line as a real list; obsoleted-by + see-also moved into it (2026-12-06 - TS1010 Qwen)
+
+- The muted id line became `<ul class="meta">` carrying parallel facts:
+  type · uri · Obsoleted by (chains inline) · See also · full statements.
+  Separator dots are `li + li::before` CSS -- decorative, so AT announces
+  discrete items, not "middle dot". dl/dt/dd rejected: semantically
+  closer for label:value pairs but wraps badly inline; bare spans would
+  bake dots into text.
+- Nice fallout: the link-render rules (chain arrows / literal popover /
+  plain literal / pending note) finally collapsed into ONE closure pair
+  ($renderLink/$joinLinks) shared by meta and the two remaining rows
+  (Obsoletes, Member of) -- replacing the flattened if/elseif template
+  of yesterday entirely; brace code, zero alternative syntax.

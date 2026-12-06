@@ -71,8 +71,11 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 		$this->assertTrue(strpos($html, '<span class="literal">bare</span>') !== false,
 			'url-null gets literal span');
 		$this->assertTrue(strpos($html, 'p2140</a>,') !== false, 'comma separator follows first seeAlso link');
-		$this->assertTrue(strpos($html, '<b class="obs-label">Obsoleted by</b>: <a href="./about?uri=urn:oid:succ">p2119</a>') !== false,
-			'obsoleted-by row renders, emphasized, above the others');
+		$this->assertTrue(strpos($html, '<strong class="obs-label">Obsoleted by:</strong> <a href="./about?uri=urn:oid:succ">p2119</a>') !== false,
+			'obsoleted-by renders emphasized in the meta line');
+		$this->assertTrue(strpos($html, '<li>See also: <a href="./about?uri=urn:oid:peer">p2140</a>') !== false,
+			'see-also moved into meta as its own list item');
+		$this->assertTrue(strpos($html, '<ul class="meta">') !== false, 'meta line is a list');
 		$this->assertTrue(strpos($html, 'Obsoletes') === false, 'empty obsoletes row omitted');
 		$this->assertTrue(strpos($html, 'p2119</a><span class="obs-arrow">&#8594;</span><a href="./about?uri=urn:oid:succ2">p2120</a>') !== false,
 			'chain renders with arrow between successors');
