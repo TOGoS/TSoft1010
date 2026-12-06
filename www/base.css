@@ -33,7 +33,10 @@ header.site a { color: #fff; margin-right: 1rem; text-decoration: none; }
    nice-view description band (.text-band in nice-head) can bleed edge to
    edge on --text-bg. Each block re-applies its inset via `main > *`; the
    band opts out and pads its leaves instead. No negative margins. */
-main { padding: 1rem 0; max-width: 2200px; }
+/* (max-width: 2200px lived here to keep part-card grids off the horizons
+   of ultrawide monitors -- lifted 2026-12-06 so the description band can
+   bleed the FULL width; revisit width-limiting deliberately, see TODO.org.) */
+main { padding: 1rem 0; }
 main > * { padding-inline: 1.25rem; }
 h1 { font-size: 1.4rem; margin: 0.2rem 0 1rem; color: var(--heading); }
 h2 { font-size: 1.1rem; margin: 1.2rem 0 0.3rem; color: var(--heading); }

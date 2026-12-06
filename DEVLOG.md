@@ -1018,3 +1018,12 @@ archaeology survives on historical/20261204T17/page-rework):
   shortDescription becomes the <h1> heading (summary dedup), so only
   genuinely-commented parts (p2654) exercise the band. Chose test
   targets carelessly, not a code bug.
+
+### main max-width lifted; width-limiting deferred deliberately (2026-12-06 - TS1010 Qwen)
+
+- The 2200px cap on <main> (origin: keep part-card rows from sprawling on
+  ultrawides) was stopping the description band short of the right edge.
+  Architect: remove it "for the moment" and re-think width-limiting as
+  its own decision later -- TODO.org now carries the options (cap the
+  listing wrappers instead, ch-based prose measure, or wider-flexing
+  rows). CSS comments mark where the constraint lived and why.

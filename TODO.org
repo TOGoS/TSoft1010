@@ -1,6 +1,16 @@
 #+TITLE: Scratchier46-C15004 Changes Planned Or Considering
 #+TODO: COULDDO(c) TODO(t) INPROGRESS(p) DAILY(i) | TABLED(b) MOVED(m) DONE(d)
 
+** COULDDO Rethink wide-screen width limiting (main max-width retired)
+
+`main { max-width: 2200px }` was removed 2026-12-06 so the description
+band and general layout bleed fully; it existed to stop part cards
+multiplying into very long rows on ultrawides. Options when it bites:
+max-width on the LISTING wrappers only (cards/rows/grids) while text
+regions bleed; a `ch`-based measure cap on prose blocks; or letting the
+flex rows grow wider instead of more columns. Deliberate decision, not
+a regression, this time.
+
 ** COULDDO Compress common URIs (and/or prefixes) via hardcoded prefix aliases
 
 Since loader and browser are in the same codebase,
