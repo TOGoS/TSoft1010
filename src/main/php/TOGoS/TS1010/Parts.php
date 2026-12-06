@@ -50,7 +50,7 @@ class TOGoS_TS1010_Parts
 	public const NAMES = [ self::GENERAL.'name', self::GENERAL.'title' ];
 	public const SUMMARY = [ self::GENERAL.'shortDescription' ];
 	public const TEXT = [ self::RDFS_COMMENT ];
-	public const IMAGES = [ self::PARTS.'openscadRendering', self::GENERAL.'image', self::GENERAL.'photo' ];
+	public const IMAGES = [ self::PARTS.'openscadRendering', self::GENERAL.'image', self::GENERAL.'photo', 'http://xmlns.com/foaf/0.1/depiction' ];
 	public const DOWNLOADS = [ self::PARTS.'stlFile', self::PARTS.'csgFile', self::PARTS.'openscadDesign', self::GENERAL.'file' ];
 	public const LINKS = [
 		self::GENERAL.'isDocumentedBy', self::GENERAL.'source', self::GENERAL.'mirror',

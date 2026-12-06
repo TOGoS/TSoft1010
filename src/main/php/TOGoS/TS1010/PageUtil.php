@@ -26,6 +26,12 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		// 44868; data still showing 44848 predates the importer typo fix and
 		// deliberately gets NO abbreviation, keeping stale imports visible.)
 		'urn:oid:1.3.6.1.4.1.44868.260.' => 'WSITEM-',
+		// Print-log vocabulary (3DPrintingLog.org dialect).
+		'tag:nuke24.net,2026-11:work:' => 'work:',
+		'tag:nuke24.net,2026-11:prints:' => 'print:',
+		'tag:nuke24.net,2026-11:notes:' => 'note:',
+		'tag:nuke24.net,2026-11:thingies:anchor:' => 'anchor:',
+		'tag:nuke24.net,2026-11:thingies:gcode:' => 'gcode:',
 		'http://www.w3.org/1999/02/22-rdf-syntax-ns#' => 'rdf:',
 		'http://www.w3.org/2000/01/rdf-schema#' => 'rdfs:',
 		'http://www.w3.org/2001/XMLSchema#' => 'xsd:',

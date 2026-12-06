@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7ffb57d71e871e6680f6f3f8fa681a74",
+    "content-hash": "e6c6cff1feccf095e74151e4cb7db4d6",
     "packages": [
         {
             "name": "earthit/php-common",
@@ -124,16 +124,16 @@
         },
         {
             "name": "togos/tsoft1009",
-            "version": "0.4.2",
+            "version": "0.4.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/TOGoS/TSoft1009.git",
-                "reference": "fe3e69fea3ed1eb0849880021f7dfb897930be05"
+                "reference": "fdf48bd747824b637747aa0137b9c1663ff88d02"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/TOGoS/TSoft1009/zipball/fe3e69fea3ed1eb0849880021f7dfb897930be05",
-                "reference": "fe3e69fea3ed1eb0849880021f7dfb897930be05",
+                "url": "https://api.github.com/repos/TOGoS/TSoft1009/zipball/fdf48bd747824b637747aa0137b9c1663ff88d02",
+                "reference": "fdf48bd747824b637747aa0137b9c1663ff88d02",
                 "shasum": ""
             },
             "require": {
@@ -160,9 +160,9 @@
             "description": "Structured document model: Org/Markdown/TEF parsing, Org/Markdown/HTML/TEF/JSON emission",
             "support": {
                 "issues": "https://github.com/TOGoS/TSoft1009/issues",
-                "source": "https://github.com/TOGoS/TSoft1009/tree/0.4.2"
+                "source": "https://github.com/TOGoS/TSoft1009/tree/0.4.6"
             },
-            "time": "2026-11-30T15:47:02+00:00"
+            "time": "2026-12-04T04:30:34+00:00"
         }
     ],
     "packages-dev": [

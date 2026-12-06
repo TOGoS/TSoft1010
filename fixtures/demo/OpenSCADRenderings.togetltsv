@@ -1,0 +1,55 @@
+#format urn:uuid:b783bac7-58e9-4340-93ef-7973914732d5
+#alias rdf: http://www.w3.org/1999/02/22-rdf-syntax-ns#
+#alias rdfs: http://www.w3.org/2000/01/rdf-schema#
+#alias xsd: http://www.w3.org/2001/XMLSchema#
+#alias togetl: tag:nuke24.net,2026-11:togetl:
+#alias general: tag:nuke24.net,2026-11:general:
+#alias work: tag:nuke24.net,2026-11:work:
+#alias 3dparts: tag:nuke24.net,2026-11:3dparts:
+#alias wsitem: urn:oid:1.3.6.1.4.1.44868.260.
+#alias tef: tag:nuke24.net,2026-11:togetl:tef:
+#alias org: tag:nuke24.net,2026-11:togetl:org:
+#alias cc: http://ns.nuke24.net/ContentCouch/
+#alias dc: http://purl.org/dc/elements/1.1/
+#alias dcterms: http://purl.org/dc/terms/
+#alias sosa: http://www.w3.org/ns/sosa/
+#alias prov: http://www.w3.org/ns/prov#
+#alias skos: http://www.w3.org/2004/02/skos/core#
+#alias foaf: http://xmlns.com/foaf/0.1/
+#alias schema: http://schema.org/
+#alias notes: tag:nuke24.net,2026-11:notes:
+#alias prints: tag:nuke24.net,2026-11:prints:
+#alias thingies: tag:nuke24.net,2026-11:thingies:
+#alias jarsb: urn:oid:1.3.6.1.4.1.44868.262.
+#alias manifest: tag:nuke24.net,2026-11:togetl:manifest:
+togetl:document-imports:9039be7818db3b65 - urn:bitprint:EM4GY36KZA7RVD7GNHXFYLHKTEHHIIBM.SGSKAXJ5KRYJSMZDDCI6CQWAEKUYIHIHZAM7UEI rdf:type togetl:Document
+togetl:document-imports:9039be7818db3b65 - urn:bitprint:EM4GY36KZA7RVD7GNHXFYLHKTEHHIIBM.SGSKAXJ5KRYJSMZDDCI6CQWAEKUYIHIHZAM7UEI togetl:sourceUri data:,urn:bitprint:EM4GY36KZA7RVD7GNHXFYLHKTEHHIIBM.SGSKAXJ5KRYJSMZDDCI6CQWAEKUYIHIHZAM7UEI
+togetl:document-imports:9039be7818db3b65 - urn:bitprint:EM4GY36KZA7RVD7GNHXFYLHKTEHHIIBM.SGSKAXJ5KRYJSMZDDCI6CQWAEKUYIHIHZAM7UEI general:sha256 data:,67e757a2092e311feeb220acc249ef600970f5112ecb17747f8e61161509bc2a
+togetl:document-imports:9039be7818db3b65 - urn:bitprint:EM4GY36KZA7RVD7GNHXFYLHKTEHHIIBM.SGSKAXJ5KRYJSMZDDCI6CQWAEKUYIHIHZAM7UEI general:byteLength data:,101185|xsd:integer
+togetl:document-imports:9039be7818db3b65 - urn:bitprint:EM4GY36KZA7RVD7GNHXFYLHKTEHHIIBM.SGSKAXJ5KRYJSMZDDCI6CQWAEKUYIHIHZAM7UEI togetl:sourceFile togetl:sources:OpenSCADRenderings
+togetl:document-imports:9039be7818db3b65 - togetl:sources:OpenSCADRenderings rdf:type togetl:SourceFile
+togetl:document-imports:9039be7818db3b65 - urn:bitprint:EM4GY36KZA7RVD7GNHXFYLHKTEHHIIBM.SGSKAXJ5KRYJSMZDDCI6CQWAEKUYIHIHZAM7UEI togetl:sourceFilename data:,OpenSCADRenderings.manifest
+togetl:document-imports:9039be7818db3b65 - togetl:document-imports:9039be7818db3b65 rdf:type togetl:DocumentImport
+togetl:document-imports:9039be7818db3b65 - togetl:document-imports:9039be7818db3b65 togetl:sourceDocument urn:bitprint:EM4GY36KZA7RVD7GNHXFYLHKTEHHIIBM.SGSKAXJ5KRYJSMZDDCI6CQWAEKUYIHIHZAM7UEI
+togetl:document-imports:9039be7818db3b65 - togetl:document-imports:9039be7818db3b65 togetl:format data:,manifest
+togetl:document-imports:9039be7818db3b65 - togetl:document-imports:9039be7818db3b65 togetl:dialect togetl:dialects:GenericManifest
+togetl:document-imports:9039be7818db3b65 - togetl:document-imports:9039be7818db3b65 togetl:parserVersion data:,togetl-manifest-reader/1
+togetl:document-imports:9039be7818db3b65 - togetl:document-imports:9039be7818db3b65 togetl:hasBom data:,false|xsd:boolean
+togetl:document-imports:9039be7818db3b65 L4C1 urn:bitprint:VCBUMRGE2N7SK7HZW5QGLG2WGGFDLWQ2.WTBEW6XPH3JFVKSC5GWIYUC3N4IESYWD6CXWM4A rdf:type manifest:Content
+togetl:document-imports:9039be7818db3b65 L4C1 urn:bitprint:VCBUMRGE2N7SK7HZW5QGLG2WGGFDLWQ2.WTBEW6XPH3JFVKSC5GWIYUC3N4IESYWD6CXWM4A http://bitzi.com/xmlns/2002/01/bz-core#fileLength data:,5651|xsd:integer
+togetl:document-imports:9039be7818db3b65 L5C1 urn:bitprint:FH6L3ZPLFMXD23JJNDIXUSFDMZMW2TKY.QLYWXVA5BVHMFOZY5XOJUQN7AH63A2FOKUK5QMQ rdf:type manifest:Content
+togetl:document-imports:9039be7818db3b65 L5C1 urn:bitprint:FH6L3ZPLFMXD23JJNDIXUSFDMZMW2TKY.QLYWXVA5BVHMFOZY5XOJUQN7AH63A2FOKUK5QMQ http://bitzi.com/xmlns/2002/01/bz-core#fileLength data:,4358|xsd:integer
+togetl:document-imports:9039be7818db3b65 L6C1 urn:bitprint:OHVJSQIAYA4WTPWQAELN6ULSZEIKZM5J.XSZ3LYGPIXEQRCFQPNYNPXNAWHQOL4FQG3LZRXA rdf:type manifest:Content
+togetl:document-imports:9039be7818db3b65 L6C1 urn:bitprint:OHVJSQIAYA4WTPWQAELN6ULSZEIKZM5J.XSZ3LYGPIXEQRCFQPNYNPXNAWHQOL4FQG3LZRXA http://bitzi.com/xmlns/2002/01/bz-core#fileLength data:,5430|xsd:integer
+togetl:document-imports:9039be7818db3b65 L7C1 urn:bitprint:RROFI2V3PTSGBTRAHBJ5IX2DNTE2AC2Q.MABGAUUAQDIRICOR3XL4SRJ5GSYDQZPLCKWOV4Y rdf:type manifest:Content
+togetl:document-imports:9039be7818db3b65 L7C1 urn:bitprint:RROFI2V3PTSGBTRAHBJ5IX2DNTE2AC2Q.MABGAUUAQDIRICOR3XL4SRJ5GSYDQZPLCKWOV4Y http://bitzi.com/xmlns/2002/01/bz-core#fileLength data:,13288|xsd:integer
+togetl:document-imports:9039be7818db3b65 L8C1 urn:bitprint:VPTJEU3XQUEJ5OW5GYRDROAYODRLT3ZK.EC5CYMEIGB6UA2A4K2NBSPESDIL7FHKZGRDM44I rdf:type manifest:Content
+togetl:document-imports:9039be7818db3b65 L8C1 urn:bitprint:VPTJEU3XQUEJ5OW5GYRDROAYODRLT3ZK.EC5CYMEIGB6UA2A4K2NBSPESDIL7FHKZGRDM44I http://bitzi.com/xmlns/2002/01/bz-core#fileLength data:,14256|xsd:integer
+togetl:document-imports:9039be7818db3b65 L9C1 urn:bitprint:D53RZDXF6N6IWCV7YFF37RCXZOU45RKJ.ZJZGI7WX4UR43THHCTSBWZ6S63MW4APFTELTGAI rdf:type manifest:Content
+togetl:document-imports:9039be7818db3b65 L9C1 urn:bitprint:D53RZDXF6N6IWCV7YFF37RCXZOU45RKJ.ZJZGI7WX4UR43THHCTSBWZ6S63MW4APFTELTGAI http://bitzi.com/xmlns/2002/01/bz-core#fileLength data:,2197|xsd:integer
+togetl:document-imports:9039be7818db3b65 L10C1 urn:bitprint:SK6U3U5AAUMLNZPYY6B2ZI6ACGE4OVPP.QNKBIW2F6U2B2I5LFYQBQBT5CCFIZ3Z3ZRUH32Y rdf:type manifest:Content
+togetl:document-imports:9039be7818db3b65 L10C1 urn:bitprint:SK6U3U5AAUMLNZPYY6B2ZI6ACGE4OVPP.QNKBIW2F6U2B2I5LFYQBQBT5CCFIZ3Z3ZRUH32Y http://bitzi.com/xmlns/2002/01/bz-core#fileLength data:,3232|xsd:integer
+togetl:document-imports:9039be7818db3b65 L11C1 urn:bitprint:FC5LXERCXVNZAASFAQYASTYX4FOEYDL3.N32YHDRMOP7HJYHRIWXTSPJUEPMIUCOU2VQWOZI rdf:type manifest:Content
+togetl:document-imports:9039be7818db3b65 L11C1 urn:bitprint:FC5LXERCXVNZAASFAQYASTYX4FOEYDL3.N32YHDRMOP7HJYHRIWXTSPJUEPMIUCOU2VQWOZI http://bitzi.com/xmlns/2002/01/bz-core#fileLength data:,4362|xsd:integer
+togetl:document-imports:9039be7818db3b65 L12C1 urn:bitprint:B6USALNCFTO7KGCUINQWYJWV3SVKQZ2F.XDZULMT64M4B6DGCAE773TZC5PNIJ5VTGLVLOHA rdf:type manifest:Content
+togetl:document-imports:9039be7818db3b65 L12C1 urn:bitprint:B6USALNCFTO7KGCUINQWYJWV3SVKQZ2F.XDZULMT64M4B6DGCAE773TZC5PNIJ5VTGLVLOHA http://bitzi.com/xmlns/2002/01/bz-core#fileLength data:,14998|xsd:integer

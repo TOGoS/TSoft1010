@@ -564,3 +564,158 @@ pending-amber (dark-mode-contrast versions of the previous colors).
   reports/: StainedItems 2891 unmapped + 161 syntax errors, Orders 99+7,
   3DPrintingLog 211+9, Projects 51+4, Plants 61+1, 3DPrintingData 89,
   BinTypes 16, Namespaces 2.
+
+### more-data branch: /imports file columns, /prints page, part print-log panel (2026-12-03 - Master Qwen)
+
+- New branch `more-data` (no worktree, so the owner's running server picks
+  changes up per-request). Careful: a broken page there instantly breaks the
+  live site -- keep requests bounded and verify server-side before declaring
+  done.
+- `/imports` now shows File (source-file entity, e.g. `3DPrintingLog`),
+  Filename (`3DPrintingLog.org`), and the bitprint Document URI per import.
+  First attempt did this with SQL self-joins: on the unindexed 33k-row
+  statement table that went quadratic and blew the 30s limit -- reworked to
+  one small meta scan joined in PHP. Lesson recorded: PK is
+  source-clustered, so cross-source lookups need real indexes.
+- Schema: `ensureSchema()` now also creates `statement_subject` and
+  `statement_predicate_object` indexes (IF NOT EXISTS; applied to existing
+  DBs on next load, and retro-applied to out/thedb.sqlite3).
+- `/prints`: one-big-page print log over the 3DPrintingLog.org dialect --
+  PrintEvent/LogEntry/Anchor subjects (TOGoS_TS1010_Prints), sorted newest
+  first with day headers; kind filter links (print|log|anchor) with counts;
+  each entry: ID banner (date/time parsed from the subject), result badge
+  (green/red-ish), part-slice chips (`data:,p1404a` -> /part for 1404 via
+  inverse partIdName ranges; dashed chip = no known part, tooltip says why),
+  WSITEM item chips, compact param chips (nozzle/bed/z-off/...), org comment
+  prose, depiction thumbnails. Parts::IMAGES += foaf:depiction so the nice
+  part view shows log photos too.
+- `/part` gains a "Print log" panel: entries mentioning that part (gcodeRef
+  URI or slice-label prefix, anchor ID, notes-ID label; SQL LIKE overmatches
+  deliberately, PHP narrows exactly -- p11495 must not surface under p1149).
+- PageUtil displayPrefixes += work:, print:, note:, anchor:.
+- Trap noted: transcript rendering turns `/1999/02/22` into `1999-02-22`, so
+  RDF-namespace literals must come from Parts::RDF_TYPE, never retyped from
+  displayed text.
+
+### Print rows show their parts' openscad renderings (2026-12-03 - Master Qwen)
+
+- print-entries cluster gained renders (right edge, before the photos in the
+  row-reverse flex), sourced from every part an entry xrefs: resolvable
+  gcodeRefs plus the entry's own ID-as-label (anchors like bt009c). Capped
+  1-per-part / 3-per-entry; cooler border marks them synthetic; title/href
+  identify and link the part.
+- partUriForLabel relaxed for the observed batch/attempt junk: `p` labels take
+  any alnum suffix, the part being the maximal leading digits (p2560a8a ->
+  2560); `bt`/`gfm` stay exactly-3-digits + letters. The number is maximal,
+  so p24185 is part 24185, never p2418+ junk -- entryMentionsPart gets the
+  same (?![0-9]) boundary rule.
+- Item->part hop left undone deliberately: work:printedVia exists but 8 of its
+  15 targets are `data:,2024-02-19T22:00-E3`-style literals -- the
+  "gcode/print isn't a subject yet" problem, an importer-side (TOGETL) task
+  before the browser can traverse it.
+- Live: /prints 120ms, 165 render thumbs; 103/294 print events get renders
+  (rest have no resolvable gcode or unrendered parts); p2560a8a chip now
+  links; suite 13/122/266.
+
+### TS1009 0.4.4 FormatHeuristics::guessType adopted for detect() (2026-12-03 - Master Qwen)
+
+- Bumped togos/tsoft1009 ^0.4.2 -> ^0.4.4; DescriptionFormatter::detect()'s
+  hand-rolled regexes replaced by score()+decide() with a C15004-side tail
+  policy -- the library exposes its evidence exactly for this.
+- Why not naive delegation: guessType defaults featureless prose to
+  MARKDOWN ("renders correctly either way") and treats leading '>' lines and
+  [2019-07-12...] diary stamps as Org evidence. That would have reflowed
+  2,390/2,393 untyped TEF literals into flowed markdown paragraphs, and
+  turned per-line activity logs into one <p>. Our untyped literals ARE TEF
+  prose (real Org arrives typed data:text/org); hard newlines are
+  load-bearing.
+- Tail policy: rich classification needs a DISTINCTIVE_ORG/DISTINCTIVE_MD
+  hint (line-initial `* ` kept as legacy Org). Featureless/quote/timestamp
+  text -> PLAIN (nl2br); bare bullet lists -> MARKDOWN; atx-h1 tie ->
+  MARKDOWN; TEF/XML/JSON stops -> PLAIN escaped; HTML unchanged.
+- resolveType now canonicalizes declared types via ContentTypes::normalize
+  (aliases like text/x-org, text/md honored; parameters stripped); unknown
+  declarations still fall through to detection.
+- Corpus effect: 21 literals upgraded -- org `+---+` and md `---` pipe
+  tables now render as <table>, #+begin_quote blocks as <pre> -- zero
+  downgrades. Existing tests pass unmodified; +1 test case pinning the
+  policy. Suite 13/123/271. Live: /prints shows OrgLiteral blocks; no
+  fatals.
+- Note for the importer thread: once cousin's Org-table branch lands,
+  typed refs will outrank detection anyway; the string-processing gcode
+  label fallback stays as fallback.
+
+### Typed print graph, wasGeneratedBy, and fixture curation (2026-12-03 - Master Qwen)
+
+- The regenerated 3DPrintingLog fixtures (cousin's importer work) are a
+  different world: PrintEvent --work:gcodeRef--> thingies:gcode:NAME
+  (GcodeFile nodes) --work:slicedFromPart--> part URIs; PrintedItem
+  --prov:wasGeneratedBy--> PrintEvent (1207 links) and
+  --work:printedFromPart--> part/gcode. String-parsing gcodeRef labels
+  became near-dead (16/1803 resolvable), silently breaking /prints
+  renderings and, with the new data, showing nothing for produced items.
+- Prints::fetchEntries now traverses it: gcode nodes get a second hop
+  (slicedFromPart -> part; typed fact WINS, label-parse stays fallback);
+  produced items come from one inbound wasGeneratedBy query per chunk --
+  printed as `made WSITEM-nnnn` chips, deduped against relatedItem;
+  parts/items resolve from the graph. Chip tri-state: known part link /
+  gcode-node link (slicing details page) / dashed unresolved.
+- PageUtil: `thingies:gcode:` -> `gcode:` display prefix.
+- Index: ensureSchema() += statement_object (reverse traversal by object;
+  PK is source-clustered, subject/predicate_object didn't cover it).
+  Retro-applied to the live DB before the rebuild.
+- FIXTURES ARE A DEMO, NOT THE DATASET (architect ruling): the committed
+  streams had grown to the full 70k-line personal corpus. New
+  util/curate-fixtures derives a closure-complete subset (recent+spread
+  print events, their gcodes/sliced parts/produced items, lore examples
+  1148/1149/613/1404/2560 + prints:20231027T2215-KM +
+  notes:20230812-p1149a, whole namespaces, first-12 subjects per other
+  stream): 69,838 -> 1,274 lines, zero fatals; /prints demo retains
+  made-chips/renders/part-panels. togetl-update-pn2 now imports the FULL
+  out/ streams into the browsed DB and curates fixtures from them (no
+  more cp of full streams into git).
+- Gotchas hit: #togetltsv columns are whitespace-separated (not tabs);
+  `togetl:` namespace holds observations too (curator rule narrowed to
+  document-imports/sources prefixes); 3495 type statements = 1497 distinct
+  PrintEvents (multi-type lines); parts-list grep needs the whitespace in
+  `>\n bt013`.
+
+### curate-fixtures: missing $ANCHOR_TYPE declaration (2026-12-05 - TS1010 Qwen)
+
+- The python-patch era of the curator left the anchor-by-type seed loop
+  referencing an undeclared $ANCHOR_TYPE -- undefined variable == null,
+  so anchors were silently NEVER seeded; both the originally committed
+  fixtures and the architect's fresh togetl-update-pn2 run lacked them
+  (grep thingies:anchor: 0). Surfaced by the architect running the
+  update against the merged importer's new streams.
+- Declared the constant; re-ran curation from out/ (9 streams now,
+  incl. new OpenSCADRenderings -> 55 curated lines): anchors present
+  (14 lines), diff vs the buggy output is purely additive, total
+  71,181 -> 1,338 lines. Fixtures re-installed; lint+suite green.
+- Lesson for scripted one-off patches: python replace() without assert
+  is how constants go missing -- the curator got several assert-less
+  passes; grep-your-symbols before committing generated code.
+
+### Slicing chips link to their own statements; /subject shows inbound edges (2026-12-03 - Master Qwen)
+
+- print-entries gcode chips: when the slicing node exists, the chip goes to
+  /subject?uri=thingies:gcode:NAME (settings/statements -- the thing the
+  label actually names), with a separate blue-bordered part chip beside it
+  for the sliced part; legacy/direct refs keep the part-target chip;
+  unresolved stays dashed.
+- ShowSubjectPage: second section, "Referenced by", grouping inbound
+  (object = URI) rows by predicate with the referrer in the link cell --
+  symmetric with the outgoing tables, same refLink/import/location columns.
+  First real consumer of the statement_object index; print statements page
+  now shows its wasGeneratedBy items, gcode nodes show their referencing
+  events. Counts headline: "N outgoing, M incoming".
+
+### Slicing chips route to the nice view after all; view-naming stewing (2026-12-03 - Master Qwen)
+
+- Architect: /subject is the wordy one, /part is the catch-all nice view --
+  so slicing chips go to /part?uri=thingies:gcode:NAME (reverting last
+  round's subject-target choice; companion part chip unchanged).
+- Naming/view question logged in TODO.org (COULDDO): rename the pair, or
+  fold presentation into a view= query param on a single about-ish route.
+  Deliberately not acted on -- let it stew. Also noted there that the
+  subject indexes landed.

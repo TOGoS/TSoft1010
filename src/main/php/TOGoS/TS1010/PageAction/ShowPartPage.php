@@ -41,6 +41,9 @@ class TOGoS_TS1010_PageAction_ShowPartPage extends TOGoS_TS1010_PageAction
 			'links' => TOGoS_TS1010_Parts::files($byPred, TOGoS_TS1010_Parts::LINKS),
 			'seeAlso' => TOGoS_TS1010_Parts::seeAlsoLinks($this->pageUtil, $this->database, $byPred),
 			'memberOf' => TOGoS_TS1010_Parts::memberOfLinks($this->pageUtil, $this->database, $uri),
+			// Reverse cross-reference: print-log entries that slice/print this
+			// part (gcodeRef labels, anchor IDs, notes IDs).
+			'printEntries' => TOGoS_TS1010_Prints::fetchMentionsForPart($this->pageUtil, $this->database, $uri),
 			'rows' => $rows,
 			'count' => count($rows),
 		];
