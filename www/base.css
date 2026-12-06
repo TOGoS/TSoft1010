@@ -29,7 +29,12 @@ body { font-family: system-ui, sans-serif; margin: 0; color: var(--text); backgr
 a { color: var(--link); }
 header.site { background: #10151a; color: #fff; padding: 0.6rem 1rem; }
 header.site a { color: #fff; margin-right: 1rem; text-decoration: none; }
-main { padding: 1rem 1.25rem; max-width: 2200px; }
+/* Horizontal padding lives on main's blocks, not on main -- so the
+   nice-view description band (.text-band in nice-head) can bleed edge to
+   edge on --text-bg. Each block re-applies its inset via `main > *`; the
+   band opts out and pads its leaves instead. No negative margins. */
+main { padding: 1rem 0; max-width: 2200px; }
+main > * { padding-inline: 1.25rem; }
 h1 { font-size: 1.4rem; margin: 0.2rem 0 1rem; color: var(--heading); }
 h2 { font-size: 1.1rem; margin: 1.2rem 0 0.3rem; color: var(--heading); }
 table { border-collapse: collapse; width: 100%; margin: 0.4rem 0 1.2rem; }

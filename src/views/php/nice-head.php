@@ -21,6 +21,15 @@
 .nice-head .thumbs img { max-height: 160px; max-width: 160px; object-fit: contain; border: 1px solid var(--border, #3b444d); background: var(--panel-alt, #2b333b); }
 .nice-head .filelist { list-style: none; padding: 0; margin: .4rem 0; }
 .nice-head .filelist li { padding: .1rem 0; }
+/* Description band: full-bleed --text-bg well; leaves bring padding */
+main > .nice-head { padding-inline: 0; }
+.nice-head > * { padding-inline: 1.25rem; }
+/* No border: the color shift alone delineates the band -- the page is
+   busy enough, and the header/nav manages without rules (architect). */
+.nice-head > .text-band { padding-inline: 0; margin: .7rem 0;
+	background: var(--text-bg, #171b20); }
+.text-band .subtitle { margin: 0; padding: .5rem 1.25rem 0; }
+.text-band .desc { padding: .45rem 1.25rem .5rem; }
 .nice-head .obs-label { color: #d1a58f; }
 .nice-head .obs-arrow { color: var(--muted, #98a3ad); padding: 0 .3em; }
 </style>
@@ -29,8 +38,10 @@
 		· <a href="<?= $PU->e($PU->aboutUrl($uri, 'statements')) ?>">full statements (<?= $PU->e($count) ?>)</a></p>
 
 	<?php $DF = 'TOGoS_TS1010_DescriptionFormatter'; ?>
+	<?php $band = !empty($summary) || !empty($texts); if( $band ): ?><div class="text-band"><?php endif; ?>
 	<?php if( $summary ): ?><p class="subtitle"><?= $DF::toHtmlRef($summary, $fallbackType, $uri) ?></p><?php endif; ?>
 	<?php foreach( $texts as $t ): ?><div class="desc"><?= $DF::toHtmlRef($t, $fallbackType, $uri) ?></div><?php endforeach; ?>
+	<?php if( $band ): ?></div><?php endif; ?>
 
 	<?php foreach( [['Obsoleted by', $obsoletedBy ?? [], true], ['Obsoletes', $obsoletes ?? []], ['Member of', $memberOf ?? []], ['See also', $seeAlso ?? []]] as $linkRow ):
 		if( empty($linkRow[1]) ) continue; ?>

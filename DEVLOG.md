@@ -1001,3 +1001,20 @@ archaeology survives on historical/20261204T17/page-rework):
   lesson).
 - Tests: chain forward/backward/mid/cycle + row/card flags + arrow
   render assertions. 14/131/665.
+
+### Description band: --text-bg full-bleed on the nice view (2026-12-06 - TS1010 Qwen)
+
+- Motivation (architect): the about-page accretion (badges, link rows,
+  folds, chips) blurred where the ORIGINAL description starts/ends. The
+  summary+comments block now renders in a full-width --text-bg well,
+  like the parts-list rows' text region.
+- Restructure: main's horizontal padding moved to `main > *`; nice-head
+  opts out and pads its own children, while the band bleeds edge-to-
+  edge with padding on its leaves (subtitle/desc). No negative margins;
+  the house box-philosophy extended to the page shell.
+- Border dropped per architect mid-flight: color shift alone separates
+  regions -- header/nav never had rules either; the page is busy.
+- Verification note: p1148/p2310 showed no band BY DESIGN -- a lone
+  shortDescription becomes the <h1> heading (summary dedup), so only
+  genuinely-commented parts (p2654) exercise the band. Chose test
+  targets carelessly, not a code bug.
