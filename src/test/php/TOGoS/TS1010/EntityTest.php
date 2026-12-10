@@ -29,6 +29,11 @@ class TOGoS_TS1010_EntityTest extends TOGoS_SimplerTest_TestCase
 		// cycle trap: 3100 <-> 3101 must terminate the walk, not hang
 		$ins->execute([$S,'L3',$R.'3100',$G.'obsoletedBy',$R.'3101']);
 		$ins->execute([$S,'L4',$R.'3101',$G.'obsoletedBy',$R.'3100']);
+		// prose triple on 2119 (plus an empty comment that must not surface)
+		$ins->execute([$S,'L5',$R.'2119','http://rdfs.org/sioc/ns#content','data:text/org,Body%20text']);
+		$ins->execute([$S,'L6',$R.'2119','http://purl.org/dc/terms/description','data:,A%20description']);
+		$ins->execute([$S,'L7',$R.'2119',TOGoS_TS1010_Parts::RDFS_COMMENT,'data:,']);
+		$ins->execute([$S,'L8',$R.'2119',TOGoS_TS1010_Parts::RDFS_COMMENT,'data:,Node%20note']);
 		unset($pdo);
 	}
 
@@ -41,6 +46,14 @@ class TOGoS_TS1010_EntityTest extends TOGoS_SimplerTest_TestCase
 		$reg = new TOGoS_TS1010_Registry(dirname(__DIR__, 4), ['TOGETL_DB' => $this->dbPath]);
 		$entity = new TOGoS_TS1010_Entity($reg->database, TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.$n);
 		return $entity->describe(new TOGoS_TS1010_PageUtil($reg));
+	}
+
+	public function testDescribeTextsAreOrderedProseBlocks() {
+		$texts = $this->describe('2119')['texts'];
+		$this->assertEquals(['content', 'description', 'note'], array_column($texts, 'kind'),
+			'all three prose families surface in TEXT order; the empty comment is dropped');
+		$this->assertEquals('data:text/org,Body%20text', $texts[0]['ref'],
+			'describe hands views raw refs, slots intact');
 	}
 
 	public function testObsoletedByChains() {

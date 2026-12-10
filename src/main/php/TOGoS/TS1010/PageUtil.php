@@ -40,6 +40,10 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		'http://www.w3.org/1999/02/22-rdf-syntax-ns#' => 'rdf:',
 		'http://www.w3.org/2000/01/rdf-schema#' => 'rdfs:',
 		'http://www.w3.org/2001/XMLSchema#' => 'xsd:',
+		// Prose-family vocabularies (see Parts::TEXT).
+		'http://purl.org/dc/terms/' => 'dcterms:',
+		'http://purl.org/dc/elements/1.1/' => 'dc:',
+		'http://rdfs.org/sioc/ns#' => 'sioc:',
 	];
 
 	protected $pageUtilParams;

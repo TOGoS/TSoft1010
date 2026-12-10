@@ -100,7 +100,7 @@
 					</div>
 				<?php endif; ?>
 				<?php foreach( $entry['texts'] as $t ): ?>
-					<div class="pdesc desc"><?= $DF::toHtmlRef($t, null, $entry['uri']) ?></div>
+					<div class="pdesc desc prose-<?= $PU->e($t['kind']) ?>" title="<?= $PU->e($PU->shortUri($t['pred'])) ?>"><span class="pk"><?= $PU->e($t['kind']) ?></span><?= $DF::toHtmlRef($t['ref'], null, $entry['uri']) ?></div>
 				<?php endforeach; ?>
 			</div>
 			<?php if( $entry['images'] || $entry['renders'] ): ?>

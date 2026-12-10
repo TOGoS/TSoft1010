@@ -127,6 +127,12 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 		$this->assertEquals('import:dffe983fece311ce',
 			$pu->shortUri('tag:nuke24.net,2026-11:togetl:document-imports:dffe983fece311ce'),
 			'import ids abbreviated git-style (beats the generic togetl: prefix)');
+		$this->assertEquals('dcterms:description',
+			$pu->shortUri('http://purl.org/dc/terms/description'), 'prose predicates compress');
+		$this->assertEquals('dc:title',
+			$pu->shortUri('http://purl.org/dc/elements/1.1/title'), 'legacy dc elements too');
+		$this->assertEquals('sioc:content',
+			$pu->shortUri('http://rdfs.org/sioc/ns#content'), 'sioc body text');
 	}
 
 	public function testPartIdNameRanges() {

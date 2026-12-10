@@ -25,6 +25,7 @@
 	--text: #dfe5ea;
 	--muted: #98a3ad;
 	--heading: #cfd8de;
+	--prose-note: #c0c9d0; /* rdfs:comment tail: between --text and --muted */
 	--link: #6cb6ff;
 	--literal: #7fd08a;
 	--pending: #e0a836;
@@ -62,6 +63,18 @@ a.lit-ref:hover { color: var(--literal); text-decoration: underline; }
 .nontext { color: var(--muted); border: 1px dashed var(--border, #3b444d); border-radius: .3rem;
 	padding: 0 .4em; font-size: .85em; }
 .nontext b { color: var(--heading); font-family: ui-monospace, monospace; }
+
+/* Prose blocks (Parts::proseBlocks -- text bands in nice-head, part rows,
+   print entries): each block carries a tiny kind marker floated into its
+   top-right corner, and the wrapper's title attribute names the source
+   predicate; curiosity still lands on the full statements table.
+   rdfs:comment (reserved for remarks about the node itself) sits
+   slightly muted against the entry's own words. */
+.desc .pk { float: right; margin: 0 0 .15rem .9rem; font-size: .6rem; font-weight: 600;
+	letter-spacing: .12em; text-transform: uppercase; color: var(--muted, #98a3ad); }
+.desc::after { content: ''; display: block; clear: both; }
+.desc.prose-note { color: var(--prose-note, #c0c9d0); }
+.desc.prose-note .pk { color: var(--pending, #e0a836); opacity: .65; }
 
 /* Rich literal hovers (PageUtil::literalPopover + www/lithover.js).
    The panel is a Popover-API element: it lives in the top layer, so it

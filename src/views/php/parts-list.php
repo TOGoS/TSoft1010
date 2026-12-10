@@ -82,7 +82,7 @@
 			<div class="part-row-flow">
 				<div class="pdesc">
 					<?php foreach( $row['texts'] as $t ): ?>
-						<div class="desc"><?= $DF::toHtmlRef($t, $row['declaredType'], $row['uri']) ?></div>
+						<div class="desc prose-<?= $PU->e($t['kind']) ?>" title="<?= $PU->e($PU->shortUri($t['pred'])) ?>"><span class="pk"><?= $PU->e($t['kind']) ?></span><?= $DF::toHtmlRef($t['ref'], $row['declaredType'], $row['uri']) ?></div>
 					<?php endforeach; ?>
 				</div>
 				<?php if( $row['images'] ): ?>

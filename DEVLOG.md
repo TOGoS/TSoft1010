@@ -1068,3 +1068,34 @@ archaeology survives on historical/20261204T17/page-rework):
   removed, since author rules already defeat the UA list padding
   without zeroing the shared inset. Lesson: when a container rule owns
   the padding, children must not reset it, only list-style.
+
+### Three prose predicates: sioc:content / dcterms:description / rdfs:comment (2026-12-09 - TS1010 Qwen)
+
+- The schema split landed in the streams: entry body text is now
+  `sioc:content` (LogEntry/Anchor/Task shaped things only), descriptions
+  of a thing `dcterms:description`, and `rdfs:comment` reserved for
+  remarks about the RDF node itself (print condition notes, namespace
+  blurbs -- post-migration, zero parts carry it).
+- The comment-vs-description "duplication" in the browsed DB was OUR
+  residue, not the transformer's: document-import IDs are
+  sha256(documentIri + parserVersion), documentIri is the source doc's
+  bitprint, and the source docs hadn't changed across the schema change
+  -- so pre- and post-migration statements merged under one stable
+  source ID, where INSERT OR IGNORE + identity-based --supersede can
+  never expire rows. Upstream fix (S36 "Use VOCAB_VERSION as part of
+  import identity"): reinterpretation epochs rotate every ID, supersede
+  drops the old sources whole. Reload verified: DB tuples == current
+  stream tuples per file (modulo 3 verbatim duplicate lines in
+  3DPrintingLog, dedup'd by PK), 1383 stale comments gone.
+- No dedup-by-identity special case in the app: with the source clean,
+  each predicate just gets rendered per its role. Parts::TEXT became
+  the ordered triple; proseBlocks() returns ['ref','kind','pred']
+  (raw refs, empties dropped), consumed by Entity::describe, partRows,
+  and Prints entries alike.
+- Views mark each block with a floated tiny kind chip (content /
+  description / note) plus a shortUri'd predicate tooltip; rdfs:comment
+  blocks sit slightly muted (--prose-note, mid-way text->muted).
+  Marker is a hint, not documentation -- "full statements" remains the
+  ground truth (architect: small marker/slight color, don't overbuild).
+- displayPrefixes gained dcterms:/dc:/sioc:, so the statements table
+  and tooltips show compressed forms instead of bare URLs.

@@ -5,8 +5,9 @@
 	downloads, and reference links.
 	Vars: $uri, $count, $typeLabel, $summary, $texts, $memberOf, $seeAlso,
 	$images, $downloads, $links, $fallbackType, $PU. Inbound edges are
-	the about page's business, not this header's. ($summary/$texts are raw
-	IDB-ref literals — each one's embedded media type wins over $fallbackType.
+	the about page's business, not this header's. ($summary is a raw
+	IDB-ref literal; $texts are Parts::proseBlocks() triples — each
+	block's embedded media type wins over $fallbackType.
 	$memberOf/$seeAlso are
 	['label','url'|null,'pending'] pairs; $images/$downloads/$links are
 	['url','name','pending'] pairs. A non-null 'pending' pipeline tail is
@@ -79,7 +80,8 @@ main > .nice-head { padding-inline: 0; }
 	<?php $DF = 'TOGoS_TS1010_DescriptionFormatter'; ?>
 	<?php $band = !empty($summary) || !empty($texts); if( $band ): ?><div class="text-band"><?php endif; ?>
 	<?php if( $summary ): ?><p class="subtitle"><?= $DF::toHtmlRef($summary, $fallbackType, $uri) ?></p><?php endif; ?>
-	<?php foreach( $texts as $t ): ?><div class="desc"><?= $DF::toHtmlRef($t, $fallbackType, $uri) ?></div><?php endforeach; ?>
+	<?php foreach( $texts as $t ): ?><div class="desc prose-<?= $PU->e($t['kind']) ?>"
+		title="<?= $PU->e($PU->shortUri($t['pred'])) ?>"><span class="pk"><?= $PU->e($t['kind']) ?></span><?= $DF::toHtmlRef($t['ref'], $fallbackType, $uri) ?></div><?php endforeach; ?>
 	<?php if( $band ): ?></div><?php endif; ?>
 
 	<?php if( !empty($memberOf) ): ?><p>Member of: <?= $joinLinks($memberOf) ?></p><?php endif; ?>

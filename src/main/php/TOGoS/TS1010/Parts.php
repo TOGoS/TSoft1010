@@ -14,6 +14,8 @@ class TOGoS_TS1010_Parts
 	public const TOGETL = 'tag:nuke24.net,2026-11:togetl:';
 	public const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 	public const RDFS_COMMENT = 'http://www.w3.org/2000/01/rdf-schema#comment';
+	public const DC_DESCRIPTION = 'http://purl.org/dc/terms/description';
+	public const SIOC_CONTENT = 'http://rdfs.org/sioc/ns#content';
 
 	public const TYPE_PART = self::PARTS . 'Part';
 	public const TYPE_PART_SET = self::PARTS . 'PartSet';
@@ -53,7 +55,17 @@ class TOGoS_TS1010_Parts
 	// Predicate groups used to build the "nice" part view.
 	public const NAMES = [ self::GENERAL.'name', self::GENERAL.'title' ];
 	public const SUMMARY = [ self::GENERAL.'shortDescription' ];
-	public const TEXT = [ self::RDFS_COMMENT ];
+	// Prose predicates, in display order: the entry's own body text
+	// (sioc:content, entry-shaped things only), then a description of the
+	// thing (dcterms:description), then rdfs:comment -- now reserved for
+	// notes about the RDF node itself, and rendered as the quiet tail.
+	public const TEXT = [ self::SIOC_CONTENT, self::DC_DESCRIPTION, self::RDFS_COMMENT ];
+	/** TEXT predicates => the tiny inline kind labels the prose views show. */
+	public const PROSE_KINDS = [
+		self::SIOC_CONTENT => 'content',
+		self::DC_DESCRIPTION => 'description',
+		self::RDFS_COMMENT => 'note',
+	];
 	public const IMAGES = [ self::PARTS.'openscadRendering', self::GENERAL.'image', self::GENERAL.'photo', 'http://xmlns.com/foaf/0.1/depiction' ];
 	public const DOWNLOADS = [ self::PARTS.'stlFile', self::PARTS.'csgFile', self::PARTS.'openscadDesign', self::GENERAL.'file' ];
 	public const LINKS = [
@@ -224,6 +236,24 @@ class TOGoS_TS1010_Parts
 		return $out;
 	}
 
+	/**
+	 * The TEXT predicates' prose as display blocks, TEXT order: each value
+	 * tagged with its kind label (see PROSE_KINDS) and predicate, so the
+	 * views can mark provenance without guessing. Empty literals drop out;
+	 * refs stay RAW so embedded media-type slots reach toHtmlRef().
+	 * @return array[] ['ref'=>raw string,'kind'=>string,'pred'=>string]
+	 */
+	public static function proseBlocks( array $byPred ) {
+		$out = [];
+		foreach( self::TEXT as $predicate ) {
+			foreach( ($byPred[$predicate] ?? []) as $object ) {
+				if( self::literalText($object) === '' ) continue;
+				$out[] = ['ref'=>$object, 'kind'=>self::PROSE_KINDS[$predicate], 'pred'=>$predicate];
+			}
+		}
+		return $out;
+	}
+
 	/** First raw object among the given predicates, or null. */
 	public static function firstObject( array $byPred, array $predicates ) {
 		foreach( $predicates as $p ) {
@@ -288,10 +318,11 @@ class TOGoS_TS1010_Parts
 	/**
 	 * Full-width list rows for the same subject set: every image, the whole
 	 * description text, and all file/link objects -- for the row-per-part
-	 * layout. Text values stay RAW IDB refs (the view decodes and formats
-	 * them, so per-value data: type slots survive); file lists are pre-split
-	 * ['url','name','pending'] heads via files().
-	 * @return array[] ['uri','name'=>raw|null,'texts'=>raw[],'images'=>pair[],'files'=>pair[],'links'=>pair[]]
+	 * layout. Text values are proseBlocks() triples (raw refs plus kind and
+	 * predicate; the view decodes and formats them, so per-value data:
+	 * type slots survive); file lists are pre-split ['url','name','pending']
+	 * heads via files().
+	 * @return array[] ['uri','name'=>raw|null,'texts'=>proseBlock[],'images'=>pair[],'files'=>pair[],'links'=>pair[]]
 	 */
 	public static function partRows( TOGoS_TS1010_Database $db, $subjectSql, array $subjectParams ) {
 		$predicates = array_merge(self::SUMMARY, self::TEXT, self::IMAGES,
@@ -306,7 +337,7 @@ class TOGoS_TS1010_Parts
 			$rows[] = [
 				'uri' => $uri,
 				'name' => $names ? self::literalText($names[0]) : null,
-				'texts' => self::collect($values, self::TEXT),
+				'texts' => self::proseBlocks($values),
 				'images' => self::files($values, self::IMAGES),
 				'files' => self::files($values, self::DOWNLOADS),
 				'links' => self::files($values, self::LINKS),

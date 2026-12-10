@@ -69,6 +69,32 @@ class TOGoS_TS1010_PartsTest extends TOGoS_SimplerTest_TestCase
 			'refs undecoded so any embedded media-type slot survives to toHtmlRef');
 	}
 
+	public function testTextPredicatesAreTheProseTriple() {
+		$this->assertEquals([
+			TOGoS_TS1010_Parts::SIOC_CONTENT,
+			TOGoS_TS1010_Parts::DC_DESCRIPTION,
+			TOGoS_TS1010_Parts::RDFS_COMMENT,
+		], TOGoS_TS1010_Parts::TEXT, 'body, then description, then node note');
+		$this->assertSame(array_keys(TOGoS_TS1010_Parts::PROSE_KINDS), TOGoS_TS1010_Parts::TEXT,
+			'every TEXT predicate carries a kind label in the same order');
+	}
+
+	public function testProseBlocksOrderKindsAndEmpties() {
+		$byPred = TOGoS_TS1010_Parts::groupByPredicate([
+			['predicate' => TOGoS_TS1010_Parts::RDFS_COMMENT, 'object' => 'data:,Node%20note'],
+			['predicate' => TOGoS_TS1010_Parts::DC_DESCRIPTION, 'object' => 'data:,'],
+			['predicate' => TOGoS_TS1010_Parts::DC_DESCRIPTION, 'object' => 'data:,A%20description'],
+			['predicate' => TOGoS_TS1010_Parts::SIOC_CONTENT, 'object' => 'data:text/org,Body%20text'],
+		]);
+		$blocks = TOGoS_TS1010_Parts::proseBlocks($byPred);
+		$this->assertEquals(['content', 'description', 'note'], array_column($blocks, 'kind'),
+			'TEXT order regardless of statement order; empty description dropped');
+		$this->assertEquals('data:text/org,Body%20text', $blocks[0]['ref'],
+			'raw ref survives so the embedded slot reaches toHtmlRef');
+		$this->assertEquals(TOGoS_TS1010_Parts::DC_DESCRIPTION, $blocks[1]['pred'],
+			'predicate travels with the block (view tooltip)');
+	}
+
 	public function testFirstObject() {
 		$this->assertEquals('data:,2x2%20cap',
 			TOGoS_TS1010_Parts::firstObject($this->byPred(), TOGoS_TS1010_Parts::SUMMARY), 'raw first value');

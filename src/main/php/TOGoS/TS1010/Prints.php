@@ -73,7 +73,8 @@ class TOGoS_TS1010_Prints
 	 *   'badge','result','gcodes','items','produced','params','texts',
 	 *   'images','renders'], where gcodes are ['label','uri'|null,'gcodeUri',
 	 *   'known','nodeKnown'] part references (uri = resolved part), items are
-	 *   related items minus those already listed as produced, and renders are
+	 *   related items minus those already listed as produced, texts are
+	 *   Parts::proseBlocks() triples, and renders are
 	 *   ['url','part','uri'] openscad renderings of the parts involved.
 	 */
 	public static function fetchEntries( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db, $subjectSql, array $subjectParams = [] ) {
@@ -277,7 +278,7 @@ class TOGoS_TS1010_Prints
 				$entry['params'][] = ['label' => $label, 'value' => TOGoS_TS1010_Parts::literalText($object)];
 			}
 		}
-		foreach( ($byPred[TOGoS_TS1010_Parts::RDFS_COMMENT] ?? []) as $object ) $entry['texts'][] = $object;
+		foreach( TOGoS_TS1010_Parts::proseBlocks($byPred) as $block ) $entry['texts'][] = $block;
 		foreach( ($byPred[self::DEPICTION] ?? []) as $object ) {
 			if( TOGoS_TS1010_Parts::isHttp($object) ) {
 				$entry['images'][] = ['url' => $object, 'name' => TOGoS_TS1010_Parts::filename($object)];
