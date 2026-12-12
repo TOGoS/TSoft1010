@@ -23,8 +23,15 @@ vendor/autoload.php: composer.json
 	composer install
 
 .PHONY: test
-test: vendor/autoload.php
+test: vendor/autoload.php test-ts
 	php vendor/bin/phpsimplertest --bootstrap init-test-environment.php src/test/php
+
+# Bun/TypeScript tests for the query tools. Skipped when Bun is not installed
+# (the tools are optional, so a PHP-only checkout stays green).
+.PHONY: test-ts
+test-ts:
+	@if command -v bun >/dev/null 2>&1; then bun test src/test/ts; \
+	else echo "test-ts: bun not installed, skipping"; fi
 
 
 # The browsed database uses the lean 5-column schema and is produced by the
