@@ -19,6 +19,14 @@ import type { StatementRow } from "./schema.ts";
 /** Maximum rows returned when the caller does not specify a limit. */
 export const DEFAULT_MAX_ROWS = 100;
 
+/**
+ * Ceiling on any explicitly requested limit. Callers (often agents) should
+ * page through big result sets with offset rather than materializing them
+ * in one call. Raw SQL LIMIT through the query-db front is the deliberate
+ * escape hatch around this.
+ */
+export const MAX_LIMIT = 10_000;
+
 export interface QueryOptions {
 	/**
 	 * Maximum rows to return. When omitted, the default is DEFAULT_MAX_ROWS
@@ -68,6 +76,13 @@ export class DBClient {
 	query(query: StatementQuery | SQLQueryExpression): StatementRow[] | Record<string, unknown>[] {
 		if( query.className === "SQLQueryExpression" ) {
 			return this.querySql(query.sql) as Record<string, unknown>[];
+		}
+
+		if( query.limit !== undefined && query.limit > MAX_LIMIT ) {
+			throw new Error(
+				`limit ${query.limit} exceeds the maximum of ${MAX_LIMIT}; ` +
+				`narrow the query or page through it with offset`
+			);
 		}
 
 		const rendered = renderStatementQuery(query);

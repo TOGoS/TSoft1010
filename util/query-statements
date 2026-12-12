@@ -53,6 +53,7 @@ import {
  * It is the escape hatch for expressions the filter model cannot express.
  *
  * A query without --limit that would return more than 100 rows is an error.
+ * An explicit --limit must not exceed 10000; page with --offset instead.
  */
 
 const USAGE = `Usage: util/query-statements [--db=<path>] [--table|--json]
@@ -71,7 +72,8 @@ LIKE uses SQL wildcards (% and _). Values are percent-decoded once:
 write %25 for a literal %, and remember stored data: values are
 themselves encoded (matching a stored space means %2520). The plugin's
 structured filter skips decoding; prefer it when % is meaningful.
-A query without --limit that would return more than 100 rows is an error.
+A query without --limit that would return more than 100 rows is an error;
+--limit itself must be at most 10000 (page with --offset).
 Options use the --name=value form. See the source header for details.
 `;
 

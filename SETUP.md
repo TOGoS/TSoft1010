@@ -38,12 +38,12 @@ schema and terminology decisions.
 
 ## Query tools
 
-If Bun is installed, `util/db-statements` and `util/db-query` read the same
+If Bun is installed, `util/query-statements` and `util/query-db` read the same
 database without going through PHP:
 
 ```sh
-util/db-statements --filter='object=like:%gridbeam%' --limit=50
-util/db-query "SELECT COUNT(*) AS n FROM statement"
+util/query-statements --filter='object=like:%gridbeam%' --limit=50
+util/query-db "SELECT COUNT(*) AS n FROM statement"
 ```
 
 They open the database read-only by default and fail if it does not exist. See

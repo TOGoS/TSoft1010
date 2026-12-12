@@ -126,7 +126,7 @@ export default Plugin.define({
 						whereSql: whereSqlProperty,
 						limit: {
 							type: "number",
-							description: "Maximum rows to return",
+							description: "Maximum rows to return (at most 10000; page with offset)",
 						},
 						offset: {
 							type: "number",

@@ -84,20 +84,20 @@ See [SETUP.md](SETUP.md) for prerequisites.
 
 ## Query tools
 
-`util/db-statements` and `util/db-query` are Bun scripts over the same database.
+`util/query-statements` and `util/query-db` are Bun scripts over the same database.
 They open it read-only by default and require it to already exist, so a missing
 path fails instead of creating an empty file. The path comes from `--db=<path>`,
-then `TOGETL_DB`, then `out/thedb.sqlite3` next to the script. `util/db-query
+then `TOGETL_DB`, then `out/thedb.sqlite3` next to the script. `util/query-db
 --allow-write` is the only way to open it read-write.
 
 ```sh
-util/db-statements --filter='object=like:%gridbeam%' --limit=50
-util/db-statements --filter='predicate=eq:http://www.w3.org/1999/02/22-rdf-syntax-ns#type&object=like:%grid%' --table
-util/db-statements --filter='subject=eq:urn:oid:...' --order-by=subject,-object --limit=10
-util/db-query "SELECT predicate, COUNT(*) AS n FROM statement GROUP BY predicate ORDER BY n DESC LIMIT 10"
+util/query-statements --filter='object=like:%gridbeam%' --limit=50
+util/query-statements --filter='predicate=eq:http://www.w3.org/1999/02/22-rdf-syntax-ns#type&object=like:%grid%' --table
+util/query-statements --filter='subject=eq:urn:oid:...' --order-by=subject,-object --limit=10
+util/query-db "SELECT predicate, COUNT(*) AS n FROM statement GROUP BY predicate ORDER BY n DESC LIMIT 10"
 ```
 
-`util/db-statements` takes a filter expression instead of SQL. The shorthand
+`util/query-statements` takes a filter expression instead of SQL. The shorthand
 is `field=pattern` pairs joined by `&` (ANDed): a colon-less token is a literal
 value (implicit `eq`), otherwise the token before the first colon is the
 operator. Operators are `eq`, `neq`, `lt`, `le`, `gt`, `ge`, `like`, `notlike`,
@@ -113,9 +113,10 @@ operator, so `subject=urn:oid:...` is an error; write
 `subject=eq:urn:oid:...`. `--where=<sql>` is the escape hatch: a raw SQL boolean
 predicate, ANDed with `--filter`.
 
-`util/db-query` runs exactly one SQL statement. A query without an explicit
-`LIMIT` (or `--limit`) that would return more than 100 rows is an error.
-`--table` renders an aligned table; the default is JSON.
+`util/query-db` runs exactly one SQL statement. A query without an explicit
+`LIMIT` (or `--limit`) that would return more than 100 rows is an error;
+structured limits (the `--limit` option, the plugin's `limit`) must be at most
+10000 — page with `--offset`. `--table` renders an aligned table; the default is JSON.
 
 The OpenCode plugin exposes the same query model as `ts1010_db_query` and
 `ts1010_db_query_statements`. Both tools require an explicit `dbPath`, for
