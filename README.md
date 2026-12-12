@@ -39,7 +39,7 @@ This follows the Phrebar / PHPTemplateProject conventions:
   CLIs and the OpenCode plugin (`schema.ts`, `query.ts`, `DBClient.ts`,
   `sql.ts`, `formatTable.ts`, `cli.ts`).
 - `.opencode/plugins/ts1010-db.ts` - OpenCode plugin exposing
-  `ts1010_db_query` and `ts1010_db_query_statements`.
+  `ts1010_query_db` and `ts1010_query_statements`.
 - `out/` - generated: the loaded `out/thedb.sqlite3`.
 
 ## Terminology
@@ -140,9 +140,9 @@ is meaningful.
 structured limits (the `--limit` option, the plugin's `limit`) must be at most
 10000 — page with `--offset`. `--table` renders an aligned table; the default is JSON.
 
-The OpenCode plugin exposes the same query model as `ts1010_db_query` and
-`ts1010_db_query_statements`. Both tools require an explicit `dbPath`, for
-example `out/thedb.sqlite3`. `ts1010_db_query_statements` accepts a structured
+The OpenCode plugin exposes the same query model as `ts1010_query_db` and
+`ts1010_query_statements`. Both tools require an explicit `dbPath`, for
+example `out/thedb.sqlite3`. `ts1010_query_statements` accepts a structured
 `filter` object, the `filterText` shorthand, or the raw `whereSql` predicate,
 plus `orderBy`, `limit`, and `offset`.
 

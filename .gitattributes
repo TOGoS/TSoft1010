@@ -1,0 +1,7 @@
+# Composer dists (GitHub zipballs) get the PHP library + web/browser files
+# only: the optional Bun tool layer, its tests, and the OpenCode plugin are
+# development conveniences that ship in the git repo but not in dists.
+/.gitattributes export-ignore
+/.opencode export-ignore
+/src/test export-ignore
+/src/tools/ts export-ignore

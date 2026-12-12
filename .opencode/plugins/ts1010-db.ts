@@ -11,8 +11,8 @@ import {
  * OpenCode plugin: database query tools for TSoft1010.
  *
  * Registers two read-only tools:
- *   - ts1010_db_query: run one SQL statement against a browsed SQLite database
- *   - ts1010_db_query_statements: filtered queries on the statement table
+ *   - ts1010_query_db: run one SQL statement against a browsed SQLite database
+ *   - ts1010_query_statements: filtered queries on the statement table
  *
  * Both tools take an explicit dbPath. The shared DBClient opens the database
  * read-only and never creates it, so a wrong path fails instead of leaving an
@@ -69,7 +69,7 @@ export default Plugin.define({
 	async setup(ctx) {
 		await ctx.tool.transform((editor) => {
 			editor.add({
-				name: "ts1010_db_query",
+				name: "ts1010_query_db",
 				description:
 					"Run a read-only SQL query against a TSoft1010 browsed SQLite database " +
 					"(the statement table has source, location, subject, predicate, object columns). " +
@@ -112,7 +112,7 @@ export default Plugin.define({
 			});
 
 			editor.add({
-				name: "ts1010_db_query_statements",
+				name: "ts1010_query_statements",
 				description:
 					"Query the statement table with a filter expression. " +
 					"Returns rows as JSON or a formatted table. The database is opened read-only. " +
