@@ -42,7 +42,7 @@ If Bun is installed, `util/query-statements` and `util/query-db` read the same
 database without going through PHP:
 
 ```sh
-util/query-statements --filter='object=like:%gridbeam%' --limit=50
+util/query-statements --filter='object:like=%gridbeam%' --limit=50
 util/query-db "SELECT COUNT(*) AS n FROM statement"
 ```
 

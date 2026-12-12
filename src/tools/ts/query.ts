@@ -69,19 +69,15 @@ export interface RenderedStatementQuery {
 	params: string[];
 }
 
+// Comparison operators, in the order shown by the "unknown operator" error.
+// 'not' is a composable key modifier (not:eq=, not:is=), and 'is' takes its
+// operator from the value (is=null / is=notnull); neither is a comparison op.
 const SHORTHAND_OPERATORS = [
 	"eq", "neq",
 	"lt", "le", "gt", "ge",
 	"like", "notlike",
 	"in", "notin",
-	"is", "not",
 ] as const;
-
-type ShorthandOperator = (typeof SHORTHAND_OPERATORS)[number];
-
-function isShorthandOperator(value: string): value is ShorthandOperator {
-	return (SHORTHAND_OPERATORS as readonly string[]).includes(value);
-}
 
 const COMPARISON_OPERATOR_BY_SHORTHAND: Record<string, ComparisonOperator> = {
 	eq: "eq",
@@ -318,75 +314,87 @@ function comparison(
 	return { className: "ComparisonExpression", column: { className: "ColumnValueExpression", columnName }, op, value };
 }
 
-function parseFilterPattern(columnName: StatementColumn, pattern: string): FilterExpression {
-	const colon = pattern.indexOf(":");
-	if( colon < 0 ) {
-		// A colon-less token is a literal value, not an operator.
-		return comparison(columnName, "eq", { className: "LiteralValueExpression", value: pattern });
-	}
-
-	const op = pattern.slice(0, colon);
-	const rest = pattern.slice(colon + 1);
-	if( !isShorthandOperator(op) ) {
-		throw new Error(
-			`Unknown filter operator ${JSON.stringify(op)} in ${JSON.stringify(pattern)}; ` +
-			`if the value is literal, prefix it with 'eq:'`
-		);
-	}
-
-	switch( op ) {
-		case "not":
-			return { className: "NotExpression", wrapped: parseFilterPattern(columnName, rest) };
-		case "is":
-			if( rest === "null" ) return comparison(columnName, "isNull");
-			if( rest === "notnull" ) return comparison(columnName, "isNotNull");
-			throw new Error(`Operator 'is' expects 'null' or 'notnull', got ${JSON.stringify(rest)}`);
-		case "in":
-		case "notin":
-			return comparison(columnName, COMPARISON_OPERATOR_BY_SHORTHAND[op], {
-				className: "ListValueExpression",
-				values: rest === "" ? [] : rest.split(","),
-			});
-		default: {
-			const comparisonOp = COMPARISON_OPERATOR_BY_SHORTHAND[op];
-			if( comparisonOp === undefined ) {
-				throw new Error(`Unknown filter operator ${JSON.stringify(op)}`);
-			}
-			return comparison(columnName, comparisonOp, {
-				className: "LiteralValueExpression",
-				value: rest,
-			});
-		}
-	}
-}
-
+/**
+ * Parse one "field[:modifier...][:op]=value" pair. The value is literal
+ * (percent-decoded only for transport); operators live in the key, which is
+ * exactly the shape of the structured ComparisonExpression/NotExpression
+ * union -- colons in values are therefore ordinary characters, never syntax.
+ */
 function parseFilterPair(pair: string, index: number): FilterExpression {
 	if( pair === "" ) {
 		throw new Error(`Filter pair ${index + 1} is empty`);
 	}
 	const equals = pair.indexOf("=");
 	if( equals < 0 ) {
-		throw new Error(`Filter pair ${JSON.stringify(pair)} is not of the form field=value`);
+		throw new Error(`Filter pair ${JSON.stringify(pair)} is not of the form field[:op]=value`);
 	}
-	const field = decodeComponent(pair.slice(0, equals));
-	const pattern = decodeComponent(pair.slice(equals + 1));
+	const segments = pair.slice(0, equals).split(":");
+	const field = segments[0];
+	const value = decodeComponent(pair.slice(equals + 1));
 	if( !isStatementColumn(field) ) {
 		throw new Error(
 			`Unknown filter field ${JSON.stringify(field)} ` +
 			`(expected one of ${STATEMENT_COLUMNS.join(", ")})`
 		);
 	}
-	return parseFilterPattern(field, pattern);
+	return parseOperatorChain(segments.slice(1), field, value);
+}
+
+function parseOperatorChain(
+	modifiers: readonly string[],
+	field: StatementColumn,
+	value: string,
+): FilterExpression {
+	if( modifiers.length === 0 ) {
+		return comparison(field, "eq", { className: "LiteralValueExpression", value });
+	}
+	const head = modifiers[0];
+	if( head === "not" ) {
+		// Composable: not: wraps whatever the rest of the chain means, and
+		// can itself be wrapped (not:not:eq=x) exactly like NotExpression.
+		return {
+			className: "NotExpression",
+			wrapped: parseOperatorChain(modifiers.slice(1), field, value),
+		};
+	}
+	if( modifiers.length > 1 ) {
+		throw new Error(
+			`Filter operator ${JSON.stringify(head)} cannot take modifiers after it ` +
+			`(only 'not' can be: use not:${head}=...)`
+		);
+	}
+	if( head === "" ) {
+		throw new Error(`Empty filter operator segment before ${JSON.stringify(value)}`);
+	}
+	if( head === "is" ) {
+		if( value === "null" ) return comparison(field, "isNull");
+		if( value === "notnull" ) return comparison(field, "isNotNull");
+		throw new Error(`Operator ':is' expects the value 'null' or 'notnull', got ${JSON.stringify(value)}`);
+	}
+	const op = COMPARISON_OPERATOR_BY_SHORTHAND[head];
+	if( op === undefined ) {
+		throw new Error(
+			`Unknown filter operator ${JSON.stringify(head)}; operators: ` +
+			`${SHORTHAND_OPERATORS.join(", ")}, is (value null|notnull); default eq; prefix not: to negate`
+		);
+	}
+	if( op === "in" || op === "notIn" ) {
+		return comparison(field, op, {
+			className: "ListValueExpression",
+			values: value === "" ? [] : value.split(","),
+		});
+	}
+	return comparison(field, op, { className: "LiteralValueExpression", value });
 }
 
 /**
- * Parse the field=scheme:value shorthand into a filter expression.
+ * Parse the field[:op]=value shorthand into a filter expression.
  *
- * Pairs are '&'-separated; values are percent-decoded. A colon-less token is
- * a literal value (implicit 'eq'); a token with a colon must start with a
- * known operator, so 'subject=urn:oid:...' is an error and
- * 'subject=eq:urn:oid:...' is required. Null tests are 'is:null' and
- * 'is:notnull'.
+ * Pairs are '&'-separated; values are percent-decoded. The operator chain
+ * lives entirely in the key: a bare field is 'eq'; 'not:' composes with any
+ * other operator (field:not:is=null); null tests are field:is=null /
+ * field:is=notnull. Colons in values carry no meaning, so
+ * 'subject=urn:oid:...' works without any operator prefix.
  */
 export function parseFilterShorthand(text: string): FilterExpression | undefined {
 	if( text === "" ) return undefined;

@@ -91,27 +91,49 @@ then `TOGETL_DB`, then `out/thedb.sqlite3` next to the script. `util/query-db
 --allow-write` is the only way to open it read-write.
 
 ```sh
-util/query-statements --filter='object=like:%gridbeam%' --limit=50
-util/query-statements --filter='predicate=eq:http://www.w3.org/1999/02/22-rdf-syntax-ns#type&object=like:%grid%' --table
-util/query-statements --filter='subject=eq:urn:oid:...' --order-by=subject,-object --limit=10
+util/query-statements --filter='object:like=%gridbeam%' --limit=50
+util/query-statements --filter='predicate=http://www.w3.org/1999/02/22-rdf-syntax-ns#type&object:like=%grid%' --table
+util/query-statements --filter='subject=urn:oid:...' --order-by=subject,-object --limit=10
 util/query-db "SELECT predicate, COUNT(*) AS n FROM statement GROUP BY predicate ORDER BY n DESC LIMIT 10"
 ```
 
-`util/query-statements` takes a filter expression instead of SQL. The shorthand
-is `field=pattern` pairs joined by `&` (ANDed): a colon-less token is a literal
-value (implicit `eq`), otherwise the token before the first colon is the
-operator. Operators are `eq`, `neq`, `lt`, `le`, `gt`, `ge`, `like`, `notlike`,
-`in`, `notin`, `is` (`is:null`, `is:notnull`), and `not:` (negation). `in` and
-`notin` take comma-separated lists. Values are percent-decoded once (write
-`%25` for a literal `%`), and `LIKE` uses SQL wildcards (`%` and `_`). Two traps
-follow from the decoding: a wildcard right before hex-looking text is eaten by
-it (`like:%100...` begins with `%10` — a control byte), and stored `data:`
-values are themselves percent-encoded, so matching one means double-encoding
-(`%2520` → `%20` → a stored space). The structured `filter` model (plugin) skips
-decoding entirely; prefer it when `%` is meaningful. A value containing a colon must be introduced by an
-operator, so `subject=urn:oid:...` is an error; write
-`subject=eq:urn:oid:...`. `--where=<sql>` is the escape hatch: a raw SQL boolean
+`util/query-statements` takes a filter expression instead of SQL. The
+shorthand is its string form: `field[:operator]=value` pairs joined by `&`
+(ANDed), with operator one of `eq` (default), `neq`, `lt`, `le`, `gt`, `ge`,
+`like`, `notlike`, `in`, `notin`, `is` (`is=null`, `is=notnull`); `in` and
+`notin` take comma-separated lists. `not:` composes in the key, negating
+whatever follows it in the chain (`object:not:eq=x`, `field:not:is=null`).
+Values are never scanned for syntax, so `subject=urn:oid:...` needs no
+operator prefix. `--where=<sql>` is the escape hatch: a raw SQL boolean
 predicate, ANDed with `--filter`.
+
+### Filter conventions
+
+A filter string is our conventional key-equals-value string representation
+of the structured filter model -- the same tagged-union the plugin's
+`filter` object uses. Each pair maps directly to a comparison node
+(columns are the five statement fields, operators the union's ops), `&`
+builds the AND node, and `not:` wraps one. This is based on, and
+deliberately deviates from, PHP-CMIPREST's stringified filter syntax: the
+structured forms stay compatible, but where CMIPREST puts the operator in
+the value, we keep the whole operator chain in the key -- leaving the
+value strictly as data, URI colons and all.
+
+The filter is a union of all its parts in the sense that matters: it is
+the conjunction of every pair given, so the result is always a subset of
+what fewer filters would return. Adding filters only ever narrows;
+specifying none means no constraint at all -- you get everything (up to
+the row guards).
+
+One concession to `&` being the pair separator survives in the value:
+values are percent-decoded once on arrival (`%26` for a literal `&`,
+`%25` for a literal `%`), while `LIKE` uses SQL wildcards (`%`, `_`).
+The residual trap: a wildcard directly before hex-looking text is eaten
+by that decoding (`object:like=%100...` begins with `%10` -- a control
+byte), and stored `data:` values are themselves percent-encoded, so
+matching a stored space means double-encoding (`%2520` -> `%20`). The
+structured `filter` object skips decoding entirely; prefer it when `%`
+is meaningful.
 
 `util/query-db` runs exactly one SQL statement. A query without an explicit
 `LIMIT` (or `--limit`) that would return more than 100 rows is an error;

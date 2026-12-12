@@ -20,34 +20,38 @@ import {
  * The database is opened read-only.
  *
  * Usage:
- *   util/query-statements --filter='subject=eq:urn:oid:...'
- *   util/query-statements --filter='object=like:%gridbeam%' --limit=50
- *   util/query-statements --filter='predicate=eq:http://www.w3.org/1999/02/22-rdf-syntax-ns#type&object=like:%grid%' --table
- *   util/query-statements --filter='source=in:tag:a,tag:b' --order-by=subject,-object
+ *   util/query-statements --filter='subject=urn:oid:...'
+ *   util/query-statements --filter='object:like=%gridbeam%' --limit=50
+ *   util/query-statements --filter='predicate=http://www.w3.org/1999/02/22-rdf-syntax-ns#type&object:like=%grid%' --table
+ *   util/query-statements --filter='source:in=tag:a,tag:b' --order-by=subject,-object
  *   util/query-statements --where="object LIKE '%grid%' OR predicate = '...'"
  *
  * Options use the --name=value form. Without --db, TOGETL_DB is used, then
  * out/thedb.sqlite3 next to this script. The database must already exist.
  *
- * Filter shorthand:
+ * Filter shorthand -- the string form of the structured filter model, with
+ * operators on the key side (like PHP-CMIPREST's stringified filters, from
+ * which it deliberately deviates by moving the operator out of the value):
  *   --filter=<pair>[&<pair>...]   pairs are ANDed
- *   <pair>      = field=pattern
+ *   <pair>      = field[:operator]=value
  *   <field>     = source|location|subject|predicate|object
- *   <pattern>   = value (implicit eq) or operator:value
- *   <operator>  = eq|neq|lt|le|gt|ge|like|notlike|in|notin|is|not
- *   in/notin    = comma-separated list
- *   is:null     = IS NULL, is:notnull = IS NOT NULL
- *   not:        = negate the rest, e.g. not:like:%foo%
+ *   <operator>  = eq (default) | neq | lt | le | gt | ge | like | notlike
+ *                 | in | notin | is
+ *   in/notin    = value is a comma-separated list
+ *   is=         = value is null | notnull
+ *   not:        = composable negation, wraps the rest of the chain:
+ *                 object:not:eq=x, object:not:is=null, object:not:like=%x%
+ * Because the value is never scanned for operators, colons need no
+ * escaping: 'subject=urn:oid:...' just works.
  *
- * A value containing a colon must be introduced by an operator, so
- * 'subject=urn:oid:...' is an error; write 'subject=eq:urn:oid:...'.
- * Values are percent-decoded (once; write %25 for a literal '%'), and
- * LIKE uses SQL wildcards (% and _). Two traps follow: a wildcard
- * immediately before hex-looking text is eaten by that decoding
- * (like:%100... starts with %10 -> a control byte), and stored data:
- * values are themselves percent-encoded, so matching their text means
- * double-encoding (%2520 -> %20 -> a stored space). The structured
- * filter model skips decoding entirely; prefer it when % is meaningful.
+ * Values are percent-decoded once (for a transport-literal '&' write %26;
+ * for a literal '%' write %25), and LIKE uses SQL wildcards (% and _).
+ * One trap follows: a wildcard immediately before hex-looking text is
+ * eaten by that decoding (like=%100... starts with %10 -> a control
+ * byte), and stored data: values are themselves percent-encoded, so
+ * matching their text means double-encoding (%2520 -> %20 -> a stored
+ * space). The structured filter model skips decoding entirely; prefer
+ * it when % is meaningful.
  *
  * --where takes a raw SQL boolean predicate and is ANDed with --filter.
  * It is the escape hatch for expressions the filter model cannot express.
@@ -60,12 +64,13 @@ const USAGE = `Usage: util/query-statements [--db=<path>] [--table|--json]
   [--filter=<pair>[&<pair>...]] [--where=<sql>]
   [--limit=<N>] [--offset=<N>] [--order-by=<COL>[,<COL>...]]
 
-Filter pairs are ANDed. A pair is field=pattern, where pattern is a literal
-value (implicit eq) or operator:value. Operators: eq, neq, lt, le, gt, ge,
-like, notlike, in, notin, is, not. in/notin take a comma-separated list.
-is:null and is:notnull test for null. not: negates the rest.
-Examples: object=like:%gridbeam% ; subject=eq:urn:oid:... ;
-source=in:tag:a,tag:b ; object=not:like:%foo%
+Filter pairs are ANDed. A pair is field[:operator]=value with operator one
+of eq (default), neq, lt, le, gt, ge, like, notlike, in, notin, is.
+in/notin take a comma-separated list. is=null / is=notnull test for null.
+not: composes in the key, negating the rest of the chain. Values are
+literal, so colons need no escaping.
+Examples: object:like=%gridbeam% ; subject=urn:oid:... ;
+source:in=tag:a,tag:b ; object:not:eq=x
 
 --where is a raw SQL boolean predicate, ANDed with --filter.
 LIKE uses SQL wildcards (% and _). Values are percent-decoded once:

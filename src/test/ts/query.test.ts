@@ -17,62 +17,86 @@ function renderShorthand(filterText: string) {
 }
 
 describe("filter shorthand", () => {
-	test("colon-less value is an implicit eq, bound as a parameter", () => {
+	test("a bare field is an implicit eq, bound as a parameter", () => {
 		const { sql, params } = renderShorthand("subject=abc");
 		expect(sql).toContain(`"subject" = ?`);
 		expect(params).toEqual(["abc"]);
 	});
 
-	test("eq: lets URI-shaped values through untouched", () => {
-		const { sql, params } = renderShorthand("subject=eq:urn:oid:1.2.3");
+	test("operators live in the key, so values never need escaping", () => {
+		// The whole point of the key-side move: colons in values are
+		// ordinary characters (URI values were the shorthand's nemesis).
+		const { sql, params } = renderShorthand("subject=urn:oid:1.2.3");
 		expect(sql).toContain(`"subject" = ?`);
 		expect(params).toEqual(["urn:oid:1.2.3"]);
 	});
 
-	test("a bare colon-bearing value errors with the fix in the message", () => {
-		expect(() => renderShorthand("subject=urn:oid:1.2.3"))
-			.toThrow(/prefix it with 'eq:'/);
+	test("the retired value-side form matches literally now", () => {
+		// Deliberate break (branch unreleased): 'eq:' is no longer parsed
+		// out of the value.
+		expect(renderShorthand("subject=eq:urn:oid:1.2.3").params)
+			.toEqual(["eq:urn:oid:1.2.3"]);
 	});
 
 	test("pairs AND together", () => {
-		const { sql, params } = renderShorthand("predicate=eq:p&object=like:%x%");
+		const { sql, params } = renderShorthand("predicate=p&object:like=%x%");
 		expect(sql).toContain(" AND ");
 		expect(params).toEqual(["p", "%x%"]);
 	});
 
 	test("operators render to their SQL", () => {
-		expect(renderShorthand("object=neq:x").sql).toContain(`"object" != ?`);
-		expect(renderShorthand("object=gt:x").sql).toContain(`"object" > ?`);
-		expect(renderShorthand("object=le:x").sql).toContain(`"object" <= ?`);
-		expect(renderShorthand("object=notlike:%x%").sql).toContain(`"object" NOT LIKE ?`);
-		expect(renderShorthand("object=not:eq:x").sql).toContain("NOT");
-		expect(renderShorthand("object=in:a,b").sql).toContain(`"object" IN (?, ?)`);
-		expect(renderShorthand("object=is:null").sql).toContain(`"object" IS NULL`);
-		expect(renderShorthand("object=is:notnull").sql).toContain(`"object" IS NOT NULL`);
+		expect(renderShorthand("object:neq=x").sql).toContain(`"object" != ?`);
+		expect(renderShorthand("object:gt=x").sql).toContain(`"object" > ?`);
+		expect(renderShorthand("object:le=x").sql).toContain(`"object" <= ?`);
+		expect(renderShorthand("object:like=%x%").sql).toContain(`"object" LIKE ?`);
+		expect(renderShorthand("object:notlike=%x%").sql).toContain(`"object" NOT LIKE ?`);
+		expect(renderShorthand("object:in=a,b").sql).toContain(`"object" IN (?, ?)`);
+	});
+
+	test("not: composes with any operator, mirroring NotExpression", () => {
+		// SQLite parses NOT below =/IS, so the comparison needs no parens.
+		expect(renderShorthand("object:not:eq=x").sql).toMatch(/\(NOT "object" = \?\)/);
+		expect(renderShorthand("object:not:eq=x").params).toEqual(["x"]);
+		// The user's shape demonstrator: not: wraps null tests too.
+		expect(renderShorthand("object:not:is=null").sql).toMatch(/\(NOT "object" IS NULL\)/);
+		// Composable to the point of silly, and still valid SQL.
+		expect(renderShorthand("object:not:not:eq=x").sql).toMatch(/\(NOT \(?NOT "object" = \?\)?\)/);
+	});
+
+	test("null tests are is=null / is=notnull", () => {
+		expect(renderShorthand("object:is=null").sql).toContain(`"object" IS NULL`);
+		expect(renderShorthand("object:is=notnull").sql).toContain(`"object" IS NOT NULL`);
+		expect(() => renderShorthand("object:is=bogus")).toThrow(/'null' or 'notnull'/);
 	});
 
 	test("empty in/notin lists are decided without SQL errors", () => {
-		expect(renderShorthand("object=in:").sql).toContain("(1=0)");
-		expect(renderShorthand("object=notin:").sql).toContain("(1=1)");
+		expect(renderShorthand("object:in=").sql).toContain("(1=0)");
+		expect(renderShorthand("object:notin=").sql).toContain("(1=1)");
 	});
 
 	test("values are percent-decoded exactly once", () => {
-		// Documented traps, pinned: %25 -> a literal %, and reaching a
-		// stored data:'s %20 requires typing %2520.
-		expect(renderShorthand("object=eq:a%20b").params).toEqual(["a b"]);
-		expect(renderShorthand("object=like:%2520x%").params).toEqual(["%20x%"]);
+		// Decoding survives on the value side purely for transport (a
+		// literal & needs %26). %25 is a literal %; reaching a stored
+		// data:'s %20 still requires typing %2520.
+		expect(renderShorthand("object=a%20b").params).toEqual(["a b"]);
+		expect(renderShorthand("object:like=%2520x%").params).toEqual(["%20x%"]);
+		expect(renderShorthand("subject=ws%26ss").params).toEqual(["ws&ss"]);
 		// Non-escape text (bare wildcards, malformed sequences) survives.
-		expect(renderShorthand("object=like:%grid%").params).toEqual(["%grid%"]);
-		expect(renderShorthand("object=like:%zz%").params).toEqual(["%zz%"]);
+		expect(renderShorthand("object:like=%grid%").params).toEqual(["%grid%"]);
+		expect(renderShorthand("object:like=%zz%").params).toEqual(["%zz%"]);
 	});
 
 	test("unknown operators and fields are rejected", () => {
-		expect(() => renderShorthand("object=bogus:x")).toThrow(/Unknown filter operator/);
-		expect(() => renderShorthand("nope=eq:x")).toThrow(/Unknown filter field/);
+		expect(() => renderShorthand("object:bogus=x")).toThrow(/Unknown filter operator "bogus"/);
+		expect(() => renderShorthand("nope=x")).toThrow(/Unknown filter field/);
+		// Only not: takes a further modifier after it.
+		expect(() => renderShorthand("object:like:eq=x")).toThrow(/cannot take modifiers after it/);
+		// ...but not: can nest more not:.
+		expect(() => renderShorthand("object:not:not:like=x")).not.toThrow();
 	});
 
 	test("structured values are bound, never interpolated", () => {
-		const { sql, params } = renderShorthand("object=eq:x' OR 1=1--");
+		const { sql, params } = renderShorthand("object=x' OR 1=1--");
 		expect(sql).not.toContain("OR 1=1");
 		expect(params).toEqual(["x' OR 1=1--"]);
 	});

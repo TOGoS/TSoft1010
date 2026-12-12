@@ -47,10 +47,12 @@ leading indentation, same-line braces):
   more than 100 rows without an explicit limit is an error.
 - Query expressions are data-only tagged unions in `src/tools/ts/query.ts`,
   rendered by pure functions; values are bound parameters and columns are
-  allowlisted. Fronts accept a structured `filter`, the `field=operator:value`
-  shorthand, or the raw `--where`/`whereSql` escape hatch. Structured limits
-  above 10000 are rejected (page with `offset`); the raw-SQL `LIMIT` is the
-  escape hatch.
+  allowlisted. Fronts accept the structured `filter`, the key-side
+  `field[:op]=value` shorthand (string form of the same union; based on but
+  deliberately deviating from PHP-CMIPREST by keeping operators out of
+  values; `not:` composes in the key), or the raw `--where`/`whereSql`
+  escape hatch. Structured limits above 10000 are rejected (page with
+  `offset`); the raw-SQL `LIMIT` is the escape hatch.
 
 ## Validation
 

@@ -77,7 +77,7 @@ describe("read-only connection", () => {
 				className: "SQLQueryExpression",
 				sql: "DELETE FROM statement WHERE subject = 'subj:0000'",
 			});
-			const rows = client.query({ filter: parseFilterShorthand("subject=eq:subj:0000") });
+			const rows = client.query({ filter: parseFilterShorthand("subject=subj:0000") });
 			expect(rows).toEqual([]);
 		} finally {
 			client.close();
@@ -174,7 +174,7 @@ describe("structured queries end to end", () => {
 	test("filters select seeded rows and return all five columns", () => {
 		const c = new DBClient({ dbPath: makeDb(5) });
 		try {
-			const rows = c.query({ filter: parseFilterShorthand("predicate=eq:pred:0002") });
+			const rows = c.query({ filter: parseFilterShorthand("predicate=pred:0002") });
 			expect(rows.length).toBe(1);
 			expect(rows[0]).toMatchObject({
 				subject: "subj:0002",

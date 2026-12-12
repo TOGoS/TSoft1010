@@ -42,13 +42,13 @@ const filterProperty = {
 const filterTextProperty = {
 	type: "string",
 	description:
-		"Shorthand filter, for example 'object=like:%gridbeam%' or " +
-		"'predicate=eq:http://www.w3.org/1999/02/22-rdf-syntax-ns#type&object=like:%grid%'. " +
-		"Pairs are ANDed; a colon-less token is a literal value (implicit eq); " +
-		"operators: eq, neq, lt, le, gt, ge, like, notlike, in, notin, is, not; " +
-		"is:null / is:notnull test for null. Values are percent-decoded once " +
-		"(write %25 for a literal %, and %2520 to match a stored data: space); " +
-		"the structured filter values skip decoding — prefer filter when % is meaningful.",
+		"Shorthand filter: string form of the structured filter — operators in the key, values literal. Example: " +
+		"'predicate=http://www.w3.org/1999/02/22-rdf-syntax-ns#type&object:like=%grid%'. " +
+		"Pairs are ANDed; a bare field is eq; operators: eq, neq, lt, le, gt, ge, like, notlike, " +
+		"in, notin (comma lists), is (value null|notnull); not: composes in the key, negating the " +
+		"rest (subject:not:eq=x). Colons in values are literal. Values are percent-decoded once " +
+		"(%26 for &, %25 for a literal %; reaching a stored data: space needs %2520) — prefer " +
+		"the structured filter when % is meaningful.",
 } as const;
 
 const whereSqlProperty = {
