@@ -44,6 +44,9 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		'http://purl.org/dc/terms/' => 'dcterms:',
 		'http://purl.org/dc/elements/1.1/' => 'dc:',
 		'http://rdfs.org/sioc/ns#' => 'sioc:',
+		// Event-shaped record vocabularies (see Parts::SOSA_*).
+		'http://www.w3.org/ns/sosa/' => 'sosa:',
+		'http://www.w3.org/ns/prov#' => 'prov:',
 	];
 
 	protected $pageUtilParams;

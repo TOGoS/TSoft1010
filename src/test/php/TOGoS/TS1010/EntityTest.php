@@ -34,6 +34,20 @@ class TOGoS_TS1010_EntityTest extends TOGoS_SimplerTest_TestCase
 		$ins->execute([$S,'L6',$R.'2119','http://purl.org/dc/terms/description','data:,A%20description']);
 		$ins->execute([$S,'L7',$R.'2119',TOGoS_TS1010_Parts::RDFS_COMMENT,'data:,']);
 		$ins->execute([$S,'L8',$R.'2119',TOGoS_TS1010_Parts::RDFS_COMMENT,'data:,Node%20note']);
+		// status mix on 2121: undated direct claim, two dated observations
+		// (day + quarter precision), and a facet-less observation ref.
+		$W = 'tag:nuke24.net,2026-11:work:';
+		$SB = 'tag:nuke24.net,2026-11:togetl:observations:';
+		$RS = 'http://www.w3.org/ns/sosa/hasSimpleResult';
+		$RT = 'http://www.w3.org/ns/sosa/resultTime';
+		$ins->execute([$S,'L9',$R.'2121',$W.'status','data:,waiting']);
+		$ins->execute([$S,'L10',$R.'2121',$W.'status',$SB.'o1']);
+		$ins->execute([$S,'L11',$SB.'o1',$RS,'data:,done']);
+		$ins->execute([$S,'L12',$SB.'o1',$RT,'data:,2022-12-28|xsd:date']);
+		$ins->execute([$S,'L13',$R.'2121',$W.'status',$SB.'o2']);
+		$ins->execute([$S,'L14',$SB.'o2',$RS,'data:,tabled']);
+		$ins->execute([$S,'L15',$SB.'o2',$RT,'data:,2023Q4|togetl:quarter']);
+		$ins->execute([$S,'L16',$R.'2121',$W.'status',$SB.'o3']);
 		unset($pdo);
 	}
 
@@ -54,6 +68,19 @@ class TOGoS_TS1010_EntityTest extends TOGoS_SimplerTest_TestCase
 			'all three prose families surface in TEXT order; the empty comment is dropped');
 		$this->assertEquals('data:text/org,Body%20text', $texts[0]['ref'],
 			'describe hands views raw refs, slots intact');
+	}
+
+	public function testDescribeStatusesResolveReifiedClaims() {
+		$statuses = $this->describe('2121')['statuses'];
+		$this->assertEquals(['waiting', 'tabled', 'done', 'togetl:observations:o3'],
+			array_column($statuses, 'value'),
+			'undated direct claim leads, then newest-first (2023Q4 normalizes after 2022-12-28), facet-less ref falls back to its label');
+		$this->assertEquals([null, '2023Q4', '2022-12-28', null],
+			array_column($statuses, 'time'), 'slot-stripped times ride along');
+		$this->assertEquals([null, 1, 1, 1], array_map(function( $s ) { return $s['url'] === null ? null : 1; }, $statuses),
+			'only observations link');
+		$none = $this->describe('2118')['statuses'];
+		$this->assertEquals([], $none, 'no status statements means no chips');
 	}
 
 	public function testObsoletedByChains() {

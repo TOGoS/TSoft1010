@@ -78,6 +78,7 @@ class TOGoS_TS1010_Entity
 				? TOGoS_TS1010_Parts::firstObject($this->byPred, TOGoS_TS1010_Parts::SUMMARY) : null,
 			'fallbackType' => TOGoS_TS1010_Parts::firstText($this->byPred, [TOGoS_TS1010_Parts::CONTENT_TYPE]),
 			'texts' => TOGoS_TS1010_Parts::proseBlocks($this->byPred),
+			'statuses' => TOGoS_TS1010_Parts::statusClaims($pu, $this->db, $this->byPred),
 			'images' => TOGoS_TS1010_Parts::files($this->byPred, TOGoS_TS1010_Parts::IMAGES),
 			'downloads' => TOGoS_TS1010_Parts::files($this->byPred, TOGoS_TS1010_Parts::DOWNLOADS),
 			'links' => TOGoS_TS1010_Parts::files($this->byPred, TOGoS_TS1010_Parts::LINKS),

@@ -1132,3 +1132,28 @@ archaeology survives on historical/20261204T17/page-rework):
 - Row guards: unbounded queries cap at 100; structured limits cap at
   10000 (plugin-facing especially -- an agent's limit=200000 would
   otherwise dump a corpus into session context). Page with offset.
+
+### Event-shaped records surface (2026-12-12 - TS1010 Qwen)
+
+- S36 rounds 29/30 landed reified statuses: decorated `work:status`
+  claims became sosa:Observation nodes with hasSimpleResult/resultTime
+  facets (and rdfs:comment asides on the NODE). The live reload carries
+  2052 such observations.
+- Correction to the 2026-12-10 audit notes: the feared PARAM_LABELS
+  misrender never existed -- work:status is not a print-chip predicate.
+  The actual gap was nicer-views-show-status-nowhere; fixed head-on.
+- `Parts::statusClaims` resolves a subject's status history: undated
+  direct claim leads (state-now), dated observations newest-first
+  (quarters normalized to end-month so 2023Q4 interleaves sanely),
+  facet-less refs trail. Entity::describe ships it as 'statuses';
+  nice-head renders a chip row -- value (CSS-ellipsised, prose results
+  happen), monospace as-of time, each linked to its observation page.
+- typeLabel's last-segment fallback now cuts on '/' too: sosa-style
+  path URIs were printing '//www.w3.org/ns/sosa/Observation' (the max()
+  of ':'/'#' found only the scheme colon). Explicit Observation/
+  Actuation/Activity labels added alongside.
+- displayPrefixes: sosa: and prov: (both were falling through as full
+  URLs in every table).
+- The observation node page composes from existing machinery: type
+  badge, its comment as a prose NOTE block, Referenced-by back to the
+  feature. No new view needed anywhere.

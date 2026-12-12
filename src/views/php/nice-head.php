@@ -3,11 +3,12 @@
 	link to the full statement list, given $count), summary, formatted
 	description texts, membership/see-also links, inline renderings, file
 	downloads, and reference links.
-	Vars: $uri, $count, $typeLabel, $summary, $texts, $memberOf, $seeAlso,
-	$images, $downloads, $links, $fallbackType, $PU. Inbound edges are
-	the about page's business, not this header's. ($summary is a raw
-	IDB-ref literal; $texts are Parts::proseBlocks() triples — each
-	block's embedded media type wins over $fallbackType.
+	Vars: $uri, $count, $typeLabel, $summary, $texts, $statuses, $memberOf,
+	$seeAlso, $images, $downloads, $links, $fallbackType, $PU. Inbound
+	edges are the about page's business, not this header's. ($summary is
+	a raw IDB-ref literal; $texts are Parts::proseBlocks() triples — each
+	block's embedded media type wins over $fallbackType; $statuses are
+	Parts::statusClaims() rows, newest-history-first.
 	$memberOf/$seeAlso are
 	['label','url'|null,'pending'] pairs; $images/$downloads/$links are
 	['url','name','pending'] pairs. A non-null 'pending' pipeline tail is
@@ -42,6 +43,18 @@ main > .nice-head { padding-inline: 0; }
 .text-band .desc { padding: .45rem 1.25rem .5rem; }
 .nice-head .obs-label { color: #d1a58f; }
 .nice-head .obs-arrow { color: var(--muted, #98a3ad); padding: 0 .3em; }
+/* Status chips: the claim's value (ellipsised — prose results happen)
+   plus its as-of time; reified ones link to the observation node. */
+.nice-head .statuses { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem;
+	margin: 0 0 .6rem; color: var(--muted, #98a3ad); }
+.nice-head .status { display: inline-flex; align-items: baseline; gap: .45rem;
+	max-width: 26rem; border: 1px solid var(--border, #3b444d); border-radius: .35rem;
+	padding: .05rem .5rem; font-size: .82rem; color: inherit; text-decoration: none; }
+.nice-head .statuses .val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+	color: var(--text, #dfe5ea); }
+.nice-head .statuses .when { font-family: ui-monospace, monospace; font-size: .92em; }
+.nice-head a.status:hover { border-color: var(--link, #6cb6ff); }
+.nice-head a.status:hover .val { color: var(--link, #6cb6ff); }
 </style>
 <div class="nice-head">
 	<?php
@@ -76,6 +89,19 @@ main > .nice-head { padding-inline: 0; }
 	<?php if( !empty($seeAlso) ): ?><li>See also: <?= $joinLinks($seeAlso) ?></li><?php endif; ?>
 	<li><a href="<?= $PU->e($PU->aboutUrl($uri, 'statements')) ?>">full statements (<?= $PU->e($count) ?>)</a></li>
 	</ul>
+
+	<?php if( !empty($statuses) ): ?>
+	<p class="statuses"><strong>Status:</strong><?php
+		foreach( $statuses as $s ) {
+			$inner = '<span class="val">'.$PU->e($s['value']).'</span>';
+			if( $s['time'] !== null ) $inner .= '<span class="when">'.$PU->e($s['time']).'</span>';
+			if( $s['url'] !== null )
+				echo '<a class="status" href="'.$PU->e($s['url']).'" title="'
+					.$PU->e($PU->shortUri($s['ref'])).'">'.$inner.'</a>';
+			else echo '<span class="status">'.$inner.'</span>';
+		}
+	?></p>
+	<?php endif; ?>
 
 	<?php $DF = 'TOGoS_TS1010_DescriptionFormatter'; ?>
 	<?php $band = !empty($summary) || !empty($texts); if( $band ): ?><div class="text-band"><?php endif; ?>

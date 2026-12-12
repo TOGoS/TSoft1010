@@ -44,6 +44,12 @@ class TOGoS_TS1010_PartsTest extends TOGoS_SimplerTest_TestCase
 		$this->assertEquals('Part / File', TOGoS_TS1010_Parts::typeLabel([
 			TOGoS_TS1010_Parts::RDF_TYPE => [TOGoS_TS1010_Parts::TYPE_PART, TOGoS_TS1010_Parts::TOGETL.'File']]),
 			'multiple types joined');
+		$this->assertEquals('Observation', TOGoS_TS1010_Parts::typeLabel([
+			TOGoS_TS1010_Parts::RDF_TYPE => ['http://www.w3.org/ns/sosa/Observation']]),
+			'event-family label (round 29)');
+		$this->assertEquals('Person', TOGoS_TS1010_Parts::typeLabel([
+			TOGoS_TS1010_Parts::RDF_TYPE => ['http://xmlns.com/foaf/0.1/Person']]),
+			'unmapped path-form URI falls back to last slash segment');
 		$this->assertNull(TOGoS_TS1010_Parts::typeLabel([]), 'untyped has no label');
 	}
 

@@ -12,10 +12,16 @@ class TOGoS_TS1010_Parts
 	public const GENERAL = 'tag:nuke24.net,2026-11:general:';
 	public const PARTS = 'tag:nuke24.net,2026-11:3dparts:';
 	public const TOGETL = 'tag:nuke24.net,2026-11:togetl:';
+	public const WORK = 'tag:nuke24.net,2026-11:work:';
 	public const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 	public const RDFS_COMMENT = 'http://www.w3.org/2000/01/rdf-schema#comment';
 	public const DC_DESCRIPTION = 'http://purl.org/dc/terms/description';
 	public const SIOC_CONTENT = 'http://rdfs.org/sioc/ns#content';
+	// Event-shaped records (S36 ONTOLOGY rounds 29/30): a decorated status
+	// claim reifies into a sosa:Observation node carrying these facets.
+	public const STATUS = self::WORK.'status';
+	public const SOSA_SIMPLE_RESULT = 'http://www.w3.org/ns/sosa/hasSimpleResult';
+	public const SOSA_RESULT_TIME = 'http://www.w3.org/ns/sosa/resultTime';
 
 	public const TYPE_PART = self::PARTS . 'Part';
 	public const TYPE_PART_SET = self::PARTS . 'PartSet';
@@ -50,6 +56,10 @@ class TOGoS_TS1010_Parts
 		'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property' => 'Property',
 		'http://www.w3.org/2000/01/rdf-schema#Class' => 'Class',
 		'http://www.w3.org/2000/01/rdf-schema#Datatype' => 'Datatype',
+		// Event-shaped record families (round 29 skeleton).
+		'http://www.w3.org/ns/sosa/Observation' => 'Observation',
+		'http://www.w3.org/ns/sosa/Actuation' => 'Actuation',
+		'http://www.w3.org/ns/prov#Activity' => 'Activity',
 	];
 
 	// Predicate groups used to build the "nice" part view.
@@ -103,7 +113,9 @@ class TOGoS_TS1010_Parts
 		foreach( $byPred[self::RDF_TYPE] ?? [] as $typeUri ) {
 			$label = self::TYPE_LABELS[$typeUri] ?? null;
 			if( $label === null ) {
-				$cut = max(strrpos($typeUri, ':'), strrpos($typeUri, '#'));
+				// Last segment by any of the URI delimiters: sosa-style paths
+				// (…/sosa/Observation) have no trailing '#' or ':'.
+				$cut = max(strrpos($typeUri, ':'), strrpos($typeUri, '#'), strrpos($typeUri, '/'));
 				$label = $cut === false ? $typeUri : substr($typeUri, $cut + 1);
 			}
 			$labels[$label] = true;
@@ -252,6 +264,71 @@ class TOGoS_TS1010_Parts
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Status history for the nice views: work:status objects, direct or
+	 * reified (round 30). Undecorated claims are the state-now and lead;
+	 * observation refs resolve to their hasSimpleResult + resultTime and
+	 * link to the node (where any comment facets live). Times are ISO-ish
+	 * basic forms -- quarters normalize to their end-month so mixed
+	 * precisions interleave sanely; the undated direct claim leads, then
+	 * dated observations newest-first, then undated refs.
+	 * @return array[] ['value'=>string,'time'=>string|null,'url'=>string|null,'ref'=>string|null]
+	 */
+	public static function statusClaims( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db, array $byPred ) {
+		$claims = [];
+		$refs = [];
+		foreach( ($byPred[self::STATUS] ?? []) as $object ) {
+			if( strpos($object, 'data:') === 0 ) {
+				$text = self::literalText($object);
+				if( $text !== '' ) $claims[] = ['value'=>$text, 'time'=>null, 'url'=>null, 'ref'=>null];
+			} else $refs[] = $object;
+		}
+		if( $refs ) {
+			$facets = [];
+			foreach( array_chunk($refs, 400) as $chunk ) {
+				$in = implode(',', array_fill(0, count($chunk), '?'));
+				$rows = $db->fetchAll(
+					'SELECT subject, predicate, object FROM statement'
+					." WHERE subject IN ($in) AND predicate IN (?, ?)",
+					array_merge($chunk, [self::SOSA_SIMPLE_RESULT, self::SOSA_RESULT_TIME])
+				);
+				foreach( $rows as $row ) $facets[$row['subject']][$row['predicate']] = $row['object'];
+			}
+			foreach( $refs as $ref ) {
+				$value = self::literalText($facets[$ref][self::SOSA_SIMPLE_RESULT] ?? '');
+				$claims[] = [
+					'value' => $value !== '' ? $value : $pu->shortUri($ref),
+					'time' => isset($facets[$ref][self::SOSA_RESULT_TIME])
+						? self::literalText($facets[$ref][self::SOSA_RESULT_TIME]) : null,
+					'url' => $pu->aboutUrl($ref),
+					'ref' => $ref,
+				];
+			}
+		}
+		$key = function( array $claim ) {
+			$t = $claim['time'];
+			if( $t === null ) return '';
+			if( preg_match('/^(\d{4})Q([1-4])$/', $t, $m) )
+				$t = $m[1].'-'.str_pad((string)((int)$m[2] * 3), 2, '0', STR_PAD_LEFT);
+			return $t;
+		};
+		usort($claims, function( $a, $b ) use ( $key ) {
+			// Group rank: undated direct claims (the state-now) lead; dated
+			// observations follow newest-first; undated observation refs
+			// (facet-less, so time is just unknown) trail.
+			$rank = function( $claim ) use ( $key ) {
+				if( $claim['url'] === null ) return '0';
+				$k = $key($claim);
+				return $k === '' ? '2' : '1';
+			};
+			$ra = $rank($a); $rb = $rank($b);
+			if( $ra !== $rb ) return strcmp($ra, $rb);
+			if( $ra === '1' ) return strcmp($key($b), $key($a));
+			return 0;
+		});
+		return $claims;
 	}
 
 	/** First raw object among the given predicates, or null. */

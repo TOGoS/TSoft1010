@@ -133,6 +133,10 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			$pu->shortUri('http://purl.org/dc/elements/1.1/title'), 'legacy dc elements too');
 		$this->assertEquals('sioc:content',
 			$pu->shortUri('http://rdfs.org/sioc/ns#content'), 'sioc body text');
+		$this->assertEquals('sosa:resultTime',
+			$pu->shortUri('http://www.w3.org/ns/sosa/resultTime'), 'event vocab (path form)');
+		$this->assertEquals('prov:wasGeneratedBy',
+			$pu->shortUri('http://www.w3.org/ns/prov#wasGeneratedBy'), 'prov vocab (fragment form)');
 	}
 
 	public function testPartIdNameRanges() {
