@@ -141,3 +141,24 @@ Display-side ideas: type-aware formatting of the value (dates, numerics), a
 subtle badge/tooltip showing the datatype, or filtering/sorting by it once
 enough rows carry types. Also unresolved: the full grammar for pipeline
 segments beyond [value, datatype] — ask the architect before standardizing.
+
+** COULDDO Decoded-text search operator for the TS query tools
+
+The PHP /parts grammar searches human-readable text via the
+~togetltext()~ SQL function (~$anyText:containsWords~); the TS tools'
+~like:~ matches the stored raw IDB-ref bytes, so prose searches must
+fight data-URI percent-encoding (see README "Filter conventions").
+Register the same decoder in ~DBClient~ (bun:sqlite ~function()~) and
+add a key-side operator -- spell it ~containsWords~ to mirror PartFilter
+exactly -- so both stacks share one mental model and one semantic.
+
+** COULDDO Record the stream file's fingerprint at load time
+
+~--supersede~ keys on the import ID, which rotates only when the
+transformer's documentIri/VOCAB_VERSION inputs change (see the
+2026-12-09 DEVLOG entry: stale rows survived a schema change because
+the ID never moved). A loaded-stream bitprint recorded OUTSIDE the
+statement table (chicken-and-egg: it must survive deletion of its own
+source) would catch the remaining hole -- transformer rebuilt, source
+doc and version strings untouched. Needs a small load-record table,
+so it's a loader-shape change; parked deliberately for now.

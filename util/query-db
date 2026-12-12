@@ -1,0 +1,102 @@
+#!/usr/bin/env bun
+import { DBClient } from "../src/tools/ts/DBClient.ts";
+import { formatTable } from "../src/tools/ts/formatTable.ts";
+import { errorMessage, parseArgs, resolveDbPathFromScript, UsageError } from "../src/tools/ts/cli.ts";
+
+/**
+ * util/query-db — run one SQL statement against the browsed database.
+ *
+ * The database is opened read-only unless --allow-write is given.
+ *
+ * Usage:
+ *   util/query-db "SELECT predicate, COUNT(*) FROM statement GROUP BY predicate"
+ *   echo "SELECT ..." | util/query-db
+ *   util/query-db --table "SELECT subject, predicate FROM statement LIMIT 5"
+ *   util/query-db --db=other.db "SELECT ..."
+ *   util/query-db --allow-write "DELETE FROM statement WHERE ..."
+ *
+ * Options must use the --name=value form. Without --db, TOGETL_DB is used,
+ * then out/thedb.sqlite3 next to this script. The database must already exist.
+ *
+ * Only one statement is accepted. A query without a LIMIT that would return
+ * more than 100 rows is an error; add LIMIT to narrow it.
+ */
+
+const USAGE = `Usage: util/query-db [--db=<path>] [--allow-write] [--table|--json] [--] <sql>
+
+Reads SQL from stdin when no SQL argument is given.
+Options use the --name=value form. Only one SQL statement is accepted.
+
+  --db=<path>     Database to open (default: $TOGETL_DB or ../out/thedb.sqlite3)
+  --allow-write   Open the database read-write (default: read-only)
+  --table         Print an aligned table instead of JSON
+  --json          Print JSON rows (default)
+
+A query without a LIMIT that returns more than 100 rows is an error.
+`;
+
+async function readStdin(): Promise<string> {
+	const chunks: Buffer[] = [];
+	for await( const chunk of process.stdin ) chunks.push(Buffer.from(chunk));
+	return Buffer.concat(chunks).toString("utf8");
+}
+
+async function main(): Promise<number> {
+	let args;
+	try {
+		args = parseArgs(process.argv.slice(2), {
+			options: ["db"],
+			flags: ["allow-write", "table", "json"],
+		});
+	} catch( err ) {
+		if( err instanceof UsageError ) {
+			console.error(`query-db: ${err.message}\n\n${USAGE}`);
+			return 1;
+		}
+		throw err;
+	}
+
+	if( args.flags.has("help") ) {
+		console.log(USAGE);
+		return 0;
+	}
+
+	let sql = args.positionals.length > 0 ? args.positionals.join(" ") : null;
+	if( sql === null ) {
+		if( process.stdin.isTTY ) {
+			console.error(`query-db: No SQL provided.\n\n${USAGE}`);
+			return 1;
+		}
+		sql = (await readStdin()).trim();
+	}
+	if( !sql ) {
+		console.error("query-db: No SQL provided (argument or stdin).");
+		return 1;
+	}
+
+	const dbPath = resolveDbPathFromScript(import.meta.url, args.options.get("db"));
+	const client = new DBClient({
+		dbPath,
+		allowWrite: args.flags.has("allow-write"),
+	});
+
+	try {
+		const rows = client.query({ className: "SQLQueryExpression", sql });
+		if( args.flags.has("table") ) {
+			console.log(formatTable(rows));
+		} else {
+			console.log(JSON.stringify(rows, null, 2));
+		}
+	} finally {
+		client.close();
+	}
+
+	return 0;
+}
+
+try {
+	process.exit(await main());
+} catch( err ) {
+	console.error(`query-db: ${errorMessage(err)}`);
+	process.exit(1);
+}

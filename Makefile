@@ -10,7 +10,9 @@ clean:
 	rm -rf out
 
 # PHP source files (library, views, CLI entry points, bootstrap, tests).
-PHP_FILES := $(shell find src www util init-environment.php init-error-handling.php init-test-environment.php -type f -name '*.php' 2>/dev/null) $(wildcard util/*)
+# util/ also has non-PHP entry points, so list the PHP ones explicitly.
+PHP_UTIL_FILES := util/gc-imports util/load-togetltsv util/curate-fixtures
+PHP_FILES := $(shell find src www init-environment.php init-error-handling.php init-test-environment.php -type f -name '*.php' 2>/dev/null) $(PHP_UTIL_FILES)
 
 .PHONY: lint
 lint:
@@ -21,8 +23,15 @@ vendor/autoload.php: composer.json
 	composer install
 
 .PHONY: test
-test: vendor/autoload.php
+test: vendor/autoload.php test-ts
 	php vendor/bin/phpsimplertest --bootstrap init-test-environment.php src/test/php
+
+# Bun/TypeScript tests for the query tools. Skipped when Bun is not installed
+# (the tools are optional, so a PHP-only checkout stays green).
+.PHONY: test-ts
+test-ts:
+	@if command -v bun >/dev/null 2>&1; then bun test src/test/ts; \
+	else echo "test-ts: bun not installed, skipping"; fi
 
 
 # The browsed database uses the lean 5-column schema and is produced by the
