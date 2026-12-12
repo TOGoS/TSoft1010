@@ -1099,3 +1099,36 @@ archaeology survives on historical/20261204T17/page-rework):
   ground truth (architect: small marker/slight color, don't overbuild).
 - displayPrefixes gained dcterms:/dc:/sioc:, so the statements table
   and tooltips show compressed forms instead of bare URLs.
+
+### Bun/TypeScript query tools and the key-side filter shorthand (2026-12-12 - TS1010 Qwen)
+
+- The browsed database gets a second consumer: `src/tools/ts/` fronts
+  (`util/query-db`, `util/query-statements`) plus the OpenCode plugin
+  tools. Bun was chosen for zero build steps (`bun:sqlite` built in),
+  and the layer is optional tooling -- `make` and the web app stay
+  PHP-only; `make test` skips the TS suites when Bun is absent.
+- Path policy is deliberate: explicit `--db`, then `$TOGETL_DB`, then
+  the script-relative default, and the file must already exist -- a
+  mistyped path errors instead of silently creating an empty database
+  (sqlite's footgun). Read-only connections always; `--allow-write` on
+  query-db is the single escape hatch.
+- The query model is data-only tagged unions (AND/OR/NOT/comparison +
+  value expressions); renderers are pure, columns are allowlisted,
+  values are bound parameters. Raw-SQL node types exist but are
+  explicit escape hatches, so "safe parts cannot inject" stays a
+  checkable claim. A hand-scanner enforces one statement per call and
+  distinguishes top-level LIMIT (subquery limits must NOT lift the
+  row guard); the guards stop at max+1 rather than materializing the
+  overflow.
+- Filter shorthand moved operators into the KEY (field:op=value;
+  not: composes like NotExpression wraps) -- a deliberate deviation
+  from PHP-CMIPREST's value-side form. Rationale: the string form
+  should read as the structured union it serializes; and values, never
+  scanned for syntax, stopped needing escape dances for the URI-heavy
+  objects this database stores (the old `subject=urn:oid:...`-errors
+  wart is gone). Percent-decoding survives as transport-only for the
+  `&` separator, documented under README "Filter conventions" along
+  with the AND-narrows/no-filter-gets-everything semantics.
+- Row guards: unbounded queries cap at 100; structured limits cap at
+  10000 (plugin-facing especially -- an agent's limit=200000 would
+  otherwise dump a corpus into session context). Page with offset.
