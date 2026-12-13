@@ -1188,3 +1188,27 @@ archaeology survives on historical/20261204T17/page-rework):
 - Perf measured on the live DB: count ~84ms, rank ~450ms (first pass
   cold; warm well under a second) -- fine without an index; revisit if
   the corpus grows an order of magnitude.
+
+### Search knows names, not just mentions (2026-12-13 - TS1010 Qwen)
+
+- Search::exactMatches promotes what the query NAMES: ID-shaped words
+  resolve via shorthandIri (the S36 shortNameToUri inverse: any WS+-digits
+  on the workspool base, JARSB's own arc, gfm/bt/p onto the parts arc at
+  partIdName's digit counts; bare numbers and sub-1000 p stay ambiguous);
+  the WHOLE query additionally matches every subject's display name
+  (shortUri scan -- free coverage of ranges this app mints) and identity
+  text (IDENTITY predicates, case-insensitive). Up to three, must exist
+  as subjects; rendered in an "Exact match" section, then KEYS OUT of
+  the mention list.
+- Dedup is SQL-level (NOT IN on both count and rank queries), which is
+  the architect's one-keyed-list-then-split model with the split done
+  before the window: post-pagination filtering would shrink pages and
+  print lying "1-50 of 50" counts. Ordering within the keyed set:
+  shorthand > display-name > identity text.
+- `q` is now the generic search-word parameter: /search always used it;
+  PartQuery accepts it as an alias of $anyText:containsWords (both
+  spelling 400 when they disagree), describe() echoes `q=`, and the
+  parts form emits it. Old URLs keep working.
+- View wording follows the split: "Mentions:" leads the count line when
+  something was promoted; zero mentions says "No OTHER subjects
+  mention" under an exact hit.

@@ -74,8 +74,13 @@ class TOGoS_TS1010_RouterTest extends TOGoS_SimplerTest_TestCase
 			$far = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/search', 'q=zzqq&offset=999999'));
 			$this->assertTrue(strpos((string)$far->getContent(), 'Subjects 1&ndash;1') !== false,
 				'offset past the last page clamps to it');
+			$named = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/search', 'q=zzqq%20item'));
+			$namedBody = (string)$named->getContent();
+			$this->assertTrue(strpos($namedBody, 'Exact match') !== false, 'full-name query promotes the subject');
+			$this->assertTrue(strpos($namedBody, 'No other subjects mention') !== false,
+				'the promoted subject is not repeated in the mention list');
 			$searched = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/search', 'q=anything'));
-			$this->assertTrue(strpos((string)$searched->getContent(), 'No subjects match') !== false,
+			$this->assertTrue(strpos((string)$searched->getContent(), 'No subjects mention') !== false,
 				'empty database searches cleanly');
 			$repeated = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/search', 'q=a&q=b'));
 			$this->assertEquals(400, $repeated->getStatusCode(), 'repeated q -> 400');

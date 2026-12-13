@@ -6,8 +6,9 @@
  *
  * Parameter-name conventions (provisional; the shape is the contract):
  *   type=...                     real predicate shorthand (rdf:type)
- *   $anyText:containsWords=...   search on a DERIVED value; '$' marks
- *                                "not a normal field name", ':' a filter op
+ *   q=...                        search words; alias of the derived-value
+ *   $anyText:containsWords=...   spelling ('$' marks "not a normal field
+ *                                name", ':' a filter op), kept for old URLs
  *   $format.layout=grid|list     PRESENTATION modifier; '$' + '.' for
  *                                pseudo-property path
  *
@@ -32,15 +33,23 @@ class TOGoS_TS1010_PartQuery
 		$q = new self();
 		$typeTerm = $q->scalar($params, 'type');
 		$words = $q->scalar($params, '$anyText:containsWords');
+		// 'q' is the generic search-word param (the /search page's name); the
+		// derived-value key stays accepted as the legacy spelling of itself.
+		$qWords = $q->scalar($params, 'q');
+		if( $qWords !== null && $words !== null && trim($qWords) !== trim($words) ) {
+			throw new TOGoS_TS1010_BadRequestException(
+				"q and \$anyText:containsWords disagree; send one or the other");
+		}
+		if( $qWords !== null ) $words = $qWords;
 		$layout = $q->scalar($params, '$format.layout');
 
 		foreach( $params as $key => $unused ) {
-			$known = in_array($key, ['type', '$anyText:containsWords', '$format.layout'], true);
+			$known = in_array($key, ['type', 'q', '$anyText:containsWords', '$format.layout'], true);
 			if( $known ) continue;
 			if( $key[0] === '$' || strpos($key, ':') !== false || strpos($key, '.') !== false ) {
 				throw new TOGoS_TS1010_BadRequestException(
 					"Unknown filter/presentation parameter '{$key}'; supported: type, ".
-					'$anyText:containsWords, $format.layout ('.implode('|', self::LAYOUTS).')');
+					'q, $format.layout ('.implode('|', self::LAYOUTS).')');
 			}
 			// other bare params are none of this layer's business
 		}

@@ -36,6 +36,10 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 		$ins->execute([$S,'L6','urn:gamma',$W.'note','data:,gamma%20%3Cb%3Eblo%3C%2Fb%3E%20%26%20co']);
 		// delta: matches nothing
 		$ins->execute([$S,'L7','urn:delta',$G.'name','data:,Delta']);
+		// named things for exact-match promotion (workspool + part arcs)
+		$R = TOGoS_TS1010_PageUtil::PARTS_OID_ROOT;
+		$ins->execute([$S,'L8','urn:oid:1.3.6.1.4.1.44868.260.400075',$W.'status','data:,retired']);
+		$ins->execute([$S,'L9',$R.'613',$G.'shortDescription','data:,barrel adapter']);
 		unset($pdo);
 	}
 
@@ -44,10 +48,47 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 		@rmdir($this->dir);
 	}
 
-	private function run( array $words, $offset = 0, $limit = TOGoS_TS1010_Search::PAGE_SIZE ) {
+	private function run( array $words, $offset = 0, $limit = TOGoS_TS1010_Search::PAGE_SIZE,
+			array $exclude = [] ) {
 		$reg = new TOGoS_TS1010_Registry(dirname(__DIR__, 4), ['TOGETL_DB' => $this->dbPath]);
 		return TOGoS_TS1010_Search::run(
-			new TOGoS_TS1010_PageUtil($reg), $reg->database, $words, $offset, $limit);
+			new TOGoS_TS1010_PageUtil($reg), $reg->database, $words, $offset, $limit, $exclude);
+	}
+
+	private function exact( array $words, $text ) {
+		$reg = new TOGoS_TS1010_Registry(dirname(__DIR__, 4), ['TOGETL_DB' => $this->dbPath]);
+		return TOGoS_TS1010_Search::exactMatches(
+			new TOGoS_TS1010_PageUtil($reg), $reg->database, $words, $text);
+	}
+
+	public function testShorthandIriForms() {
+		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.260.400075',
+			TOGoS_TS1010_Search::shorthandIri('wsproject-400075'),
+			'any WS-family prefix shares the workspool base');
+		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.262.45',
+			TOGoS_TS1010_Search::shorthandIri('JARSB-45'), 'pickling jars are their own arc');
+		$this->assertEquals(TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'613',
+			TOGoS_TS1010_Search::shorthandIri('bt013'), '600 offset, inverse of partIdName');
+		$this->assertEquals(TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'523',
+			TOGoS_TS1010_Search::shorthandIri('gfm023'), '500 offset');
+		$this->assertEquals(TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'1734',
+			TOGoS_TS1010_Search::shorthandIri('p1734'), 'bare p needs 1000+');
+		$this->assertNull(TOGoS_TS1010_Search::shorthandIri('p123'), 'sub-1000 p stays ambiguous');
+		$this->assertNull(TOGoS_TS1010_Search::shorthandIri('widget'), 'prose is not ID-shaped');
+		$this->assertNull(TOGoS_TS1010_Search::shorthandIri('20260429'), 'bare digits stay ambiguous');
+	}
+
+	public function testExactMatchesPromoteNamedThings() {
+		$this->assertEquals(['urn:oid:1.3.6.1.4.1.44868.260.400075'],
+			$this->exact(['wsproject-400075'], 'WSPROJECT-400075'),
+			'off-display WS spelling still resolves');
+		$this->assertEquals([TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'613'],
+			$this->exact(['bt013'], 'bt013'),
+			'shorthand and display-name scans agree, deduplicated once');
+		$this->assertEquals([], $this->exact(['wsitem-999999'], 'WSITEM-999999'),
+			'well-formed but unloaded IDs are not promoted');
+		$this->assertEquals(['urn:alpha'], $this->exact(['alpha', 'widget'], 'Alpha Widget'),
+			'whole-query identity match promotes its subject');
 	}
 
 	public function testRankingIdentityAndOrder() {
@@ -93,6 +134,21 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 		$snips = $result['rows'][0]['snippets'];
 		$this->assertEquals('http://rdfs.org/sioc/ns#content', $snips[0]['pred'],
 			'the statement matching both words ranks above one matching only one');
+	}
+
+	public function testExcludeKeepsExactSubjectsOutOfTheMentionList() {
+		// urn:alpha is exactly named 'Alpha Widget' AND textually matches it.
+		$this->assertEquals(['urn:alpha'],
+			array_column($this->run(['alpha', 'widget'])['rows'], 'uri'),
+			'in the list before exclusion');
+		$excluded = $this->run(['alpha', 'widget'], 0, TOGoS_TS1010_Search::PAGE_SIZE, ['urn:alpha']);
+		$this->assertEquals(0, $excluded['total'], 'count drops with the exclusion, not just the rows');
+		$this->assertEquals([], $excluded['rows']);
+		// Multi-page honesty: beta excluded, others remain and total adjusts.
+		$all = $this->run(['blo']);
+		$minus = $this->run(['blo'], 0, TOGoS_TS1010_Search::PAGE_SIZE, ['urn:beta']);
+		$this->assertEquals($all['total'] - 1, $minus['total']);
+		$this->assertFalse(in_array('urn:beta', array_column($minus['rows'], 'uri'), true));
 	}
 
 	public function testPaging() {

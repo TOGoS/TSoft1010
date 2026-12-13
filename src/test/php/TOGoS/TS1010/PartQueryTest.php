@@ -61,7 +61,17 @@ class TOGoS_TS1010_PartQueryTest extends TOGoS_SimplerTest_TestCase
 	public function testDescribeEchoes() {
 		$q = TOGoS_TS1010_PartQuery::fromParams([
 			'$anyText:containsWords' => 'Filament Port', 'type' => '3dparts:PartSet']);
-		$this->assertEquals('type=3dparts:PartSet & $anyText:containsWords=filament port',
-			$q->filter()->describe(), 'describe echoes the effective query');
+		$this->assertEquals('type=3dparts:PartSet & q=filament port',
+			$q->filter()->describe(), 'describe echoes the generic key name');
+	}
+
+	public function testQKeyIsTheGenericSpelling() {
+		$q = TOGoS_TS1010_PartQuery::fromParams(['q' => 'Filament Port']);
+		$this->assertEquals(['filament', 'port'], $q->filter()->words(), 'q parses like the legacy key');
+		$both = TOGoS_TS1010_PartQuery::fromParams([
+			'q' => 'spool', '$anyText:containsWords' => 'spool']);
+		$this->assertEquals(['spool'], $both->filter()->words(), 'agreeing spellings coexist');
+		$this->expect400(['q' => 'a', '$anyText:containsWords' => 'b'],
+			'disagree', 'conflicting spellings 400');
 	}
 }

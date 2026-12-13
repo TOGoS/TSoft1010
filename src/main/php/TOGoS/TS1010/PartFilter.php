@@ -117,7 +117,7 @@ class TOGoS_TS1010_PartFilter
 	public function describe() {
 		$bits = [];
 		if( $this->typeTerm !== null ) $bits[] = 'type='.$this->typeTerm;
-		if( $this->words ) $bits[] = '$anyText:containsWords='.implode(' ', $this->words);
+		if( $this->words ) $bits[] = 'q='.implode(' ', $this->words);
 		return implode(' & ', $bits);
 	}
 }
