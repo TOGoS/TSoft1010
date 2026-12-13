@@ -20,7 +20,7 @@ $count = $layout === 'list' ? count($rows) : count($parts);
 </style>
 
 <form class="searchbar" method="get" action="<?= $PU->e($PU->url('/parts')) ?>">
-	<input type="text" name="$anyText:containsWords"
+	<input type="text" name="q"
 		value="<?= $PU->e($searchWords) ?>"
 		placeholder="search descriptions, keywords, comments...">
 	<select name="$format.layout" title="presentation layout">

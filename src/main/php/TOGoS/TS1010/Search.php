@@ -27,6 +27,10 @@ class TOGoS_TS1010_Search
 	public const SNIPPET_BEFORE = 60;
 	public const SNIPPET_AFTER = 120;
 
+	/** Workspool OID arcs (display aliases are PageUtil's business). */
+	public const WSITEM_NS = 'urn:oid:1.3.6.1.4.1.44868.260.';
+	public const JARSB_NS = 'urn:oid:1.3.6.1.4.1.44868.262.';
+
 	/** Identity predicates, best label first: explicit names win, then
 	 *  dcterms titles (log entries) and alternatives (the print-log's
 	 *  work:slug labels), then the summary one-liner. */
@@ -39,19 +43,87 @@ class TOGoS_TS1010_Search
 	];
 
 	/**
+	 * Resolve a word that has entity-ID FORM (not merely some text) to its
+	 * canonical URI; null when the shape is ambiguous (bare digits, p below
+	 * 1000). Mirrors Scratch38-S0036's shortNameToUri: any WS+-digits shares
+	 * the Workspool base (the family prefix is a class HINT, the type
+	 * refines), JARSB is its own arc, gfm/bt fold into the parts arc's
+	 * 500/600 offsets at exactly the digit counts PageUtil::partIdName
+	 * mints. Existence is the caller's problem -- dangling IDs are worth
+	 * showing too.
+	 */
+	public static function shorthandIri( $word ) {
+		$w = strtolower(trim((string)$word)); // search words arrive lowercased
+		$m = [];
+		if( preg_match('/^ws[a-z]+-(\d{1,9})$/', $w, $m) ) return self::WSITEM_NS.$m[1];
+		if( preg_match('/^jarsb-(\d{1,9})$/', $w, $m) ) return self::JARSB_NS.$m[1];
+		if( preg_match('/^gfm(\d{3})$/', $w, $m) ) return TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.(500 + (int)$m[1]);
+		if( preg_match('/^bt(\d{3})$/', $w, $m) ) return TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.(600 + (int)$m[1]);
+		if( preg_match('/^p(\d{4,})$/', $w, $m) ) return TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.$m[1];
+		return null;
+	}
+
+	/**
+	 * Subjects the query NAMES, not just mentions, most-trusted first:
+	 * ID-shaped words resolve via shorthandIri; the whole query is then
+	 * compared case-insensitively against every subject's display name
+	 * (shortUri -- exactly the naming the pages show, so 'gfm023' finds
+	 * p523's sibling spellings for free) and against identity text.
+	 * @return string[] URIs that exist as subjects, deduplicated
+	 */
+	public static function exactMatches( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db,
+			array $words, $queryText ) {
+		$candidates = [];
+		foreach( $words as $word ) {
+			$iri = self::shorthandIri($word);
+			if( $iri !== null ) $candidates[] = $iri;
+		}
+		$q = trim((string)$queryText);
+		if( $q !== '' ) {
+			$lower = strtolower($q);
+			foreach( $db->fetchAll('SELECT DISTINCT subject FROM statement') as $r ) {
+				if( strtolower($pu->shortUri($r['subject'])) === $lower ) $candidates[] = $r['subject'];
+			}
+			$in = implode(',', array_fill(0, count(self::IDENTITY), '?'));
+			$rows = $db->fetchAll(
+				'SELECT DISTINCT subject FROM statement WHERE predicate IN ('.$in.')'
+				.' AND LOWER(togetltext(object)) = ?',
+				array_merge(self::IDENTITY, [$lower]));
+			foreach( $rows as $r ) $candidates[] = $r['subject'];
+		}
+		$candidates = array_values(array_unique($candidates));
+		if( !$candidates ) return [];
+		$in = implode(',', array_fill(0, count($candidates), '?'));
+		$present = array_column(
+			$db->fetchAll("SELECT DISTINCT subject FROM statement WHERE subject IN ($in)", $candidates),
+			'subject');
+		$out = [];
+		foreach( $candidates as $c ) {
+			if( in_array($c, $present, true) ) $out[] = $c;
+		}
+		return array_slice($out, 0, 3); // a name collision section should stay a header, not a page
+	}
+
+	/**
 	 * @param string[] $words lowercased search words (non-empty).
+	 * @param string[] $exclude subjects to leave out of the mention list
+	 *   (the exact-match promotion above it), so nothing shows twice.
 	 * @return array ['total'=>int, 'rows'=>row[]] where row is
 	 *   ['uri','name'=>string|null,'typeLabel'=>string|null,'thumb'=>string|null,
 	 *    'snippets'=>['pred'=>uri,'html'=>escaped-with-marks][]]
 	 */
 	public static function run( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db, array $words,
-			$offset = 0, $limit = self::PAGE_SIZE ) {
+			$offset = 0, $limit = self::PAGE_SIZE, array $exclude = [] ) {
 		$words = array_values(array_filter($words, function( $w ) { return $w !== '' && trim($w) !== ''; }));
 		if( !$words ) return ['total'=>0, 'rows'=>[]];
 		$offset = max(0, (int)$offset);
 		$limit = min(max(1, (int)$limit), self::PAGE_SIZE);
 
 		$likes = array_map([self::class, 'likePattern'], $words);
+		// Exclusion clause sits at the end of both queries' WHERE chains, so
+		// its params append last; URIs are bound, never interpolated.
+		$notIn = $exclude
+			? ' AND subject NOT IN ('.implode(',', array_fill(0, count($exclude), '?')).')' : '';
 		// Total matching subjects (each word somewhere on the subject), for
 		// the count line and pagination bounds.
 		$sql = 'SELECT COUNT(*) FROM (SELECT subject FROM statement'
@@ -61,7 +133,8 @@ class TOGoS_TS1010_Search
 			$sql .= ' AND subject IN ('.self::wordSubquery($like).')';
 			$params[] = $like;
 		}
-		$sql .= ' GROUP BY subject)';
+		$sql .= $notIn.' GROUP BY subject)';
+		$params = array_merge($params, $exclude);
 		$counts = $db->fetchAll($sql, $params);
 		$total = (int)($counts[0]['COUNT(*)'] ?? 0);
 		if( $total === 0 || $offset >= $total ) return ['total'=>$total, 'rows'=>[]];
@@ -77,8 +150,9 @@ class TOGoS_TS1010_Search
 			$sql .= ' AND subject IN ('.self::wordSubquery($like).')';
 			$params[] = $like;
 		}
-		$sql .= ' GROUP BY subject ORDER BY hits DESC, subject LIMIT '.
+		$sql .= $notIn.' GROUP BY subject ORDER BY hits DESC, subject LIMIT '.
 			$limit.' OFFSET '.$offset; // ints: clamp()ed above, not user SQL
+		$params = array_merge($params, $exclude);
 		$subjects = array_column($db->fetchAll($sql, $params), 'subject');
 		return ['total'=>$total, 'rows'=>self::resultRows($pu, $db, $subjects, $words)];
 	}

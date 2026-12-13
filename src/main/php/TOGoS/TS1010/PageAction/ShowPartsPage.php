@@ -3,7 +3,7 @@
 /**
  * A gallery of 3D parts: name, thumbnail, link to the part page -- filterable
  * and layout-switchable via TOGoS_TS1010_PartQuery
- * (`?$anyText:containsWords=...`, `?type=...`, `$format.layout=grid|list`),
+ * (`?q=...`, `?type=...`, `$format.layout=grid|list`),
  * with the "all parts" card view being simply the unfiltered, default case.
  * Includes a chip row to PartSet/PartCategory pages when unfiltered.
  * Deliberately isolated (own action + templates) as a candidate for
