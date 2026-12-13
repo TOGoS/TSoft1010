@@ -113,6 +113,17 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 		$this->assertTrue(strpos($out, '<details class="sect"><summary><h2 class="section-h">Hidden</h2></summary></details>') !== false,
 			'collapsed section renders without the open attribute, no count');
 	}
+	public function testOxfordize() {
+		$this->assertEquals('', TOGoS_TS1010_PageUtil::oxfordize('and', []), 'empty list, empty string');
+		$this->assertEquals('Solo', TOGoS_TS1010_PageUtil::oxfordize('and', ['Solo']),
+			'no operator word for one');
+		$this->assertEquals('A & B', TOGoS_TS1010_PageUtil::oxfordize('&', ['A', 'B']),
+			'two items, no comma');
+		$this->assertEquals('A, B, & C', TOGoS_TS1010_PageUtil::oxfordize('&', ['A', 'B', 'C']),
+			'Oxford comma before the operator word');
+		$this->assertEquals('A, B, C, and D', TOGoS_TS1010_PageUtil::oxfordize('and', ['A', 'B', 'C', 'D']),
+			'the comma generalizes past three');
+	}
 
 	public function testPrintLogDisplayPrefixes() {
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));

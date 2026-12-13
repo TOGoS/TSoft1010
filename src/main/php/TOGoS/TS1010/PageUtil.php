@@ -313,6 +313,20 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		return false;
 	}
 
+	/**
+	 * "A", "A & B", "A, B, & C" -- comma-separated with the OPERATOR WORD
+	 * preceded by the Oxford comma (architect-approved punctuation).
+	 */
+	public static function oxfordize( $opWord = 'and', array $items = [] ) {
+		$items = array_values($items);
+		$n = count($items);
+		if( $n === 0 ) return '';
+		if( $n === 1 ) return (string)$items[0];
+		if( $n === 2 ) return $items[0].' '.$opWord.' '.$items[1];
+		return implode(', ', array_slice($items, 0, -1))
+			.', '.$opWord.' '.$items[$n - 1];
+	}
+
 	public function shortUri( $uri ) {
 		if( strpos($uri, self::PARTS_OID_ROOT) === 0 ) {
 			$name = self::partIdName(substr($uri, strlen(self::PARTS_OID_ROOT)));

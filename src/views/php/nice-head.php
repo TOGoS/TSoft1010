@@ -4,7 +4,8 @@
 	description texts, membership/see-also links, inline renderings, file
 	downloads, and reference links.
 	Vars: $uri, $count, $typeLabel, $summary, $texts, $statuses, $memberOf,
-	$seeAlso, $images, $downloads, $links, $fallbackType, $PU. Inbound
+	$seeAlso, $images, $imagesHeading, $downloads, $links, $fallbackType,
+	$PU. Inbound
 	edges are the about page's business, not this header's. ($summary is
 	a raw IDB-ref literal; $texts are Parts::proseBlocks() triples — each
 	block's embedded media type wins over $fallbackType; $statuses are
@@ -112,7 +113,7 @@ main > .nice-head { padding-inline: 0; }
 
 	<?php if( !empty($memberOf) ): ?><p>Member of: <?= $joinLinks($memberOf) ?></p><?php endif; ?>
 
-	<?php if( $images ): $PU->emitSectionStart('Renderings', true, count($images)); ?>
+	<?php if( $images ): $PU->emitSectionStart($imagesHeading ?? 'Pictures', true, count($images)); ?>
 		<div class="thumbs">
 			<?php foreach( $images as $img ): ?>
 				<a href="<?= $PU->e($img['url']) ?>" title="<?= $PU->e($img['name']) ?>">

@@ -77,6 +77,15 @@ class TOGoS_TS1010_Parts
 		self::RDFS_COMMENT => 'note',
 	];
 	public const IMAGES = [ self::PARTS.'openscadRendering', self::GENERAL.'image', self::GENERAL.'photo', 'http://xmlns.com/foaf/0.1/depiction' ];
+	/** Section-heading groups for the IMAGES predicates: an openscad
+	 *  render is not a photograph, and a stained-glass "Photo" hanging
+	 *  under "Renderings" is a category error (architect request). */
+	public const IMAGE_GROUP_LABELS = [
+		self::PARTS.'openscadRendering' => 'Renderings',
+		self::GENERAL.'photo' => 'Photos',
+		self::GENERAL.'image' => 'Pictures',
+		'http://xmlns.com/foaf/0.1/depiction' => 'Pictures',
+	];
 	public const DOWNLOADS = [ self::PARTS.'stlFile', self::PARTS.'csgFile', self::PARTS.'openscadDesign', self::GENERAL.'file' ];
 	public const LINKS = [
 		self::GENERAL.'isDocumentedBy', self::GENERAL.'source', self::GENERAL.'mirror',
@@ -361,6 +370,39 @@ class TOGoS_TS1010_Parts
 	public static function firstImage( array $byPred, array $predicates ) {
 		$files = self::files($byPred, $predicates);
 		return $files ? $files[0]['url'] : null;
+	}
+
+	/**
+	 * Heading for the inline-image section, from the predicates that
+	 * actually contributed http values, oxfordized with '&': a lone group
+	 * names itself, pairs read "Renderings & Photos", but a generic group
+	 * sharing the heading demotes to "Other Pictures" (renderings ARE
+	 * pictures). Past three groups the surplus rides on that tail.
+	 */
+	public static function imagesHeading( array $byPred ) {
+		$labels = [];
+		// IMAGE_GROUP_LABELS order, not IMAGES order: the heading lists
+		// specific groups before generic ones regardless of predicate order.
+		foreach( self::IMAGE_GROUP_LABELS as $p => $label ) {
+			if( in_array($label, $labels, true) ) continue;
+			foreach( ($byPred[$p] ?? []) as $object ) {
+				list($head, $tail) = TOGoS_TS1010_PageUtil::splitPipeline($object);
+				if( self::isHttp($head) ) { $labels[] = $label; break; }
+			}
+		}
+		if( !$labels ) return 'Pictures';
+		$surplus = count($labels) > 3;
+		if( $surplus ) $labels = array_slice($labels, 0, 3);
+		if( count($labels) > 1 ) {
+			// "Renderings & Pictures" reads as though renderings are not
+			// pictures; only standing alone does the generic group earn
+			// the bare label.
+			$labels = array_map(function( $label ) {
+				return $label === 'Pictures' ? 'Other Pictures' : $label;
+			}, $labels);
+		}
+		if( $surplus && !in_array('Other Pictures', $labels, true) ) $labels[] = 'Other Pictures';
+		return TOGoS_TS1010_PageUtil::oxfordize('&', $labels);
 	}
 
 	/**

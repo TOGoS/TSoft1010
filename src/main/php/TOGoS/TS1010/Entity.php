@@ -80,6 +80,7 @@ class TOGoS_TS1010_Entity
 			'texts' => TOGoS_TS1010_Parts::proseBlocks($this->byPred),
 			'statuses' => TOGoS_TS1010_Parts::statusClaims($pu, $this->db, $this->byPred),
 			'images' => TOGoS_TS1010_Parts::files($this->byPred, TOGoS_TS1010_Parts::IMAGES),
+			'imagesHeading' => TOGoS_TS1010_Parts::imagesHeading($this->byPred),
 			'downloads' => TOGoS_TS1010_Parts::files($this->byPred, TOGoS_TS1010_Parts::DOWNLOADS),
 			'links' => TOGoS_TS1010_Parts::files($this->byPred, TOGoS_TS1010_Parts::LINKS),
 			'obsoletedBy' => $obs['by'],
