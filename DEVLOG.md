@@ -1212,3 +1212,28 @@ archaeology survives on historical/20261204T17/page-rework):
 - View wording follows the split: "Mentions:" leads the count line when
   something was promoted; zero mentions says "No OTHER subjects
   mention" under an exact hit.
+
+### The pictures section names what the pictures ARE (2026-12-13 - TS1010 Qwen)
+
+- nice-head's image heading was hard-wired "Renderings" -- true of the
+  parts corpus, a lie for foaf:depiction'd items. Parts::imagesHeading
+  derives it from which IMAGES predicates actually contributed HTTP
+  values, joined by the new PageUtil::oxfordize($opWord, $items):
+  "A", "A & B", "A, B, & C" -- operator word keeps its Oxford comma.
+  Past three groups the surplus becomes a trailing "Other Pictures"
+  rather than a fourth item.
+- Grouping: openscadRendering -> Renderings, general:photo -> Photos,
+  general:image + foaf:depiction -> Pictures (IMAGE_GROUP_LABELS sits
+  beside IMAGES so adding an image predicate means adding one label
+  line; ITS order is heading priority, independent of IMAGES' gallery
+  order).
+- Non-HTTP objects don't vote (files() filters them from the gallery too
+  -- heading and contents can't disagree); the view keeps a defensive
+  ?? 'Pictures' for callers that pass images without the heading var.
+- Census (full DB): 932 Renderings-only, 82 Pictures-only, 19
+  "Renderings & Photos", 3 "Renderings & Other Pictures" (p2652, p2653,
+  p1840) -- no 3-group page yet, so the long-list/tail paths are
+  unit-tested only until the parser recognizes more distinct depiction
+  predicates. A generic group SHARING a heading demotes to "Other
+  Pictures" (architect: bare "& Pictures" implies the renderings aren't
+  pictures); only the lone label stays bare.
