@@ -16,6 +16,7 @@
 		<a href="<?= $PU->e($PU->url('/imports')) ?>">Imports</a>
 		<a href="<?= $PU->e($PU->url('/parts')) ?>">3D Parts</a>
 		<a href="<?= $PU->e($PU->url('/prints')) ?>">Prints</a>
+		<a href="<?= $PU->e($PU->url('/search')) ?>">Search</a>
 	</nav>
 </header>
 <main>

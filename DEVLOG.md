@@ -1157,3 +1157,34 @@ archaeology survives on historical/20261204T17/page-rework):
 - The observation node page composes from existing machinery: type
   badge, its comment as a prose NOTE block, Referenced-by back to the
   feature. No new view needed anywhere.
+
+### Whole-database search: /search and generic entity rows (2026-12-13 - TS1010 Qwen)
+
+- The imports page got a search box and the nav a Search link; /search
+  ranks EVERY subject (any statement's decoded text, via togetltext()),
+  not just 3D parts. Word grammar mirrors PartFilter's (each word must
+  appear somewhere on the subject; AND across words) so the semantics
+  carry over when the two front-ends eventually share code.
+- New model: TOGoS_TS1010_Search. run() = count query + rank query
+  (hits = matching statements per subject, ordered hits DESC / uri ASC,
+  LIMIT+OFFSET paging, PAGE_SIZE 50); resultRows() one batched fetch per
+  page feeds identity, typeLabel, thumbnail and snippets. Identity uses
+  a NEW predicate order (general name/title, dcterms:title, then
+  dcterms:alternative -- the print-log's label source -- then
+  shortDescription); Parts::NAMES/SUMMARY stay part-specific.
+- matchSnippets(): rdf:type statements excluded (they store resource URIs
+  that render as noisy decoded colons); candidates ranked by distinct
+  words matched, capped at 3/row. snippetHtml() cuts a window around the
+  FIRST match of any word, normalizes whitespace, and escapes BEFORE
+  wrapping matches in <mark> (split-delimiter, so source markup like
+  <b> can never leak raw and a quote can't break out of the attr).
+- Views: entity-rows.php is the type-agnostic row list (name+uri+type
+  chip+thumbnail+snippets) the unified-results vision starts from;
+  search.php wraps it with the form and prev/next paging. The landing
+  without q is the form alone.
+- Offset past the last page clamps to that page in ShowSearchPage
+  (one extra roundtrip in a rare branch) rather than showing an empty
+  window with nonsense range numbers.
+- Perf measured on the live DB: count ~84ms, rank ~450ms (first pass
+  cold; warm well under a second) -- fine without an index; revisit if
+  the corpus grows an order of magnitude.
