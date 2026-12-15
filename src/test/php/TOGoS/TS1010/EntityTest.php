@@ -91,7 +91,7 @@ class TOGoS_TS1010_EntityTest extends TOGoS_SimplerTest_TestCase
 		$reg = new TOGoS_TS1010_Registry(dirname(__DIR__, 4), ['TOGETL_DB' => $this->dbPath]);
 		$entity = new TOGoS_TS1010_Entity($reg->database, 'urn:oid:1.3.6.1.4.1.44868.260.201721');
 		$d = $entity->describe(new TOGoS_TS1010_PageUtil($reg));
-		$this->assertEquals('WSPROJECT-201721', $d['displayUri'], 'the bundle names by type family');
+		$this->assertEquals('WSPROJECT-201721', $d['displayRef'], 'the bundle names by type family');
 		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.260.201721', $d['uri'], 'the raw URI travels alongside');
 	}
 

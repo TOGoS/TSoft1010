@@ -52,7 +52,7 @@ $count = $layout === 'list' ? count($rows) : count($parts);
 		<div class="chips">
 			<?php foreach( $groups as $group ): ?>
 				<a href="<?= $PU->e($PU->aboutUrl($group['uri'])) ?>">
-					<span class="cid"><?= $PU->e($PU->shortUri($group['uri'])) ?></span>
+					<span class="cid"><?= $PU->e($PU->shortRef($group['uri'])) ?></span>
 					<?= $PU->e($group['name'] ?: '') ?></a>
 			<?php endforeach; ?>
 		</div>

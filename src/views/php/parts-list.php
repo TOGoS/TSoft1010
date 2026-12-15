@@ -74,7 +74,7 @@
 		<div class="part-row-body">
 			<div class="part-row-head">
 				<span class="pid"><a href="<?= $PU->e($PU->aboutUrl($row['uri'])) ?>">
-					<?= $PU->e($PU->shortUri($row['uri'])) ?></a></span>
+					<?= $PU->e($PU->shortRef($row['uri'])) ?></a></span>
 				<span class="pname"><?= $PU->e($row['name'] ?: '') ?></span>
 				<?php if( !empty($row['obsoleted']) ): ?><span class="obsolete-mark"
 					title="Superseded by a newer revision â see this part's page for its successor chain">obsolete</span><?php endif; ?>
@@ -82,7 +82,7 @@
 			<div class="part-row-flow">
 				<div class="pdesc">
 					<?php foreach( $row['texts'] as $t ): ?>
-						<div class="desc prose-<?= $PU->e($t['kind']) ?>" title="<?= $PU->e($PU->shortUri($t['pred'])) ?>"><span class="pk"><?= $PU->e($t['kind']) ?></span><?= $DF::toHtmlRef($t['ref'], $row['declaredType'], $row['uri']) ?></div>
+						<div class="desc prose-<?= $PU->e($t['kind']) ?>" title="<?= $PU->e($PU->shortRef($t['pred'])) ?>"><span class="pk"><?= $PU->e($t['kind']) ?></span><?= $DF::toHtmlRef($t['ref'], $row['declaredType'], $row['uri']) ?></div>
 					<?php endforeach; ?>
 				</div>
 				<?php if( $row['images'] ): ?>

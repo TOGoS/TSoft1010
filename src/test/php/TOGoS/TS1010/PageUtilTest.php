@@ -173,7 +173,7 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 
 	public function testShortUriRoundTripsThroughExpand() {
 		// The invariant expandShorthandUri's docblock claims for ALL
-		// display output: expand(shortUri(x)) === x, over real corpus
+		// display output: expand(shortRef(x)) === x, over real corpus
 		// subjects (abbreviated, part-range, unshortened, and raw URIs).
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		$samples = [
@@ -188,9 +188,9 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			'tag:nuke24.net,2026-11:togetl:sources:Projects', // togetl:
 		];
 		foreach( $samples as $uri ) {
-			$short = $pu->shortUri($uri);
+			$short = $pu->shortRef($uri);
 			$this->assertSame($uri, TOGoS_TS1010_PageUtil::expandShorthandUri($short),
-				"expand reverses shortUri for {$short}");
+				"expand reverses shortRef for {$short}");
 		}
 	}
 
@@ -198,63 +198,63 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		$U = 'urn:oid:1.3.6.1.4.1.44868.260.';
 		$W = 'tag:nuke24.net,2026-11:work:';
-		$this->assertEquals('WSPROJECT-201721', $pu->displayUri($U.'201721', [$W.'Project']));
-		$this->assertEquals('WSTASK-61', $pu->displayUri($U.'61', [$W.'Task']));
-		$this->assertEquals('WSORDER-100640', $pu->displayUri($U.'100640', [$W.'Order']));
-		$this->assertEquals('WSBATCH-5', $pu->displayUri($U.'5', [$W.'ItemBatch']), 'ItemBatch shares the batch family');
-		$this->assertEquals('WSEVENT-400001', $pu->displayUri($U.'400001', [$W.'CoatApplication']));
-		$this->assertEquals('WSPROJECT-3', $pu->displayUri($U.'3', [$W.'StainedItem', $W.'Project']),
+		$this->assertEquals('WSPROJECT-201721', $pu->displayRef($U.'201721', [$W.'Project']));
+		$this->assertEquals('WSTASK-61', $pu->displayRef($U.'61', [$W.'Task']));
+		$this->assertEquals('WSORDER-100640', $pu->displayRef($U.'100640', [$W.'Order']));
+		$this->assertEquals('WSBATCH-5', $pu->displayRef($U.'5', [$W.'ItemBatch']), 'ItemBatch shares the batch family');
+		$this->assertEquals('WSEVENT-400001', $pu->displayRef($U.'400001', [$W.'CoatApplication']));
+		$this->assertEquals('WSPROJECT-3', $pu->displayRef($U.'3', [$W.'StainedItem', $W.'Project']),
 			'types scan until one carries a family');
-		$this->assertEquals('WSITEM-400050', $pu->displayUri($U.'400050', [$W.'Organism']),
+		$this->assertEquals('WSITEM-400050', $pu->displayRef($U.'400050', [$W.'Organism']),
 			'known type, no family: falls back');
-		$this->assertEquals('WSITEM-7', $pu->displayUri($U.'7'), 'no types loaded: falls back');
-		$this->assertEquals('bt013', $pu->displayUri(TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'613', [$W.'Project']),
+		$this->assertEquals('WSITEM-7', $pu->displayRef($U.'7'), 'no types loaded: falls back');
+		$this->assertEquals('bt013', $pu->displayRef(TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'613', [$W.'Project']),
 			'non-workshop URIs are untouched by types');
-		$this->assertEquals('WSITEM-400050#p180', $pu->displayUri($U.'400050#p180', [$W.'Project']),
-			'page fragments are not pure digits; shortUri handles them');
+		$this->assertEquals('WSITEM-400050#p180', $pu->displayRef($U.'400050#p180', [$W.'Project']),
+			'page fragments are not pure digits; shortRef handles them');
 	}
 
 	public function testPrintLogDisplayPrefixes() {
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		$this->assertEquals('print:20231027T2200-KM',
-			$pu->shortUri('tag:nuke24.net,2026-11:prints:20231027T2200-KM'), 'print event IDs stay compact');
+			$pu->shortRef('tag:nuke24.net,2026-11:prints:20231027T2200-KM'), 'print event IDs stay compact');
 		$this->assertEquals('anchor:bt009c',
-			$pu->shortUri('tag:nuke24.net,2026-11:thingies:anchor:bt009c'), 'anchor IDs');
+			$pu->shortRef('tag:nuke24.net,2026-11:thingies:anchor:bt009c'), 'anchor IDs');
 		$this->assertEquals('note:20230729-TGA53H',
-			$pu->shortUri('tag:nuke24.net,2026-11:notes:20230729-TGA53H'), 'log entry IDs');
+			$pu->shortRef('tag:nuke24.net,2026-11:notes:20230729-TGA53H'), 'log entry IDs');
 		$this->assertEquals('work:gcodeRef',
-			$pu->shortUri('tag:nuke24.net,2026-11:work:gcodeRef'), 'work predicates');
+			$pu->shortRef('tag:nuke24.net,2026-11:work:gcodeRef'), 'work predicates');
 		$this->assertEquals('import:dffe983fece311ce',
-			$pu->shortUri('tag:nuke24.net,2026-11:togetl:document-imports:dffe983fece311ce'),
+			$pu->shortRef('tag:nuke24.net,2026-11:togetl:document-imports:dffe983fece311ce'),
 			'import ids abbreviated git-style (beats the generic togetl: prefix)');
 		$this->assertEquals('dcterms:description',
-			$pu->shortUri('http://purl.org/dc/terms/description'), 'prose predicates compress');
+			$pu->shortRef('http://purl.org/dc/terms/description'), 'prose predicates compress');
 		$this->assertEquals('dc:title',
-			$pu->shortUri('http://purl.org/dc/elements/1.1/title'), 'legacy dc elements too');
+			$pu->shortRef('http://purl.org/dc/elements/1.1/title'), 'legacy dc elements too');
 		$this->assertEquals('sioc:content',
-			$pu->shortUri('http://rdfs.org/sioc/ns#content'), 'sioc body text');
+			$pu->shortRef('http://rdfs.org/sioc/ns#content'), 'sioc body text');
 		$this->assertEquals('sosa:resultTime',
-			$pu->shortUri('http://www.w3.org/ns/sosa/resultTime'), 'event vocab (path form)');
+			$pu->shortRef('http://www.w3.org/ns/sosa/resultTime'), 'event vocab (path form)');
 		$this->assertEquals('prov:wasGeneratedBy',
-			$pu->shortUri('http://www.w3.org/ns/prov#wasGeneratedBy'), 'prov vocab (fragment form)');
+			$pu->shortRef('http://www.w3.org/ns/prov#wasGeneratedBy'), 'prov vocab (fragment form)');
 	}
 
 	public function testPartIdNameRanges() {
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		$R = 'urn:oid:1.3.6.1.4.1.44868.265.';
-		$this->assertEquals('p1148', $pu->shortUri($R.'1148'), 'p for 1000+');
-		$this->assertEquals('bt013', $pu->shortUri($R.'613'), '613 -> bt013 per spec example');
-		$this->assertEquals('gfm023', $pu->shortUri($R.'523'), '5xx -> gfm');
-		$this->assertEquals('bt000', $pu->shortUri($R.'600'), 'range base pads to 000');
-		$this->assertEquals($R.'750', $pu->shortUri($R.'750'), 'unassigned 7xx stays full URI');
-		$this->assertEquals($R.'499', $pu->shortUri($R.'499'), 'p below 1000 disallowed: no invented name');
-		$this->assertEquals($R.'613x', $pu->shortUri($R.'613x'), 'non-numeric tail untouched');
+		$this->assertEquals('p1148', $pu->shortRef($R.'1148'), 'p for 1000+');
+		$this->assertEquals('bt013', $pu->shortRef($R.'613'), '613 -> bt013 per spec example');
+		$this->assertEquals('gfm023', $pu->shortRef($R.'523'), '5xx -> gfm');
+		$this->assertEquals('bt000', $pu->shortRef($R.'600'), 'range base pads to 000');
+		$this->assertEquals($R.'750', $pu->shortRef($R.'750'), 'unassigned 7xx stays full URI');
+		$this->assertEquals($R.'499', $pu->shortRef($R.'499'), 'p below 1000 disallowed: no invented name');
+		$this->assertEquals($R.'613x', $pu->shortRef($R.'613x'), 'non-numeric tail untouched');
 	}
 
 	public function testLegacyTypoEnterpriseStaysVisible() {
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		$legacy = 'urn:oid:1.3.6.1.4.1.44848.265.1148';
-		$this->assertEquals($legacy, $pu->shortUri($legacy),
+		$this->assertEquals($legacy, $pu->shortRef($legacy),
 			'typo-enterprise data gets NO abbreviation -- stale imports stay obvious');
 	}
 

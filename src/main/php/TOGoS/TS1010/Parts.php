@@ -144,7 +144,7 @@ class TOGoS_TS1010_Parts
 		$out = [];
 		foreach( array_values(array_unique($iris)) as $uri ) {
 			// Full stored value is the link target and label source; nothing elided.
-			$out[] = ['label' => $pu->shortUri($uri), 'url' => $pu->aboutUrl($uri), 'pending' => null];
+			$out[] = ['label' => $pu->shortRef($uri), 'url' => $pu->aboutUrl($uri), 'pending' => null];
 		}
 		return $out;
 	}
@@ -311,7 +311,7 @@ class TOGoS_TS1010_Parts
 			foreach( $refs as $ref ) {
 				$value = self::literalText($facets[$ref][self::SOSA_SIMPLE_RESULT] ?? '');
 				$claims[] = [
-					'value' => $value !== '' ? $value : $pu->shortUri($ref),
+					'value' => $value !== '' ? $value : $pu->shortRef($ref),
 					'time' => isset($facets[$ref][self::SOSA_RESULT_TIME])
 						? self::literalText($facets[$ref][self::SOSA_RESULT_TIME]) : null,
 					'observation' => $ref,

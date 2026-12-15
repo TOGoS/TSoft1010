@@ -15,7 +15,7 @@
 		$fileLabel = null;
 		if( !empty($row['file_uri']) ) {
 			$pos = strpos($row['file_uri'], ':sources:');
-			$fileLabel = $pos !== false ? substr($row['file_uri'], $pos + 9) : $PU->shortUri($row['file_uri']);
+			$fileLabel = $pos !== false ? substr($row['file_uri'], $pos + 9) : $PU->shortRef($row['file_uri']);
 		}
 		$docLabel = null;
 		if( !empty($row['document_uri']) ) {
@@ -30,7 +30,7 @@
 		?>
 		<tr>
 			<td><a href="<?= $PU->e($PU->importUrl($row['source'])) ?>">
-				<?= $PU->e($PU->shortUri($row['source'])) ?></a></td>
+				<?= $PU->e($PU->shortRef($row['source'])) ?></a></td>
 			<td><?php if( $fileLabel !== null ): ?>
 				<a href="<?= $PU->e($PU->aboutUrl($row['file_uri'])) ?>"><?= $PU->e($fileLabel) ?></a>
 			<?php else: ?><span class="muted">—</span><?php endif; ?></td>

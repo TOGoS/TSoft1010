@@ -7,7 +7,7 @@
 
 	Width policy for not-super-wide screens: table-layout fixed, every cell
 	ellipsis-clipped by CSS (so the full text still copies and the title
-	attribute carries it), terms abbreviated via PageUtil::shortUri (incl.
+	attribute carries it), terms abbreviated via PageUtil::shortRef (incl.
 	git-style `import:hex…`), and literals rendered muted-italic with a
 	leading `#` link pinned outside the clip (jumps to the exact stored
 	data: value — top-level data: navigation is browser-blocked, but
@@ -70,24 +70,24 @@ usort($rows, function( $a, $b ) {
 		<tr>
 			<td><?php
 				if( $thisEnd === 'subject' ):
-					?><span class="cw"><span class="sthis" title="<?= $PU->e($subject) ?>"><?= $PU->e($PU->shortUri($subject)) ?></span></span><?php
+					?><span class="cw"><span class="sthis" title="<?= $PU->e($subject) ?>"><?= $PU->e($PU->shortRef($subject)) ?></span></span><?php
 				else:
 					?><span class="cw"><?= $PU->refLink($subject) ?></span><?php
 				endif; ?></td>
 			<td><span class="cw"><a href="<?= $PU->e($PU->aboutUrl($predicate)) ?>"
-				title="<?= $PU->e($predicate) ?>"><?= $PU->e($PU->shortUri($predicate)) ?></a></span></td>
+				title="<?= $PU->e($predicate) ?>"><?= $PU->e($PU->shortRef($predicate)) ?></a></span></td>
 			<td><?php
 				if( $isLiteral ):
 					?><span class="cw lit"><a class="lit-ref" href="<?= $PU->e($head[0]) ?>"
 						title="exact stored value"><?= $PU->e($head[1] !== null ? '#|' : '#') ?></a><?=
 						$PU->literalPopover($object) ?></span><?php
 				elseif( $thisEnd === 'object' ):
-					?><span class="cw"><span class="sthis" title="<?= $PU->e($object) ?>"><?= $PU->e($PU->shortUri($object)) ?></span></span><?php
+					?><span class="cw"><span class="sthis" title="<?= $PU->e($object) ?>"><?= $PU->e($PU->shortRef($object)) ?></span></span><?php
 				else:
 					?><span class="cw"><?= $PU->refLink($object) ?></span><?php
 				endif; ?></td>
 			<td><span class="cw"><a href="<?= $PU->e($PU->importUrl($source)) ?>"
-				title="<?= $PU->e($source) ?>"><?= $PU->e($PU->shortUri($source)) ?></a></span></td>
+				title="<?= $PU->e($source) ?>"><?= $PU->e($PU->shortRef($source)) ?></a></span></td>
 			<td><span class="cw"><code title="<?= $PU->e($location) ?>"><?= $PU->e($location) ?></code></span></td>
 		</tr>
 	<?php endforeach; ?>

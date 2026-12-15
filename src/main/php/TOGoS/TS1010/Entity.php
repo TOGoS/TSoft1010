@@ -72,7 +72,7 @@ class TOGoS_TS1010_Entity
 		$summaryText = TOGoS_TS1010_Parts::firstText($this->byPred, TOGoS_TS1010_Parts::SUMMARY);
 		return [
 			'uri' => $this->uri,
-			'displayUri' => $pu->displayUri($this->uri, $this->byPred[TOGoS_TS1010_Parts::RDF_TYPE] ?? []),
+			'displayRef' => $pu->displayRef($this->uri, $this->byPred[TOGoS_TS1010_Parts::RDF_TYPE] ?? []),
 			'typeLabel' => TOGoS_TS1010_Parts::typeLabel($this->byPred),
 			'heading' => $heading,
 			'summary' => ($summaryText !== $heading)

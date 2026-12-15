@@ -173,7 +173,7 @@ class TOGoS_TS1010_Prints
 			}
 			$produced = [];
 			foreach( ($producedBy[$uri] ?? []) as $itemUri ) {
-				$produced[] = ['label' => $pu->shortUri($itemUri), 'uri' => $itemUri];
+				$produced[] = ['label' => $pu->shortRef($itemUri), 'uri' => $itemUri];
 			}
 			$entry['produced'] = $produced;
 			$producedSet = array_column($produced, 'uri');
@@ -183,7 +183,7 @@ class TOGoS_TS1010_Prints
 			foreach( $xrefs as $partUri ) {
 				if( !isset($renders[$partUri]) || ($seen[$partUri] ?? 0) >= self::RENDERS_PER_PART ) continue;
 				$seen[$partUri] = ($seen[$partUri] ?? 0) + 1;
-				$entry['renders'][] = ['url' => $renders[$partUri][0], 'part' => $pu->shortUri($partUri), 'uri' => $partUri];
+				$entry['renders'][] = ['url' => $renders[$partUri][0], 'part' => $pu->shortRef($partUri), 'uri' => $partUri];
 			}
 			$entry['renders'] = array_slice($entry['renders'], 0, self::MAX_RENDERS);
 			$out[] = $entry;
@@ -198,7 +198,7 @@ class TOGoS_TS1010_Prints
 	 * slicedFromPart hop.
 	 */
 	private static function assemble( TOGoS_TS1010_PageUtil $pu, $uri, array $byPred, array &$pendingGcode, array &$gcodeNodes ) {
-		$short = $pu->shortUri($uri);
+		$short = $pu->shortRef($uri);
 		$localId = $short;
 		$pos = strrpos($localId, ':');
 		if( $pos !== false ) $localId = substr($localId, $pos + 1);
@@ -269,7 +269,7 @@ class TOGoS_TS1010_Prints
 		if( $self !== null ) $pendingGcode[] = $self;
 		foreach( ($byPred[self::RELATED_ITEM] ?? []) as $object ) {
 			$entry['items'][] = [
-				'label' => strpos($object, 'data:') === 0 ? TOGoS_TS1010_Parts::literalText($object) : $pu->shortUri($object),
+				'label' => strpos($object, 'data:') === 0 ? TOGoS_TS1010_Parts::literalText($object) : $pu->shortRef($object),
 				'uri' => strpos($object, 'data:') === 0 ? null : $object,
 			];
 		}
@@ -305,9 +305,9 @@ class TOGoS_TS1010_Prints
 		return null;
 	}
 
-	/** Human label for a gcode chip: the literal label, else shortUri(URI). */
+	/** Human label for a gcode chip: the literal label, else shortRef(URI). */
 	public static function gcodeLabel( TOGoS_TS1010_PageUtil $pu, array $gcode ) {
-		return $gcode['label'] ?? $pu->shortUri($gcode['uri']);
+		return $gcode['label'] ?? $pu->shortRef($gcode['uri']);
 	}
 
 	/** Sort entries by date/time descending (undated last, then by ID). */

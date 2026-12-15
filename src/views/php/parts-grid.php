@@ -19,10 +19,10 @@
 </style>
 <div class="gallery">
 	<?php foreach( $parts as $part ):
-		$label = $part['name'] ?: $PU->shortUri($part['uri']); ?>
+		$label = $part['name'] ?: $PU->shortRef($part['uri']); ?>
 		<div class="card">
 			<div class="id"><a href="<?= $PU->e($PU->aboutUrl($part['uri'])) ?>">
-				<?= $PU->e($PU->shortUri($part['uri'])) ?></a></div>
+				<?= $PU->e($PU->shortRef($part['uri'])) ?></a></div>
 			<a class="thumb" href="<?= $PU->e($PU->aboutUrl($part['uri'])) ?>">
 				<?php if( $part['thumb'] ): ?>
 					<img src="<?= $PU->e($part['thumb']) ?>" alt="" loading="lazy">

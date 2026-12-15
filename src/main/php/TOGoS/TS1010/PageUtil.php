@@ -25,7 +25,7 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	 * families are enumerated here because instance streams stay
 	 * ontology-free: no subclass lookup available to generalize it.
 	 */
-	public const WS_FAMILY_BY_TYPE = [
+	public const WS_NAME_PREFIX_BY_TYPE = [
 		TOGoS_TS1010_Parts::WORK.'Project' => 'WSPROJECT-',
 		TOGoS_TS1010_Parts::WORK.'Task' => 'WSTASK-',
 		TOGoS_TS1010_Parts::WORK.'Order' => 'WSORDER-',
@@ -219,7 +219,7 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		// keeps it recoverable where views clip the text (statement tables).
 		return '<a class="uri" href="'.$this->e($this->aboutUrl($idbRef)).'"'
 			.' title="'.$this->e($idbRef).'">'
-			.$this->e($this->shortUri($idbRef)).'</a>';
+			.$this->e($this->shortRef($idbRef)).'</a>';
 	}
 
 	/**
@@ -353,7 +353,7 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	/**
 	 * THE short-form-to-URI expander: takes a display URI or an
 	 * entity-ID shorthand ('note:xyz', 'import:abcd', 'WSITEM-475',
-	 * 'wsproject-475', 'gfm023', 'JARSB-45' -- the forms shortUri emits
+	 * 'wsproject-475', 'gfm023', 'JARSB-45' -- the forms shortRef emits
 	 * and, for the numeric arcs, the family spellings Scratch38-S0036
 	 * mints), returns the long URI, or null when nothing known expands
 	 * it. Direction is in the name: shorthand IN, URI OUT.
@@ -370,7 +370,7 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	 * caller's case (slugs are case-sensitive identities). Bare digits,
 	 * sub-1000 p, and prose expand to nothing. Absolute URIs expand to
 	 * THEMSELVES (identity), completing the invariant
-	 * expandShorthandUri(shortUri($uri)) === $uri: shortUri already
+	 * expandShorthandUri(shortRef($uri)) === $uri: shortRef already
 	 * passes through what it cannot shorten, and paste-a-full-URI was
 	 * behaviour the old display scan gave for free.
 	 */
@@ -391,14 +391,14 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		if( preg_match('/^jarsb-(\d{1,9})$/i', $t, $m) ) return self::JARSB_OID_ROOT.$m[1];
 		$digits = self::parsePartIdName($t);
 		if( $digits !== null ) return self::PARTS_OID_ROOT.$digits;
-		// Absolute URIs expand to themselves: shortUri passes through
+		// Absolute URIs expand to themselves: shortRef passes through
 		// whatever it cannot shorten, so pasted full URIs (and every
 		// unabbreviated subject) round-trip as the identity case.
 		if( preg_match('#^(https?://|urn:|tag:)#i', $t) ) return $t;
 		return null;
 	}
 
-	public function shortUri( $uri ) {
+	public function shortRef( $uri ) {
 		if( strpos($uri, self::PARTS_OID_ROOT) === 0 ) {
 			$name = self::partIdName(substr($uri, strlen(self::PARTS_OID_ROOT)));
 			if( $name !== null ) return $name;
@@ -410,24 +410,24 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	}
 
 	/**
-	 * shortUri() plus workshop family refinement: a .260 URI is named by
-	 * whichever of its rdf:types carries a WS family (WSPROJECT-, WSTASK-,
-	 * ...), falling back to WSITEM- for unknown or unloaded types. Callers
-	 * that have types loaded (entity pages, search rows) pass them;
-	 * everything else keeps calling plain shortUri().
+	 * shortRef() plus workshop family refinement: a .260 URI is named by
+	 * the display prefix of whichever rdf:type carries one (WSPROJECT-,
+	 * WSTASK-, ...), falling back to WSITEM- for unknown or unloaded
+	 * types. Callers that have types loaded (entity pages, search rows)
+	 * pass them; everything else keeps calling plain shortRef().
 	 */
-	public function displayUri( $uri, array $types = [] ) {
+	public function displayRef( $uri, array $types = [] ) {
 		if( strpos($uri, self::WORKSHOP_OID_ROOT) === 0 ) {
 			$tail = substr($uri, strlen(self::WORKSHOP_OID_ROOT));
 			if( preg_match('/^\d+$/', $tail) ) {
 				foreach( $types as $type ) {
-					$family = self::WS_FAMILY_BY_TYPE[$type] ?? null;
-					if( $family !== null ) return $family.$tail;
+					$prefix = self::WS_NAME_PREFIX_BY_TYPE[$type] ?? null;
+					if( $prefix !== null ) return $prefix.$tail;
 				}
 				return 'WSITEM-'.$tail;
 			}
 		}
-		return $this->shortUri($uri);
+		return $this->shortRef($uri);
 	}
 
 	/**

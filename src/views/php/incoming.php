@@ -32,7 +32,7 @@
 			$shown = array_slice($subjects, 0, 12);
 		?>
 			<p class="inb-compact">
-				<span class="inb-pred"><?= $PU->e($PU->shortUri($predicate)) ?> &#8592;</span>
+				<span class="inb-pred"><?= $PU->e($PU->shortRef($predicate)) ?> &#8592;</span>
 				<span class="inb-chips">
 					<?php foreach( $shown as $subject ): ?>
 						<?= $PU->refLink($subject) ?>
@@ -48,14 +48,14 @@
 	<?php else: $tag = $headingTag ?? 'h3'; ?>
 		<?php foreach( $inboundByPredicate as $predicate => $rows ): ?>
 			<<?= $tag ?>><a href="<?= $PU->e($PU->aboutUrl($predicate)) ?>">
-				<?= $PU->e($PU->shortUri($predicate)) ?></a> <span class="muted">from</span></<?= $tag ?>>
+				<?= $PU->e($PU->shortRef($predicate)) ?></a> <span class="muted">from</span></<?= $tag ?>>
 			<table>
 			<tr><th>Subject</th><th>Import</th><th>Location</th></tr>
 			<?php foreach( $rows as $row ): ?>
 				<tr>
 					<td><?= $PU->refLink($row['subject']) ?></td>
 					<td><a href="<?= $PU->e($PU->importUrl($row['source'])) ?>">
-						<?= $PU->e($PU->shortUri($row['source'])) ?></a></td>
+						<?= $PU->e($PU->shortRef($row['source'])) ?></a></td>
 					<td><code><?= $PU->e($row['location']) ?></code></td>
 				</tr>
 			<?php endforeach; ?>

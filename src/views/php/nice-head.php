@@ -98,7 +98,7 @@ main > .nice-head { padding-inline: 0; }
 			if( $s['time'] !== null ) $inner .= '<span class="when">'.$PU->e($s['time']).'</span>';
 			if( $s['observation'] !== null )
 				echo '<a class="status" href="'.$PU->e($PU->aboutUrl($s['observation'])).'" title="'
-					.$PU->e($PU->shortUri($s['observation'])).'">'.$inner.'</a>';
+					.$PU->e($PU->shortRef($s['observation'])).'">'.$inner.'</a>';
 			else echo '<span class="status">'.$inner.'</span>';
 		}
 	?></p>
@@ -108,7 +108,7 @@ main > .nice-head { padding-inline: 0; }
 	<?php $band = !empty($summary) || !empty($texts); if( $band ): ?><div class="text-band"><?php endif; ?>
 	<?php if( $summary ): ?><p class="subtitle"><?= $DF::toHtmlRef($summary, $fallbackType, $uri) ?></p><?php endif; ?>
 	<?php foreach( $texts as $t ): ?><div class="desc prose-<?= $PU->e($t['kind']) ?>"
-		title="<?= $PU->e($PU->shortUri($t['pred'])) ?>"><span class="pk"><?= $PU->e($t['kind']) ?></span><?= $DF::toHtmlRef($t['ref'], $fallbackType, $uri) ?></div><?php endforeach; ?>
+		title="<?= $PU->e($PU->shortRef($t['pred'])) ?>"><span class="pk"><?= $PU->e($t['kind']) ?></span><?= $DF::toHtmlRef($t['ref'], $fallbackType, $uri) ?></div><?php endforeach; ?>
 	<?php if( $band ): ?></div><?php endif; ?>
 
 	<?php if( !empty($memberOf) ): ?><p>Member of: <?= $joinLinks($memberOf) ?></p><?php endif; ?>

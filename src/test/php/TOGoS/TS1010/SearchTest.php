@@ -45,7 +45,7 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 		$ins->execute([$S,'L10','urn:pct',$G.'shortDescription','data:,100%%20tub%20a_b']);
 		$ins->execute([$S,'L11','urn:axb',$G.'shortDescription','data:,axb decoy 100x']);
 		$ins->execute([$S,'L12','urn:amps',$G.'name','data:,Tools%20%26%20gear']);
-		// a display-form-addressable subject (shortUri -> 'note:20220804')
+		// a display-form-addressable subject (shortRef -> 'note:20220804')
 		$ins->execute([$S,'L13','tag:nuke24.net,2026-11:notes:20220804',$W.'status','data:,done']);
 		unset($pdo);
 	}
