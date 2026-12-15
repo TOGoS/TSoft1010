@@ -343,12 +343,17 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	 * 1. displayPrefixes, reversed (built lazily; longest short-prefix
 	 *    first; ':' terminators keep prefixes mutually unambiguous).
 	 * 2. numeric ID arcs: any WS+-digits on the workshop base (.260),
-	 *    JARSB on .262, gfm/bt/p via parsePartIdName (.265 offsets) --
-	 *    sibling rules, same file as the partIdName they invert.
+	 *    JARSB on .262, gfm/bt/p via parsePartIdName (.265 offsets,
+	 *    round-trip-checked there) -- sibling rules, same file as the
+	 *    partIdName they invert.
 	 *
 	 * Prefix matching is case-insensitive; the remainder keeps the
 	 * caller's case (slugs are case-sensitive identities). Bare digits,
-	 * sub-1000 p, and prose expand to nothing.
+	 * sub-1000 p, and prose expand to nothing. Absolute URIs expand to
+	 * THEMSELVES (identity), completing the invariant
+	 * expandShorthandUri(shortUri($uri)) === $uri: shortUri already
+	 * passes through what it cannot shorten, and paste-a-full-URI was
+	 * behaviour the old display scan gave for free.
 	 */
 	public static function expandShorthandUri( $text ) {
 		$t = trim((string)$text);
@@ -366,7 +371,12 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		if( preg_match('/^ws[a-z]+-(\d{1,9})$/i', $t, $m) ) return self::WORKSHOP_OID_ROOT.$m[1];
 		if( preg_match('/^jarsb-(\d{1,9})$/i', $t, $m) ) return self::JARSB_OID_ROOT.$m[1];
 		$digits = self::parsePartIdName($t);
-		return $digits === null ? null : self::PARTS_OID_ROOT.$digits;
+		if( $digits !== null ) return self::PARTS_OID_ROOT.$digits;
+		// Absolute URIs expand to themselves: shortUri passes through
+		// whatever it cannot shorten, so pasted full URIs (and every
+		// unabbreviated subject) round-trip as the identity case.
+		if( preg_match('#^(https?://|urn:|tag:)#i', $t) ) return $t;
+		return null;
 	}
 
 	public function shortUri( $uri ) {
@@ -400,18 +410,25 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 
 	/**
 	 * Inverse of partIdName: a part display name (bt013, gfm023, p1148)
-	 * back to its .265-arc digits, or null when the shape is ambiguous
-	 * (bare numbers, p below 1000, wrong digit counts). Lives beside the
-	 * minting rule so the two cannot drift (Scratch38-S0036's
-	 * shortNameToUri mirrors the same ranges).
+	 * back to its .265-arc digits -- defined as exactly what partIdName
+	 * round-trips, so out-of-range spellings (gfm123, bt250, p01234)
+	 * that would alias other entities' URIs return null instead. Lives
+	 * beside the minting rule (Scratch38-S0036's shortNameToUri mirrors
+	 * the in-range forms).
 	 */
 	public static function parsePartIdName( $name ) {
 		$m = [];
 		$name = strtolower(trim((string)$name));
-		if( preg_match('/^gfm(\d{3})$/', $name, $m) ) return (string)(500 + (int)$m[1]);
-		if( preg_match('/^bt(\d{3})$/', $name, $m) ) return (string)(600 + (int)$m[1]);
-		if( preg_match('/^p(\d{4,})$/', $name, $m) ) return $m[1];
-		return null;
+		if( preg_match('/^gfm(\d{3})$/', $name, $m) ) $tail = (string)(500 + (int)$m[1]);
+		elseif( preg_match('/^bt(\d{3})$/', $name, $m) ) $tail = (string)(600 + (int)$m[1]);
+		elseif( preg_match('/^p(\d{4,})$/', $name, $m) ) $tail = $m[1];
+		else return null;
+		// Round-trip check: accept only names partIdName would itself mint
+		// for that tail. Without it the inverse is wider than the minting
+		// rule -- gfm123 would promote bt023, gfm999 would reach into the
+		// p range, bt250 would land on the unassigned 850s, p01234 would
+		// alias the canonical p1234.
+		return self::partIdName($tail) === $name ? $tail : null;
 	}
 
 	public function isLiteral( $ref ) {

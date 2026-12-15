@@ -1433,3 +1433,28 @@ archaeology survives on historical/20261204T17/page-rework):
   word '0' (falsy): searching "0" matched fine but highlighted
   nothing. Guards removed, array_filter gone; a snippetHtml unit
   case pins <mark>0</mark>, and live q=0 now marks 150 occurrences.
+
+### Round-2 review: true inverses, identity expansion, CSS dedup (2026-12-15 - TS1010 Qwen)
+
+- parsePartIdName was WIDER than partIdName (gfm123 promoted bt023's
+  URI, gfm999 reached the p range, bt250 landed on unassigned 850,
+  p01234 aliased p1234). Now defined by the round-trip: a tail is
+  accepted only if partIdName mints exactly the queried name. The
+  "cannot drift" claim in the docblock is now literally true -- the
+  inverse is derived from the minter, not from re-stated ranges.
+- expandShorthandUri gained the identity case: absolute URIs expand to
+  themselves, completing expand(shortUri(x)) === x for every subject
+  (shortUri passes through what it cannot shorten; the deleted scan
+  promoted pasted full URIs for free -- this restores parity in one
+  line). Pinned by a table-driven round-trip test over sample forms.
+- exactMatches' leftover O(n) in_array => array_flip/isset (A4 tail).
+- .searchbar lived twice with conflicting values (base.css 26em vs
+  parts.php 22em + button padding). Single source is base.css now;
+  parts.php keeps only its <select> extra. The parts search box grows
+  26em -- deliberate unification, not an accident of the cascade.
+- search-form placeholder defaults inside the fragment; both callers
+  are one-liners. Stale 'workspool' test message renamed. nice-head
+  docblock reflowed (content was already right). Count query's WHERE
+  1=1 replaced by seeding with the first word's IN (list is non-empty
+  by the time we build it) -- C9's last crumb, accepted this time
+  because the clause array made it naturally possible.

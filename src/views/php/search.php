@@ -24,7 +24,6 @@ $last = $offset + count($rows);
 <div class="searchpage">
 <?php $PU->emitView('search-form', [
 	'action' => $searchUrl,
-	'placeholder' => 'search everything: names, descriptions, log text...',
 	'value' => $queryText,
 	'autofocus' => true,
 	'clearUrl' => $queryText !== '' ? $searchUrl : null,

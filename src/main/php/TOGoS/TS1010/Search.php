@@ -79,12 +79,12 @@ class TOGoS_TS1010_Search
 		$candidates = array_values(array_unique($candidates));
 		if( !$candidates ) return [];
 		$in = implode(',', array_fill(0, count($candidates), '?'));
-		$present = array_column(
+		$present = array_flip(array_column(
 			$db->fetchAll("SELECT DISTINCT subject FROM statement WHERE subject IN ($in)", $candidates),
-			'subject');
+			'subject')); // flip => isset() hash lookups below, not in_array scans
 		$out = [];
 		foreach( $candidates as $c ) {
-			if( in_array($c, $present, true) ) $out[] = $c;
+			if( isset($present[$c]) ) $out[] = $c;
 		}
 		return array_slice($out, 0, self::EXACT_MAX);
 	}
@@ -112,13 +112,13 @@ class TOGoS_TS1010_Search
 		$likes = $searchWords->likeClauses('togetltext(object)');
 		$anySql = implode(' OR ', array_column($likes, 'sql'));
 		$anyParams = [];
-		$allSql = '';
-		$allParams = [];
+		$allIns = $allParams = [];
 		foreach( $likes as $like ) {
 			$anyParams = array_merge($anyParams, $like['params']);
-			$allSql .= ' AND '.TOGoS_TS1010_Filter_SearchWords::subjectIn($like);
+			$allIns[] = TOGoS_TS1010_Filter_SearchWords::subjectIn($like);
 			$allParams = array_merge($allParams, $like['params']);
 		}
+		$allAnds = implode(' AND ', $allIns); // $allIns non-empty: words were checked
 		// Exclusion clause sits at the end of both queries' WHERE chains, so
 		// its params append last; URIs are bound, never interpolated.
 		$excludeClause = $exclude
@@ -127,8 +127,8 @@ class TOGoS_TS1010_Search
 		// Total matching subjects (each word somewhere on the subject), for
 		// the count line and pagination bounds.
 		$rows = $db->fetchAll(
-			'SELECT COUNT(*) AS n FROM (SELECT subject FROM statement WHERE 1=1'
-			.$allSql.$excludeClause.' GROUP BY subject)',
+			'SELECT COUNT(*) AS n FROM (SELECT subject FROM statement WHERE '
+			.$allAnds.$excludeClause.' GROUP BY subject)',
 			array_merge($allParams, $exclude));
 		$total = (int)($rows[0]['n'] ?? 0);
 		if( $total === 0 || $offset >= $total ) return ['total'=>$total, 'rows'=>[]];
@@ -137,7 +137,7 @@ class TOGoS_TS1010_Search
 		// restricted to subjects carrying EVERY word somewhere.
 		$subjects = array_column($db->fetchAll(
 			'SELECT subject, COUNT(*) AS hits FROM statement'
-			.' WHERE ('.$anySql.')'.$allSql.$excludeClause
+			.' WHERE ('.$anySql.') AND '.$allAnds.$excludeClause
 			.' GROUP BY subject ORDER BY hits DESC, subject LIMIT '
 			.$limit.' OFFSET '.$offset, // max/min-bounded ints above, never user SQL
 			array_merge($anyParams, $allParams, $exclude)),

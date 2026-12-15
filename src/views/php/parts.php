@@ -8,10 +8,7 @@ $layout = $query->layout();
 $count = $layout === 'list' ? count($rows) : count($parts);
 ?>
 <style>
-.searchbar { margin: .5rem 0; }
-.searchbar input[type=text] { padding: .3rem .5rem; width: 22em; border: 1px solid var(--border, #3b444d); }
-.searchbar button, .searchbar select { padding: .3rem .5rem; }
-.searchbar .clear { margin-left: .6rem; font-size: .85rem; }
+.searchbar select { padding: .3rem .5rem; }
 .filterline { font-size: .85rem; }
 .chips { margin: .4rem 0 1rem; }
 .chips a { display: inline-block; border: 1px solid var(--border, #3b444d); background: var(--panel, #232930);

@@ -132,7 +132,7 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 		$this->assertEquals('tag:nuke24.net,2026-11:togetl:document-imports:dffe983fece311ce',
 			TOGoS_TS1010_PageUtil::expandShorthandUri('import:dffe983fece311ce'), 'git-style import ids');
 		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.260.400075',
-			TOGoS_TS1010_PageUtil::expandShorthandUri('WSITEM-400075'), 'workspool prefix + digits');
+			TOGoS_TS1010_PageUtil::expandShorthandUri('WSITEM-400075'), 'workshop prefix + digits');
 		$this->assertEquals('http://www.w3.org/2000/01/rdf-schema#comment',
 			TOGoS_TS1010_PageUtil::expandShorthandUri('rdfs:comment'), 'fragment-form namespaces');
 		$this->assertEquals('tag:nuke24.net,2026-11:notes:X',
@@ -156,6 +156,42 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 		$this->assertNull(TOGoS_TS1010_PageUtil::expandShorthandUri('plain prose'),
 			'prose is not shorthand');
 		$this->assertNull(TOGoS_TS1010_PageUtil::expandShorthandUri(''), 'empty stays null');
+		// out-of-range spellings alias OTHER entities without the
+		// parsePartIdName round-trip check (gfm123/.623 is bt023's URI, etc)
+		$this->assertNull(TOGoS_TS1010_PageUtil::expandShorthandUri('gfm123'), 'gfm123 -> bt023 alias refused');
+		$this->assertNull(TOGoS_TS1010_PageUtil::expandShorthandUri('gfm999'), 'gfm999 -> p1499 alias refused');
+		$this->assertNull(TOGoS_TS1010_PageUtil::expandShorthandUri('bt250'), 'bt250 -> unassigned 850 refused');
+		$this->assertNull(TOGoS_TS1010_PageUtil::expandShorthandUri('p01234'), 'leading zeros are not canonical');
+		// absolute URIs expand to themselves (pasted full URIs promote)
+		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.265.750',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('urn:oid:1.3.6.1.4.1.44868.265.750'),
+			'unassigned-range URI round-trips via identity');
+		$this->assertEquals('tag:nuke24.net,2026-11:thingies:anchor:x',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('tag:nuke24.net,2026-11:thingies:anchor:x'),
+			'absolute URIs are their own long form');
+	}
+
+	public function testShortUriRoundTripsThroughExpand() {
+		// The invariant expandShorthandUri's docblock claims for ALL
+		// display output: expand(shortUri(x)) === x, over real corpus
+		// subjects (abbreviated, part-range, unshortened, and raw URIs).
+		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
+		$samples = [
+			'urn:oid:1.3.6.1.4.1.44868.260.400075', // WSITEM-
+			'tag:nuke24.net,2026-11:notes:20220804', // note:
+			'tag:nuke24.net,2026-11:togetl:document-imports:abcd1234abcd1234', // import:
+			'urn:oid:1.3.6.1.4.1.44868.265.613', // bt013
+			'urn:oid:1.3.6.1.4.1.44868.265.523', // gfm023
+			'urn:oid:1.3.6.1.4.1.44868.265.1148', // p1148
+			'urn:oid:1.3.6.1.4.1.44868.265.750', // unassigned: passes through
+			'http://ns.nuke24.net/Something/', // no prefix: passes through
+			'tag:nuke24.net,2026-11:togetl:sources:Projects', // togetl:
+		];
+		foreach( $samples as $uri ) {
+			$short = $pu->shortUri($uri);
+			$this->assertSame($uri, TOGoS_TS1010_PageUtil::expandShorthandUri($short),
+				"expand reverses shortUri for {$short}");
+		}
 	}
 
 	public function testPrintLogDisplayPrefixes() {

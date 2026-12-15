@@ -76,8 +76,8 @@ a.lit-ref:hover { color: var(--literal); text-decoration: underline; }
 .desc.prose-note { color: var(--prose-note, #c0c9d0); }
 .desc.prose-note .pk { color: var(--pending, #e0a836); opacity: .65; }
 
-/* Shared search box (views/search-form.php; parts page keeps its wider
-   filter form with its own local overrides). */
+/* Shared search box (views/search-form.php); pages may add controls,
+   e.g. parts.php styles the layout <select> that rides alongside. */
 .searchbar { margin: .5rem 0 1rem; }
 .searchbar input[type=text] { padding: .3rem .5rem; width: 26em; border: 1px solid var(--border, #3b444d); }
 .searchbar button { padding: .3rem .8rem; }

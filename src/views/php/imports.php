@@ -1,9 +1,6 @@
 <?php $PU->emitHtmlBoilerplate("Document Imports", $viewVars); ?>
 
-<?php $PU->emitView('search-form', [
-	'action' => $PU->url('/search'),
-	'placeholder' => 'search everything: names, descriptions, log text...',
-]); ?>
+<?php $PU->emitView('search-form', ['action' => $PU->url('/search')]); ?>
 
 <?php if( empty($imports) ): ?>
 	<p class="muted">No statements are loaded. Run

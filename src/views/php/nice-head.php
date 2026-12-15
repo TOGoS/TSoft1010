@@ -1,20 +1,19 @@
 <?php /*
 	"Nice view" header block for a subject: type badge + muted URI line (plus a
 	link to the full statement list, given $count), summary, formatted
-	description texts, membership/see-also links, inline renderings, file
-	downloads, and reference links.
+	description texts, status chips, membership/see-also links, inline
+	renderings, file downloads, and reference links.
 	Vars: $uri, $count, $typeLabel, $summary, $texts, $statuses, $memberOf,
 	$seeAlso, $images, $imagesHeading, $downloads, $links, $fallbackType,
-	$PU. Inbound
-	edges are the about page's business, not this header's. ($summary is
-	a raw IDB-ref literal; $texts are Parts::proseBlocks() triples — each
-	block's embedded media type wins over $fallbackType; $statuses are
-	Parts::statusClaims() rows: undated direct claim first, then dated
-	observations newest-first, undated observation refs last.
-	$memberOf/$seeAlso are
-	['label','url'|null,'pending'] pairs; $images/$downloads/$links are
-	['url','name','pending'] pairs. A non-null 'pending' pipeline tail is
-	surfaced with pendingNote() since the href only carries the head.)
+	$PU. Inbound edges are the about page's business, not this header's.
+	($summary is a raw IDB-ref literal; $texts are Parts::proseBlocks()
+	triples -- each block's embedded media type wins over $fallbackType;
+	$statuses are Parts::statusClaims() rows: undated direct claim first,
+	then dated observations newest-first, undated observation refs last.
+	$memberOf/$seeAlso are ['label','url'|null,'pending'] pairs;
+	$images/$downloads/$links are ['url','name','pending'] pairs. A non-null
+	'pending' pipeline tail is surfaced with pendingNote() since the href
+	only carries the head.)
 	Self-contained styles; removable as one unit.
 */ ?>
 <style>
