@@ -51,7 +51,9 @@ class TOGoS_TS1010_PartsTest extends TOGoS_SimplerTest_TestCase
 			TOGoS_TS1010_Parts::RDF_TYPE => ['http://xmlns.com/foaf/0.1/Person']]),
 			'unmapped path-form URI falls back to last slash segment');
 		$this->assertNull(TOGoS_TS1010_Parts::typeLabel([]), 'untyped has no label');
-	}	public function testImagesHeadingReflectsSourcePredicates() {
+	}
+	
+	public function testImagesHeadingReflectsSourcePredicates() {
 		$R = 'http://x/r.png'; $P = 'http://x/p.jpg'; $I = 'http://x/i.gif';
 		$this->assertEquals('Renderings', TOGoS_TS1010_Parts::imagesHeading([
 			TOGoS_TS1010_Parts::PARTS.'openscadRendering' => [$R]]), 'pure render set keeps its name');
