@@ -81,11 +81,11 @@ class TOGoS_TS1010_RouterTest extends TOGoS_SimplerTest_TestCase
 				'the promoted subject is not repeated in the mention list');
 			$searched = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/search', 'q=anything'));
 			$this->assertTrue(strpos((string)$searched->getContent(), 'No subjects mention') !== false,
-				'empty database searches cleanly');
+				'unmatched words report cleanly (fixture DB holds one other row)');
 			$repeated = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/search', 'q=a&q=b'));
 			$this->assertEquals(400, $repeated->getStatusCode(), 'repeated q -> 400');
 			$home = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/', ''));
-			$this->assertTrue(strpos((string)$home->getContent(), 'home-search') !== false,
+			$this->assertTrue(strpos((string)$home->getContent(), 'class="searchbar"') !== false,
 				'homepage carries the search box');
 			$this->assertTrue(strpos((string)$home->getContent(), '>Search<') !== false,
 				'nav offers the search page');

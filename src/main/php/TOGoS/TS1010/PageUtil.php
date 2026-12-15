@@ -12,6 +12,10 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 {
 	/** Root of the 3D parts number space. */
 	public const PARTS_OID_ROOT = 'urn:oid:1.3.6.1.4.1.44868.265.';
+	/** Workshop arcs (enterprise number 44868); WS*-minted items share
+	 *  the .260 base, pickling jars (JARSB-) their own .262. */
+	public const WORKSHOP_OID_ROOT = 'urn:oid:1.3.6.1.4.1.44868.260.';
+	public const JARSB_OID_ROOT = 'urn:oid:1.3.6.1.4.1.44868.262.';
 
 	/** Display-only prefix compression; keys are prefixes, values short forms.
 	 *  First-match wins, so longer prefixes must come before their parents. */
@@ -30,7 +34,7 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		// display prefix depends on the numeric range. Enterprise number is
 		// 44868; data still showing 44848 predates the importer typo fix and
 		// deliberately gets NO abbreviation, keeping stale imports visible.)
-		'urn:oid:1.3.6.1.4.1.44868.260.' => 'WSITEM-',
+		self::WORKSHOP_OID_ROOT => 'WSITEM-',
 		// Print-log vocabulary (3DPrintingLog.org dialect).
 		'tag:nuke24.net,2026-11:work:' => 'work:',
 		'tag:nuke24.net,2026-11:prints:' => 'print:',
@@ -353,6 +357,22 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		if( $n >= 500 && $n < 600 ) return 'gfm'.str_pad($n - 500, 3, '0', STR_PAD_LEFT);
 		if( $n >= 600 && $n < 700 ) return 'bt'.str_pad($n - 600, 3, '0', STR_PAD_LEFT);
 		if( $n >= 1000 ) return 'p'.$n;
+		return null;
+	}
+
+	/**
+	 * Inverse of partIdName: a part display name (bt013, gfm023, p1148)
+	 * back to its .265-arc digits, or null when the shape is ambiguous
+	 * (bare numbers, p below 1000, wrong digit counts). Lives beside the
+	 * minting rule so the two cannot drift (Scratch38-S0036's
+	 * shortNameToUri mirrors the same ranges).
+	 */
+	public static function parsePartIdName( $name ) {
+		$m = [];
+		$name = strtolower(trim((string)$name));
+		if( preg_match('/^gfm(\d{3})$/', $name, $m) ) return (string)(500 + (int)$m[1]);
+		if( preg_match('/^bt(\d{3})$/', $name, $m) ) return (string)(600 + (int)$m[1]);
+		if( preg_match('/^p(\d{4,})$/', $name, $m) ) return $m[1];
 		return null;
 	}
 

@@ -84,16 +84,11 @@ class TOGoS_TS1010_PartFilter
 	public function subjectsSql() {
 		// DISTINCT on the outer query: without it, each matching statement
 		// row re-yields its subject, duplicating cards per predicate count.
-		$sql = 'SELECT DISTINCT subject FROM statement WHERE subject IN ('
-			.'SELECT DISTINCT subject FROM statement WHERE predicate = ? AND object = ?)';
-		$params = [TOGoS_TS1010_Parts::RDF_TYPE, $this->typeUri()];
-		foreach( $this->words->all() as $word ) {
-			list($clause, $like) = TOGoS_TS1010_Filter_LikePattern::containing($word)
-				->sqlClause('togetltext(object)');
-			$sql .= ' AND subject IN ('
-				.'SELECT DISTINCT subject FROM statement WHERE '.$clause.')';
-			$params[] = $like;
-		}
+		list($sql, $params) = $this->restrictToWords(
+			'SELECT DISTINCT subject FROM statement WHERE subject IN ('
+			.'SELECT DISTINCT subject FROM statement WHERE predicate = ? AND object = ?)',
+			[TOGoS_TS1010_Parts::RDF_TYPE, $this->typeUri()]
+		);
 		return [$sql, $params];
 	}
 
@@ -104,14 +99,16 @@ class TOGoS_TS1010_PartFilter
 	 * @return array{0:string,1:string[]}
 	 */
 	public function wordsOnlySql( $baseSql, array $baseParams ) {
-		$sql = 'SELECT DISTINCT subject FROM statement WHERE subject IN ('.$baseSql.')';
-		$params = $baseParams;
-		foreach( $this->words->all() as $word ) {
-			list($clause, $like) = TOGoS_TS1010_Filter_LikePattern::containing($word)
-				->sqlClause('togetltext(object)');
-			$sql .= ' AND subject IN ('
-				.'SELECT DISTINCT subject FROM statement WHERE '.$clause.')';
-			$params[] = $like;
+		return $this->restrictToWords(
+			'SELECT DISTINCT subject FROM statement WHERE subject IN ('.$baseSql.')',
+			$baseParams);
+	}
+
+	/** Appends one AND subject IN (...) restriction per word. */
+	private function restrictToWords( $sql, array $params ) {
+		foreach( $this->words->likeClauses('togetltext(object)') as $like ) {
+			$sql .= ' AND '.TOGoS_TS1010_Filter_SearchWords::subjectIn($like);
+			$params = array_merge($params, $like['params']);
 		}
 		return [$sql, $params];
 	}

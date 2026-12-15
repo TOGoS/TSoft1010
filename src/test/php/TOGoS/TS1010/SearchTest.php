@@ -36,7 +36,7 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 		$ins->execute([$S,'L6','urn:gamma',$W.'note','data:,gamma%20%3Cb%3Eblo%3C%2Fb%3E%20%26%20co']);
 		// delta: matches nothing
 		$ins->execute([$S,'L7','urn:delta',$G.'name','data:,Delta']);
-		// named things for exact-match promotion (workspool + part arcs)
+		// named things for exact-match promotion (workshop + part arcs)
 		$R = TOGoS_TS1010_PageUtil::PARTS_OID_ROOT;
 		$ins->execute([$S,'L8','urn:oid:1.3.6.1.4.1.44868.260.400075',$W.'status','data:,retired']);
 		$ins->execute([$S,'L9',$R.'613',$G.'shortDescription','data:,barrel adapter']);
@@ -53,16 +53,16 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 		@rmdir($this->dir);
 	}
 
-	private function run( array $words, $offset = 0, $limit = TOGoS_TS1010_Search::PAGE_SIZE,
+	private function searchRun( array $words, $offset = 0, $limit = TOGoS_TS1010_Search::PAGE_SIZE,
 			array $exclude = [] ) {
-		$reg = new TOGoS_TS1010_Registry(dirname(__DIR__, 4), ['TOGETL_DB' => $this->dbPath]);
+		$reg = new TOGoS_TS1010_Registry(dirname(__DIR__, 5), ['TOGETL_DB' => $this->dbPath]);
 		return TOGoS_TS1010_Search::run(
 			new TOGoS_TS1010_PageUtil($reg), $reg->database,
 			TOGoS_TS1010_Filter_SearchWords::fromStrings($words), $offset, $limit, $exclude);
 	}
 
-	private function exact( array $words, $text ) {
-		$reg = new TOGoS_TS1010_Registry(dirname(__DIR__, 4), ['TOGETL_DB' => $this->dbPath]);
+	private function searchExact( array $words, $text ) {
+		$reg = new TOGoS_TS1010_Registry(dirname(__DIR__, 5), ['TOGETL_DB' => $this->dbPath]);
 		return TOGoS_TS1010_Search::exactMatches(
 			new TOGoS_TS1010_PageUtil($reg), $reg->database,
 			TOGoS_TS1010_Filter_SearchWords::fromStrings($words), $text);
@@ -71,7 +71,7 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 	public function testShorthandIriForms() {
 		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.260.400075',
 			TOGoS_TS1010_Search::shorthandIri('wsproject-400075'),
-			'any WS-family prefix shares the workspool base');
+			'any WS-family prefix shares the workshop base');
 		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.262.45',
 			TOGoS_TS1010_Search::shorthandIri('JARSB-45'), 'pickling jars are their own arc');
 		$this->assertEquals(TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'613',
@@ -87,19 +87,19 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 
 	public function testExactMatchesPromoteNamedThings() {
 		$this->assertEquals(['urn:oid:1.3.6.1.4.1.44868.260.400075'],
-			$this->exact(['wsproject-400075'], 'WSPROJECT-400075'),
+			$this->searchExact(['wsproject-400075'], 'WSPROJECT-400075'),
 			'off-display WS spelling still resolves');
 		$this->assertEquals([TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'613'],
-			$this->exact(['bt013'], 'bt013'),
+			$this->searchExact(['bt013'], 'bt013'),
 			'shorthand and display-name scans agree, deduplicated once');
-		$this->assertEquals([], $this->exact(['wsitem-999999'], 'WSITEM-999999'),
+		$this->assertEquals([], $this->searchExact(['wsitem-999999'], 'WSITEM-999999'),
 			'well-formed but unloaded IDs are not promoted');
-		$this->assertEquals(['urn:alpha'], $this->exact(['alpha', 'widget'], 'Alpha Widget'),
+		$this->assertEquals(['urn:alpha'], $this->searchExact(['alpha', 'widget'], 'Alpha Widget'),
 			'whole-query identity match promotes its subject');
 	}
 
 	public function testRankingIdentityAndOrder() {
-		$result = $this->run(['blo']);
+		$result = $this->searchRun(['blo']);
 		$this->assertEquals(3, $result['total'], 'three subjects carry the word');
 		$this->assertEquals(['urn:alpha', 'urn:beta', 'urn:gamma'],
 			array_column($result['rows'], 'uri'), 'hit-count desc, uri asc as tiebreak');
@@ -112,14 +112,14 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 
 	public function testMultipleWordsAreAndPerSubject() {
 		$this->assertEquals(['urn:alpha'],
-			array_column($this->run(['blo', 'brilliant'])['rows'], 'uri'),
+			array_column($this->searchRun(['blo', 'brilliant'])['rows'], 'uri'),
 			'both words must live on the subject (not necessarily one statement)');
-		$this->assertEquals(0, $this->run(['blo', 'nowhere'])['total']);
-		$this->assertEquals([], $this->run([])['rows'], 'no searchable words short-circuits');
+		$this->assertEquals(0, $this->searchRun(['blo', 'nowhere'])['total']);
+		$this->assertEquals([], $this->searchRun([])['rows'], 'no searchable words short-circuits');
 	}
 
 	public function testSnippetsEscapeMarkAndNamePredicates() {
-		$result = $this->run(['blo']);
+		$result = $this->searchRun(['blo']);
 		$byUri = [];
 		foreach( $result['rows'] as $row ) $byUri[$row['uri']] = $row;
 		$alpha = $byUri['urn:alpha']['snippets'];
@@ -136,7 +136,7 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 	public function testSnippetPrefersMultiWordStatements() {
 		// Only urn:beta carries both words; its content statement matches
 		// BOTH, the alternative-name statement just "beta".
-		$result = $this->run(['blo', 'beta']);
+		$result = $this->searchRun(['blo', 'beta']);
 		$this->assertEquals(['urn:beta'], array_column($result['rows'], 'uri'), 'AND narrows to one subject');
 		$snips = $result['rows'][0]['snippets'];
 		$this->assertEquals('http://rdfs.org/sioc/ns#content', $snips[0]['pred'],
@@ -146,37 +146,37 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 	public function testExcludeKeepsExactSubjectsOutOfTheMentionList() {
 		// urn:alpha is exactly named 'Alpha Widget' AND textually matches it.
 		$this->assertEquals(['urn:alpha'],
-			array_column($this->run(['alpha', 'widget'])['rows'], 'uri'),
+			array_column($this->searchRun(['alpha', 'widget'])['rows'], 'uri'),
 			'in the list before exclusion');
-		$excluded = $this->run(['alpha', 'widget'], 0, TOGoS_TS1010_Search::PAGE_SIZE, ['urn:alpha']);
+		$excluded = $this->searchRun(['alpha', 'widget'], 0, TOGoS_TS1010_Search::PAGE_SIZE, ['urn:alpha']);
 		$this->assertEquals(0, $excluded['total'], 'count drops with the exclusion, not just the rows');
 		$this->assertEquals([], $excluded['rows']);
 		// Multi-page honesty: beta excluded, others remain and total adjusts.
-		$all = $this->run(['blo']);
-		$minus = $this->run(['blo'], 0, TOGoS_TS1010_Search::PAGE_SIZE, ['urn:beta']);
+		$all = $this->searchRun(['blo']);
+		$minus = $this->searchRun(['blo'], 0, TOGoS_TS1010_Search::PAGE_SIZE, ['urn:beta']);
 		$this->assertEquals($all['total'] - 1, $minus['total']);
 		$this->assertFalse(in_array('urn:beta', array_column($minus['rows'], 'uri'), true));
 	}
 
 	public function testLikeMetaCharactersEscapedConsistently() {
-		$hits = $this->run(['100%']);
+		$hits = $this->searchRun(['100%']);
 		$this->assertEquals(1, $hits['total'], 'literal percent matches literal text only');
 		$this->assertEquals(['urn:pct'], array_column($hits['rows'], 'uri'),
 			'rank agrees with count (the ESCAPE-clause regression)');
 		$this->assertEquals(['urn:pct'],
-			array_column($this->run(['a_b'])['rows'], 'uri'),
+			array_column($this->searchRun(['a_b'])['rows'], 'uri'),
 			'underscore stays literal: the axb decoy must not match');
 		$this->assertEquals(['urn:amps', 'urn:gamma'],
-			array_column($this->run(['&'])['rows'], 'uri'),
-			'& is the escape char: matches only literal amperands (two fixtures), never as a wildcard');
+			array_column($this->searchRun(['&'])['rows'], 'uri'),
+			'& is the escape char: matches only literal ampersands (two fixtures), never as a wildcard');
 	}
 
 	public function testPaging() {
-		$page1 = $this->run(['blo'], 0, 2);
+		$page1 = $this->searchRun(['blo'], 0, 2);
 		$this->assertEquals(3, $page1['total'], 'total spans pages');
 		$this->assertEquals(['urn:alpha', 'urn:beta'], array_column($page1['rows'], 'uri'));
-		$page2 = $this->run(['blo'], 2, 2);
+		$page2 = $this->searchRun(['blo'], 2, 2);
 		$this->assertEquals(['urn:gamma'], array_column($page2['rows'], 'uri'));
-		$this->assertEquals([], $this->run(['blo'], 99, 2)['rows'], 'offset past total yields none');
+		$this->assertEquals([], $this->searchRun(['blo'], 99, 2)['rows'], 'offset past total yields none');
 	}
 }

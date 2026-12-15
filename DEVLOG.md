@@ -1301,3 +1301,44 @@ archaeology survives on historical/20261204T17/page-rework):
   "already-escaped-ness" becomes checkable; callers holding
   SearchWords need no Hungarian naming because passing a raw string
   now TypeError-asserts at the collection boundary.
+
+### Subagent review pass: LIKE binding, single-sourcing, test nits (2026-12-14 - TS1010 Qwen)
+
+- Acted on the .temp/20261214T20 review's undisputed items:
+  * A1: LikePattern::sqlClause now BINDS the escape character
+    (LIKE ? ESCAPE ?) -- even `encode("'")` can't corrupt SQL; verified
+    SQLite accepts bound escapes. The type's "unconstructable mistakes"
+    claim is now true of itself.
+  * A2: PartQuery's q/legacy disagreement compares PARSED words
+    (whitespace/case trivia no longer 400s agreeing queries).
+  * A3: ShowSearchPage rejects repeated offset (was silently ignored),
+    same "multiple values not supported yet" wording as q/PartQuery.
+  * B1: PageUtil::parsePartIdName joins partIdName (the inverse's
+    500/600/1000 rules lived twice); Search::shorthandIri delegates.
+    "Workspool" renamed WORKSHOP per owner (that word was S36-side
+    jargon leaking in).
+  * B3: imagesHeading asks files() whether a predicate "contributed a
+    picture" -- same rule as the gallery by construction, not in spirit.
+  * B4/B6/D6: new search-form.php fragment (base.css keeps .searchbar
+    styles; imports page and /search both emitView it); entity-rows'
+    <style> moved to base.css since the fragment can appear twice per
+    page; IN_CHUNK=400 replaces seven bare 400s; exact-cap = EXACT_MAX.
+  * B5: SearchWords::likeClauses()/subjectIn() -- the "AND each word"
+    scaffold lives once; PartFilter's two methods share a
+    restrictToWords(); Search::run's per-word loop noise went with it.
+  * C3/C4/C5/C6/C7: $excludeClause; Search class docblock states the
+    real rank semantics (any-word hits among all-word subjects),
+    nice-head describes status ordering as implemented; unknown-key
+    error lists q AND its legacy alias; "clamp()ed" comment now names
+    max/min; COUNT(*) AS n with a scalar read.
+  * D1-D5, D8: tab-line, "ampersands", SearchTest helpers renamed
+    searchRun/searchExact, stale "empty database" wording, heading
+    test re-worded for LABELS priority plus an invariant test pinning
+    IMAGE_GROUP_LABELS keys == IMAGES, SearchTest registry root 5 (was
+    mixing 4 and 5 conventions).
+- Declined, on review: D7 (the route switch was never alphabetical --
+  flow-ordered first case); C10 (oxfordize($opWord, $items) is a
+  standing owner decision, reviewed and kept with full context).
+  Deferred for discussion: A4 gating, B2 identity-composition, C1
+  (reviewer's "closure rebuilt per comparison" premise was wrong),
+  C2, C8, C9's 1=1, D7.

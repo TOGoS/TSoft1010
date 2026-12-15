@@ -1,7 +1,7 @@
 <?php
-// Whole-database search: form + exact-name promotion (Search::exactMatches)
-// + ranked generic rows (entity-rows fragment) + paging. Landing without
-// ?q is just the form.
+// Whole-database search: shared form (search-form fragment) + exact-name
+// promotion (Search::exactMatches) + ranked generic rows (entity-rows
+// fragment) + paging. Landing without ?q is just the form.
 // @see TOGoS_TS1010_PageAction_ShowSearchPage
 $PU->emitHtmlBoilerplate("Search", $viewVars);
 $searchUrl = $PU->url('/search');
@@ -12,10 +12,6 @@ $first = $offset + 1;
 $last = $offset + count($rows);
 ?>
 <style>
-.searchpage .searchbar { margin: .5rem 0; }
-.searchpage .searchbar input[type=text] { padding: .3rem .5rem; width: 26em; border: 1px solid var(--border, #3b444d); }
-.searchpage .searchbar button { padding: .3rem .8rem; }
-.searchpage .clear { margin-left: .6rem; font-size: .85rem; }
 .searchpage .paging { margin: .8rem 0; font-size: .9rem; }
 .searchpage .paging a { padding: .15rem .6rem; border: 1px solid var(--border, #3b444d);
 	border-radius: .35rem; text-decoration: none; }
@@ -26,14 +22,13 @@ $last = $offset + count($rows);
 .searchpage .exact-match .entityrows > li { border-color: var(--link, #6cb6ff); }
 </style>
 <div class="searchpage">
-<form class="searchbar" method="get" action="<?= $PU->e($searchUrl) ?>">
-	<input type="text" name="q" value="<?= $PU->e($queryText) ?>" autofocus
-		placeholder="search everything: names, descriptions, log text...">
-	<button type="submit">Search</button>
-	<?php if( $queryText !== '' ): ?>
-		<a class="clear" href="<?= $PU->e($searchUrl) ?>">clear</a>
-	<?php endif; ?>
-</form>
+<?php $PU->emitView('search-form', [
+	'action' => $searchUrl,
+	'placeholder' => 'search everything: names, descriptions, log text...',
+	'value' => $queryText,
+	'autofocus' => true,
+	'clearUrl' => $queryText !== '' ? $searchUrl : null,
+]); ?>
 
 <?php if( $queryText === '' ): ?>
 	<p class="muted">Search matches every statement's text across all

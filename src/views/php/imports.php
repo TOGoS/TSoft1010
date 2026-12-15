@@ -1,14 +1,9 @@
 <?php $PU->emitHtmlBoilerplate("Document Imports", $viewVars); ?>
-<style>
-form.home-search { margin: .5rem 0 1rem; }
-form.home-search input[type=text] { padding: .3rem .5rem; width: 26em; border: 1px solid var(--border, #3b444d); }
-form.home-search button { padding: .3rem .8rem; }
-</style>
 
-<form class="home-search" method="get" action="<?= $PU->e($PU->url('/search')) ?>">
-	<input type="text" name="q" placeholder="search everything: names, descriptions, log text...">
-	<button type="submit">Search</button>
-</form>
+<?php $PU->emitView('search-form', [
+	'action' => $PU->url('/search'),
+	'placeholder' => 'search everything: names, descriptions, log text...',
+]); ?>
 
 <?php if( empty($imports) ): ?>
 	<p class="muted">No statements are loaded. Run

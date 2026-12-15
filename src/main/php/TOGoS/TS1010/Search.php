@@ -1,9 +1,9 @@
 <?php
 
 /**
- * Whole-database text search: rank subjects by how many of their statement
- * objects contain every search word, then assemble generic result rows
- * (identity + a few highlighted match snippets).
+ * Whole-database text search: among subjects whose statements together
+ * contain EVERY word, rank by how many statements match ANY word; then
+ * assemble generic result rows (identity + a few highlighted snippets).
  *
  * Word semantics mirror TOGoS_TS1010_PartFilter's (each word must appear in
  * SOME object of the subject, via the togetltext() decoder -- AND across
@@ -27,9 +27,13 @@ class TOGoS_TS1010_Search
 	public const SNIPPET_BEFORE = 60;
 	public const SNIPPET_AFTER = 120;
 
-	/** Workspool OID arcs (display aliases are PageUtil's business). */
-	public const WSITEM_NS = 'urn:oid:1.3.6.1.4.1.44868.260.';
-	public const JARSB_NS = 'urn:oid:1.3.6.1.4.1.44868.262.';
+	/** workshop OID arcs (constants shared with PageUtil's display use). */
+	public const WSITEM_NS = TOGoS_TS1010_PageUtil::WORKSHOP_OID_ROOT;
+	public const JARSB_NS = TOGoS_TS1010_PageUtil::JARSB_OID_ROOT;
+
+	/** Exact-match promotions shown (a name-collision section should stay
+	 *  a header, not a page). */
+	public const EXACT_MAX = 3;
 
 	/** Identity predicates, best label first: explicit names win, then
 	 *  dcterms titles (log entries) and alternatives (the print-log's
@@ -46,21 +50,18 @@ class TOGoS_TS1010_Search
 	 * Resolve a word that has entity-ID FORM (not merely some text) to its
 	 * canonical URI; null when the shape is ambiguous (bare digits, p below
 	 * 1000). Mirrors Scratch38-S0036's shortNameToUri: any WS+-digits shares
-	 * the Workspool base (the family prefix is a class HINT, the type
-	 * refines), JARSB is its own arc, gfm/bt fold into the parts arc's
-	 * 500/600 offsets at exactly the digit counts PageUtil::partIdName
-	 * mints. Existence is the caller's problem -- dangling IDs are worth
-	 * showing too.
+	 * the workshop base (the family prefix is a class HINT, the type
+	 * refines), JARSB is its own arc, part display names invert through
+	 * PageUtil::parsePartIdName (single source for the 500/600/1000 ranges).
+	 * Existence is the caller's problem -- dangling IDs are worth show too.
 	 */
 	public static function shorthandIri( $word ) {
 		$w = strtolower(trim((string)$word)); // search words arrive lowercased
 		$m = [];
 		if( preg_match('/^ws[a-z]+-(\d{1,9})$/', $w, $m) ) return self::WSITEM_NS.$m[1];
 		if( preg_match('/^jarsb-(\d{1,9})$/', $w, $m) ) return self::JARSB_NS.$m[1];
-		if( preg_match('/^gfm(\d{3})$/', $w, $m) ) return TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.(500 + (int)$m[1]);
-		if( preg_match('/^bt(\d{3})$/', $w, $m) ) return TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.(600 + (int)$m[1]);
-		if( preg_match('/^p(\d{4,})$/', $w, $m) ) return TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.$m[1];
-		return null;
+		$digits = TOGoS_TS1010_PageUtil::parsePartIdName($w);
+		return $digits === null ? null : TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.$digits;
 	}
 
 	/**
@@ -101,7 +102,7 @@ class TOGoS_TS1010_Search
 		foreach( $candidates as $c ) {
 			if( in_array($c, $present, true) ) $out[] = $c;
 		}
-		return array_slice($out, 0, 3); // a name collision section should stay a header, not a page
+		return array_slice($out, 0, self::EXACT_MAX);
 	}
 
 	/**
@@ -120,52 +121,43 @@ class TOGoS_TS1010_Search
 		$limit = min(max(1, (int)$limit), self::PAGE_SIZE);
 		$texts = $searchWords->getLiteralTexts();
 
-		// Clause/param pairs from ONE builder: LikePattern emits the ESCAPE
-		// clause and its matching encoding together, so a query here cannot
-		// forget one half (the bug this replaced ranked backslashes).
-		$clauses = $likes = [];
-		foreach( $searchWords->all() as $word ) {
-			list($clause, $like) = TOGoS_TS1010_Filter_LikePattern::containing($word)
-				->sqlClause('togetltext(object)');
-			$clauses[] = $clause;
-			$likes[] = $like;
+		// Clause/param pairs from ONE builder (see LikePattern::sqlClause):
+		// every ESCAPE declaration arrives married to its encoding, so no
+		// query here can forget one half (the bug this replaced ranked
+		// backslashes against percent signs).
+		$likes = $searchWords->likeClauses('togetltext(object)');
+		$anySql = implode(' OR ', array_column($likes, 'sql'));
+		$anyParams = [];
+		$allSql = '';
+		$allParams = [];
+		foreach( $likes as $like ) {
+			$anyParams = array_merge($anyParams, $like['params']);
+			$allSql .= ' AND '.TOGoS_TS1010_Filter_SearchWords::subjectIn($like);
+			$allParams = array_merge($allParams, $like['params']);
 		}
-		$wordIn = function( $i ) use ( $clauses ) {
-			return ' AND subject IN (SELECT DISTINCT subject FROM statement'
-				.' WHERE '.$clauses[$i].')';
-		};
 		// Exclusion clause sits at the end of both queries' WHERE chains, so
 		// its params append last; URIs are bound, never interpolated.
-		$notIn = $exclude
+		$excludeClause = $exclude
 			? ' AND subject NOT IN ('.implode(',', array_fill(0, count($exclude), '?')).')' : '';
 
 		// Total matching subjects (each word somewhere on the subject), for
 		// the count line and pagination bounds.
-		$sql = 'SELECT COUNT(*) FROM (SELECT subject FROM statement WHERE 1=1';
-		$params = [];
-		foreach( $likes as $i => $unused ) {
-			$sql .= $wordIn($i);
-			$params[] = $likes[$i];
-		}
-		$sql .= $notIn.' GROUP BY subject)';
-		$params = array_merge($params, $exclude);
-		$counts = $db->fetchAll($sql, $params);
-		$total = (int)($counts[0]['COUNT(*)'] ?? 0);
+		$rows = $db->fetchAll(
+			'SELECT COUNT(*) AS n FROM (SELECT subject FROM statement WHERE 1=1'
+			.$allSql.$excludeClause.' GROUP BY subject)',
+			array_merge($allParams, $exclude));
+		$total = (int)($rows[0]['n'] ?? 0);
 		if( $total === 0 || $offset >= $total ) return ['total'=>$total, 'rows'=>[]];
 
 		// Rank: statements matching ANY word counted per subject (hits),
 		// restricted to subjects carrying EVERY word somewhere.
-		$sql = 'SELECT subject, COUNT(*) hits FROM statement'
-			.' WHERE ('.implode(' OR ', $clauses).')';
-		$params = $likes;
-		foreach( $likes as $i => $unused ) {
-			$sql .= $wordIn($i);
-			$params[] = $likes[$i];
-		}
-		$sql .= $notIn.' GROUP BY subject ORDER BY hits DESC, subject LIMIT '.
-			$limit.' OFFSET '.$offset; // ints: clamp()ed above, not user SQL
-		$params = array_merge($params, $exclude);
-		$subjects = array_column($db->fetchAll($sql, $params), 'subject');
+		$subjects = array_column($db->fetchAll(
+			'SELECT subject, COUNT(*) AS hits FROM statement'
+			.' WHERE ('.$anySql.')'.$allSql.$excludeClause
+			.' GROUP BY subject ORDER BY hits DESC, subject LIMIT '
+			.$limit.' OFFSET '.$offset, // max/min-bounded ints above, never user SQL
+			array_merge($anyParams, $allParams, $exclude)),
+			'subject');
 		return ['total'=>$total, 'rows'=>self::resultRows($pu, $db, $subjects, $texts)];
 	}
 
@@ -178,7 +170,7 @@ class TOGoS_TS1010_Search
 			array $subjects, array $words ) {
 		if( !$subjects ) return [];
 		$statements = [];
-		foreach( array_chunk($subjects, 400) as $chunk ) {
+		foreach( array_chunk($subjects, TOGoS_TS1010_Parts::IN_CHUNK) as $chunk ) {
 			$in = implode(',', array_fill(0, count($chunk), '?'));
 			$rows = $db->fetchAll(
 				"SELECT subject, predicate, object FROM statement WHERE subject IN ($in)",

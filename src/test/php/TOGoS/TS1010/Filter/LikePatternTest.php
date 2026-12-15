@@ -32,12 +32,21 @@ class TOGoS_TS1010_Filter_LikePatternTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testSqlClauseEmitsMatchingPair() {
-		list($sql, $param) = TOGoS_TS1010_Filter_LikePattern::containing(
+		list($sql, $params) = TOGoS_TS1010_Filter_LikePattern::containing(
 			new TOGoS_TS1010_Filter_SearchWord('100%'))
 			->sqlClause('togetltext(object)');
-		$this->assertEquals("togetltext(object) LIKE ? ESCAPE '&'", $sql,
-			'the ESCAPE literal comes from the same argument as the encoding');
-		$this->assertEquals('%100&%%', $param);
+		$this->assertEquals("togetltext(object) LIKE ? ESCAPE ?", $sql,
+			'the ESCAPE declaration comes from the same argument as the encoding -- bound');
+		$this->assertEquals(['%100&%%', '&'], $params, 'pattern then escape char, in clause order');
+		$quote = TOGoS_TS1010_Filter_LikePattern::containing(
+			new TOGoS_TS1010_Filter_SearchWord('x'))->sqlClause('c', "'");
+		$this->assertEquals("c LIKE ? ESCAPE ?", $quote[0],
+			"a quote escape char is bound, so it cannot corrupt the SQL (A1)");
+		$this->assertEquals(['%x%', "'"], $quote[1]);
+		list($nullEsc, $nullParams) = TOGoS_TS1010_Filter_LikePattern::containing(
+			new TOGoS_TS1010_Filter_SearchWord('plain'))->sqlClause('c', null);
+		$this->assertEquals('c LIKE ?', $nullEsc, 'null escape emits no ESCAPE clause');
+		$this->assertEquals(['%plain%'], $nullParams);
 	}
 
 	public function testEscapeCharValidation() {

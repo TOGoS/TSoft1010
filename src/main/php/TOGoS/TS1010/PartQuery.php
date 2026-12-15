@@ -36,7 +36,11 @@ class TOGoS_TS1010_PartQuery
 		// 'q' is the generic search-word param (the /search page's name); the
 		// derived-value key stays accepted as the legacy spelling of itself.
 		$qWords = $q->scalar($params, 'q');
-		if( $qWords !== null && $words !== null && trim($qWords) !== trim($words) ) {
+		if( $qWords !== null && $words !== null
+			// compare PARSED words, so whitespace/case trivia of the two
+			// spellings cannot disagree when their queries cannot.
+			&& TOGoS_TS1010_PartFilter::of(null, $qWords)->words()->getLiteralTexts()
+				!== TOGoS_TS1010_PartFilter::of(null, $words)->words()->getLiteralTexts() ) {
 			throw new TOGoS_TS1010_BadRequestException(
 				"q and \$anyText:containsWords disagree; send one or the other");
 		}
@@ -49,7 +53,7 @@ class TOGoS_TS1010_PartQuery
 			if( $key[0] === '$' || strpos($key, ':') !== false || strpos($key, '.') !== false ) {
 				throw new TOGoS_TS1010_BadRequestException(
 					"Unknown filter/presentation parameter '{$key}'; supported: type, ".
-					'q, $format.layout ('.implode('|', self::LAYOUTS).')');
+					'q (or its alias $anyText:containsWords), $format.layout ('.implode('|', self::LAYOUTS).')');
 			}
 			// other bare params are none of this layer's business
 		}

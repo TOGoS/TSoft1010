@@ -86,7 +86,7 @@ class TOGoS_TS1010_Prints
 		$nodesByEntry = [];
 		$entries = [];
 		$uris = array_keys($uris);
-		foreach( array_chunk($uris, 400) as $chunk ) {
+		foreach( array_chunk($uris, TOGoS_TS1010_Parts::IN_CHUNK) as $chunk ) {
 			$in = implode(',', array_fill(0, count($chunk), '?'));
 			$rows = $db->fetchAll(
 				"SELECT subject, predicate, object FROM statement WHERE subject IN ($in)",
@@ -107,7 +107,7 @@ class TOGoS_TS1010_Prints
 		$allNodes = [];
 		foreach( $nodesByEntry as $nodes ) foreach( $nodes as $n ) $allNodes[$n] = true;
 		$partOfNode = [];
-		foreach( array_chunk(array_keys($allNodes), 400) as $chunk ) {
+		foreach( array_chunk(array_keys($allNodes), TOGoS_TS1010_Parts::IN_CHUNK) as $chunk ) {
 			$in = implode(',', array_fill(0, count($chunk), '?'));
 			foreach( $db->fetchAll(
 				"SELECT subject, object FROM statement WHERE predicate = ? AND subject IN ($in)",
@@ -119,7 +119,7 @@ class TOGoS_TS1010_Prints
 
 		// Hop two: items produced by these entries (inbound wasGeneratedBy).
 		$producedBy = [];
-		foreach( array_chunk($uris, 400) as $chunk ) {
+		foreach( array_chunk($uris, TOGoS_TS1010_Parts::IN_CHUNK) as $chunk ) {
 			$in = implode(',', array_fill(0, count($chunk), '?'));
 			foreach( $db->fetchAll(
 				"SELECT subject, object FROM statement WHERE predicate = ? AND object IN ($in)",
@@ -137,7 +137,7 @@ class TOGoS_TS1010_Prints
 		foreach( $partOfNode as $part ) $allXref[$part] = true;
 		$known = [];
 		$allXref = array_keys($allXref);
-		foreach( array_chunk($allXref, 400) as $chunk ) {
+		foreach( array_chunk($allXref, TOGoS_TS1010_Parts::IN_CHUNK) as $chunk ) {
 			$in = implode(',', array_fill(0, count($chunk), '?'));
 			foreach( $db->fetchAll("SELECT DISTINCT subject FROM statement WHERE subject IN ($in)", $chunk) as $r ) {
 				$known[$r['subject']] = true;
@@ -148,7 +148,7 @@ class TOGoS_TS1010_Prints
 		// what the part looks like without a visit to the part page.
 		$renders = [];
 		$renderPred = TOGoS_TS1010_Parts::PARTS.'openscadRendering';
-		foreach( array_chunk(array_keys($known), 400) as $chunk ) {
+		foreach( array_chunk(array_keys($known), TOGoS_TS1010_Parts::IN_CHUNK) as $chunk ) {
 			$in = implode(',', array_fill(0, count($chunk), '?'));
 			$rows = $db->fetchAll(
 				"SELECT subject, object FROM statement WHERE predicate = ? AND subject IN ($in)",

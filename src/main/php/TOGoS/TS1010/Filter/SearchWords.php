@@ -42,4 +42,27 @@ class TOGoS_TS1010_Filter_SearchWords
 	public function toUserQueryText() { return implode(' ', $this->getLiteralTexts()); }
 
 	public function isEmpty() { return !$this->words; }
+
+	/**
+	 * Per-word containment clauses, ready to AND together: one
+	 * ['sql'=>, 'params'=>string[]] entry per word (sqlClause's pair, so
+	 * every ESCAPE declaration rides with its encoding). Order matches
+	 * all()/getLiteralTexts().
+	 * @return array[]
+	 */
+	public function likeClauses( $textExpr ) {
+		$out = [];
+		foreach( $this->words as $word ) {
+			list($sql, $params) = TOGoS_TS1010_Filter_LikePattern::containing($word)
+				->sqlClause($textExpr);
+			$out[] = ['sql'=>$sql, 'params'=>$params];
+		}
+		return $out;
+	}
+
+	/** One likeClauses() entry as a subject-restriction IN-clause. */
+	public static function subjectIn( array $like ) {
+		return 'subject IN (SELECT DISTINCT subject FROM statement'
+			.' WHERE '.$like['sql'].')';
+	}
 }

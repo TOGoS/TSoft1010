@@ -79,16 +79,18 @@ class TOGoS_TS1010_Filter_LikePattern
 	}
 
 	/**
-	 * [sql, parameter] for `$column LIKE ? [ESCAPE 'x']`. THE SANCTIONED
-	 * CALL SHAPE: the clause text and the encoding agree by construction,
-	 * both derived from the one $escapeCharacter argument.
+	 * [sql, params] for `$column LIKE ? [ESCAPE ?]`. THE SANCTIONED CALL
+	 * SHAPE: the clause text and the encoding agree by construction, both
+	 * derived from the one $escapeCharacter argument -- and the escape
+	 * character is BOUND, not interpolated, so even a quote-character
+	 * escape could not corrupt the SQL. params holds the pattern (and the
+	 * escape character, when one was used), in clause order.
 	 */
 	public function sqlClause( $column, $escapeCharacter = '&' ) {
 		$pattern = $this->encode($escapeCharacter);
-		$sql = $column.' LIKE ?';
-		if( $escapeCharacter !== null ) {
-			$sql .= " ESCAPE '".$escapeCharacter."'";
+		if( $escapeCharacter === null ) {
+			return [$column.' LIKE ?', [$pattern]];
 		}
-		return [$sql, $pattern];
+		return [$column.' LIKE ? ESCAPE ?', [$pattern, $escapeCharacter]];
 	}
 }

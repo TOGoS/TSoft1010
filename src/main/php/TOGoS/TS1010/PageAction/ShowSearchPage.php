@@ -15,16 +15,24 @@ class TOGoS_TS1010_PageAction_ShowSearchPage extends TOGoS_TS1010_PageAction
 	protected function getTemplateName() { return 'search'; }
 
 	protected function getTemplateParameters() {
+		// Repeated params mirror PartQuery::scalar's 400 wording; both
+		// fold-to-array params (q, offset) refuse rather than half-ignore.
 		$raw = $this->queryParams['q'] ?? '';
 		if( is_array($raw) ) {
-			throw new TOGoS_TS1010_BadRequestException("Parameter 'q' repeated; one query per search");
+			throw new TOGoS_TS1010_BadRequestException(
+				"Parameter 'q' repeated; multiple values not supported yet");
 		}
 		$raw = trim(is_string($raw) ? $raw : '');
 		$filter = TOGoS_TS1010_PartFilter::of(null, $raw);
 		$words = $filter->words();
 		$offset = 0;
-		if( isset($this->queryParams['offset']) && !is_array($this->queryParams['offset']) ) {
-			$offset = max(0, (int)$this->queryParams['offset']);
+		if( isset($this->queryParams['offset']) ) {
+			$offsetRaw = $this->queryParams['offset'];
+			if( is_array($offsetRaw) ) {
+				throw new TOGoS_TS1010_BadRequestException(
+					"Parameter 'offset' repeated; multiple values not supported yet");
+			}
+			$offset = max(0, (int)$offsetRaw);
 		}
 		// Exact matches first: their subjects are excluded from the mention
 		// list below (one keyed set, split by role -- the dedup model,

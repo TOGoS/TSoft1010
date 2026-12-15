@@ -38,6 +38,9 @@ class TOGoS_TS1010_Parts
 	/** Chain-walk depth cap; branches stop the walk (see obsoletedByLinks). */
 	public const OBSOLETE_CHAIN_MAX = 10;
 
+	/** Batch size for IN()-chunked statement fetches (Parts, Prints, Search). */
+	public const IN_CHUNK = 400;
+
 	// Short display labels for rdf:type objects, for the "Part Set · <uri>" line.
 	// Unknown types fall back to their last URI segment.
 	public const TYPE_LABELS = [
@@ -296,7 +299,7 @@ class TOGoS_TS1010_Parts
 		}
 		if( $refs ) {
 			$facets = [];
-			foreach( array_chunk($refs, 400) as $chunk ) {
+			foreach( array_chunk($refs, self::IN_CHUNK) as $chunk ) {
 				$in = implode(',', array_fill(0, count($chunk), '?'));
 				$rows = $db->fetchAll(
 					'SELECT subject, predicate, object FROM statement'
@@ -383,12 +386,11 @@ class TOGoS_TS1010_Parts
 		$labels = [];
 		// IMAGE_GROUP_LABELS order, not IMAGES order: the heading lists
 		// specific groups before generic ones regardless of predicate order.
-		foreach( self::IMAGE_GROUP_LABELS as $p => $label ) {
+		// files() decides "contributed a picture" (http head after pipeline
+		// splitting), the same rule the gallery renders -- one source.
+		foreach( self::IMAGE_GROUP_LABELS as $predicate => $label ) {
 			if( in_array($label, $labels, true) ) continue;
-			foreach( ($byPred[$p] ?? []) as $object ) {
-				list($head, $tail) = TOGoS_TS1010_PageUtil::splitPipeline($object);
-				if( self::isHttp($head) ) { $labels[] = $label; break; }
-			}
+			if( self::files($byPred, [$predicate]) ) $labels[] = $label;
 		}
 		if( !$labels ) return 'Pictures';
 		$surplus = count($labels) > 3;

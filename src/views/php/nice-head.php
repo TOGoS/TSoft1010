@@ -9,7 +9,8 @@
 	edges are the about page's business, not this header's. ($summary is
 	a raw IDB-ref literal; $texts are Parts::proseBlocks() triples — each
 	block's embedded media type wins over $fallbackType; $statuses are
-	Parts::statusClaims() rows, newest-history-first.
+	Parts::statusClaims() rows: undated direct claim first, then dated
+	observations newest-first, undated observation refs last.
 	$memberOf/$seeAlso are
 	['label','url'|null,'pending'] pairs; $images/$downloads/$links are
 	['url','name','pending'] pairs. A non-null 'pending' pipeline tail is
