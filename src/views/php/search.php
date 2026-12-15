@@ -6,7 +6,7 @@
 $PU->emitHtmlBoilerplate("Search", $viewVars);
 $searchUrl = $PU->url('/search');
 $pageLink = function( $offset ) use ( $PU, $searchUrl, $words ) {
-	return $PU->e($searchUrl.'?'.http_build_query(['q' => $words->asQueryText(), 'offset' => $offset]));
+	return $PU->e($searchUrl.'?'.http_build_query(['q' => $words->toUserQueryText(), 'offset' => $offset]));
 };
 $first = $offset + 1;
 $last = $offset + count($rows);
@@ -49,11 +49,11 @@ $last = $offset + count($rows);
 	<?php endif; ?>
 	<?php if( $total === 0 ): ?>
 		<p class="muted">No <?= $exact ? 'other ' : '' ?>subjects mention
-			<code><?= $PU->e($words->asQueryText()) ?></code>.</p>
+			<code><?= $PU->e($words->toUserQueryText()) ?></code>.</p>
 	<?php else: ?>
 	<p class="muted"><?php if( $exact ): ?>Mentions: <?php endif; ?>Subjects <?= $PU->e($first) ?>&ndash;<?= $PU->e($last) ?>
 		of <?= $PU->e($total) ?> matching
-		<code><?= $PU->e($words->asQueryText()) ?></code> (ranked by match count).</p>
+		<code><?= $PU->e($words->toUserQueryText()) ?></code> (ranked by match count).</p>
 		<?php $PU->emitView('entity-rows', ['rows' => $rows]); ?>
 		<p class="paging">
 			<?php if( $offset > 0 ): ?>

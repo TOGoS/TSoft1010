@@ -67,11 +67,11 @@ class TOGoS_TS1010_PartQueryTest extends TOGoS_SimplerTest_TestCase
 
 	public function testQKeyIsTheGenericSpelling() {
 		$q = TOGoS_TS1010_PartQuery::fromParams(['q' => 'Filament Port']);
-		$this->assertEquals(['filament', 'port'], $q->filter()->words()->literalTexts(),
+		$this->assertEquals(['filament', 'port'], $q->filter()->words()->getLiteralTexts(),
 			'q parses like the legacy key');
 		$both = TOGoS_TS1010_PartQuery::fromParams([
 			'q' => 'spool', '$anyText:containsWords' => 'spool']);
-		$this->assertEquals(['spool'], $both->filter()->words()->literalTexts(), 'agreeing spellings coexist');
+		$this->assertEquals(['spool'], $both->filter()->words()->getLiteralTexts(), 'agreeing spellings coexist');
 		$this->expect400(['q' => 'a', '$anyText:containsWords' => 'b'],
 			'disagree', 'conflicting spellings 400');
 	}

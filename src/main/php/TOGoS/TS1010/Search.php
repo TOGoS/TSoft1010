@@ -75,7 +75,7 @@ class TOGoS_TS1010_Search
 			TOGoS_TS1010_Filter_SearchWords $words, $queryText ) {
 		$candidates = [];
 		foreach( $words->all() as $word ) {
-			$iri = self::shorthandIri($word->literalText());
+			$iri = self::shorthandIri($word->getLiteralText());
 			if( $iri !== null ) $candidates[] = $iri;
 		}
 		$q = trim((string)$queryText);
@@ -118,7 +118,7 @@ class TOGoS_TS1010_Search
 		if( $searchWords->isEmpty() ) return ['total'=>0, 'rows'=>[]];
 		$offset = max(0, (int)$offset);
 		$limit = min(max(1, (int)$limit), self::PAGE_SIZE);
-		$texts = $searchWords->literalTexts();
+		$texts = $searchWords->getLiteralTexts();
 
 		// Clause/param pairs from ONE builder: LikePattern emits the ESCAPE
 		// clause and its matching encoding together, so a query here cannot

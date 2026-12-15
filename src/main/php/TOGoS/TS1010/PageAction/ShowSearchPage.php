@@ -33,7 +33,7 @@ class TOGoS_TS1010_PageAction_ShowSearchPage extends TOGoS_TS1010_PageAction
 			? []
 			: TOGoS_TS1010_Search::exactMatches($this->pageUtil, $this->database, $words, $raw);
 		$exact = TOGoS_TS1010_Search::resultRows(
-			$this->pageUtil, $this->database, $exactUris, $words->literalTexts());
+			$this->pageUtil, $this->database, $exactUris, $words->getLiteralTexts());
 		$result = $words->isEmpty()
 			? ['total'=>0, 'rows'=>[]]
 			: TOGoS_TS1010_Search::run($this->pageUtil, $this->database, $words, $offset,

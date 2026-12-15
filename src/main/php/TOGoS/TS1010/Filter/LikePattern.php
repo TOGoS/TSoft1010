@@ -59,7 +59,7 @@ class TOGoS_TS1010_Filter_LikePattern
 		$out = '';
 		foreach( $this->components as $c ) {
 			if( $c instanceof TOGoS_TS1010_Filter_Wildcard ) { $out .= '%'; continue; }
-			$text = $c->literalText();
+			$text = $c->getLiteralText();
 			if( $escapeCharacter === null ) {
 				if( strpbrk($text, '%_') !== false ) {
 					throw new LogicException(

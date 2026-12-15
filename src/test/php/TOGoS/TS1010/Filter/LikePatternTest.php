@@ -50,6 +50,26 @@ class TOGoS_TS1010_Filter_LikePatternTest extends TOGoS_SimplerTest_TestCase
 		}
 	}
 
+	public function testWrappersUseOnlyDeclaredProperties() {
+		// A rename once left SearchWord's constructor assigning an
+		// UNDECLARED $this->getLiteralText: tests stayed green (read and
+		// write matched) while every construction emitted a PHP 8.2+
+		// dynamic-property deprecation. isDefault() tells declared from
+		// dynamic, which get_object_vars() from outside would not.
+		$objects = [
+			new TOGoS_TS1010_Filter_SearchWord('w'),
+			TOGoS_TS1010_Filter_SearchWords::fromStrings(['a', 'b']),
+			TOGoS_TS1010_Filter_LikePattern::containing(new TOGoS_TS1010_Filter_SearchWord('w')),
+			TOGoS_TS1010_Filter_Wildcard::any(),
+		];
+		foreach( $objects as $o ) {
+			foreach( (new ReflectionObject($o))->getProperties() as $rp ) {
+				$this->assertTrue($rp->isDefault(),
+					get_class($o).'::'.$rp->getName().' is declared, not dynamic');
+			}
+		}
+	}
+
 	public function testWrappersRejectSmuggling() {
 		$threw = false;
 		try { new TOGoS_TS1010_Filter_LikePattern(['%trusted%']); }

@@ -120,7 +120,7 @@ class TOGoS_TS1010_PartFilter
 	public function describe() {
 		$bits = [];
 		if( $this->typeTerm !== null ) $bits[] = 'type='.$this->typeTerm;
-		if( !$this->words->isEmpty() ) $bits[] = 'q='.$this->words->asQueryText();
+		if( !$this->words->isEmpty() ) $bits[] = 'q='.$this->words->toUserQueryText();
 		return implode(' & ', $bits);
 	}
 }

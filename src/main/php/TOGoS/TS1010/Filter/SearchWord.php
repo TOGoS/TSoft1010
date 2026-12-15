@@ -20,5 +20,5 @@ class TOGoS_TS1010_Filter_SearchWord
 		$this->literalText = $literalText;
 	}
 
-	public function literalText() { return $this->literalText; }
+	public function getLiteralText() { return $this->literalText; }
 }

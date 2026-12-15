@@ -36,10 +36,10 @@ class TOGoS_TS1010_Filter_SearchWords
 	public function all() { return $this->words; }
 
 	/** @return string[] the literal texts, for display and text-snippet work. */
-	public function literalTexts() { return array_map(function( $w ) { return $w->literalText(); }, $this->words); }
+	public function getLiteralTexts() { return array_map(function( $w ) { return $w->getLiteralText(); }, $this->words); }
 
 	/** The words joined for echoing back as a query. */
-	public function asQueryText() { return implode(' ', $this->literalTexts()); }
+	public function toUserQueryText() { return implode(' ', $this->getLiteralTexts()); }
 
 	public function isEmpty() { return !$this->words; }
 }

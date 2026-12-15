@@ -22,7 +22,7 @@ class TOGoS_TS1010_PageAction_ShowPartsPage extends TOGoS_TS1010_PageAction
 		$viewVars = [
 			'query' => $query,
 			'filter' => $filter,
-			'searchWords' => $filter->words()->asQueryText(),
+			'searchWords' => $filter->words()->toUserQueryText(),
 		];
 		if( $query->layout() === 'list' ) {
 			$viewVars['rows'] = TOGoS_TS1010_Parts::partRows($this->database, $subjectsSql, $params);
