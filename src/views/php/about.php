@@ -6,7 +6,7 @@
 // @see TOGoS_TS1010_PageAction_ShowAboutPage
 ?>
 <?php
-$pid = $PU->shortUri($uri);
+$pid = $displayUri ?? $PU->shortUri($uri);
 $PU->emitHtmlBoilerplate(trim($pid.(($view === 'nice' && !empty($heading) && $heading !== $pid) ? ' · '.$heading : '')), $viewVars);
 ?>
 <?php if( $view === 'statements' ): ?>

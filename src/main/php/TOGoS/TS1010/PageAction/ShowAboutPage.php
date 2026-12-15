@@ -35,6 +35,7 @@ class TOGoS_TS1010_PageAction_ShowAboutPage extends TOGoS_TS1010_PageAction
 			return [
 				'view' => $view,
 				'uri' => $entity->uri,
+				'displayUri' => $this->pageUtil->displayUri($entity->uri, $entity->byPred[TOGoS_TS1010_Parts::RDF_TYPE] ?? []),
 				'byPredicate' => $entity->outboundByPredicate(),
 				'count' => count($entity->rows),
 				'inboundByPredicate' => $entity->inboundByPredicate(),

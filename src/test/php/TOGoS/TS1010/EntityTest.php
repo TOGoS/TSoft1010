@@ -48,6 +48,9 @@ class TOGoS_TS1010_EntityTest extends TOGoS_SimplerTest_TestCase
 		$ins->execute([$S,'L14',$SB.'o2',$RS,'data:,tabled']);
 		$ins->execute([$S,'L15',$SB.'o2',$RT,'data:,2023Q4|togetl:quarter']);
 		$ins->execute([$S,'L16',$R.'2121',$W.'status',$SB.'o3']);
+		// a typed .260 subject for the type-family display name
+		$ins->execute([$S,'L17','urn:oid:1.3.6.1.4.1.44868.260.201721',
+			TOGoS_TS1010_Parts::RDF_TYPE, $W.'Project']);
 		unset($pdo);
 	}
 
@@ -82,6 +85,14 @@ class TOGoS_TS1010_EntityTest extends TOGoS_SimplerTest_TestCase
 			'only reified claims name an observation node');
 		$none = $this->describe('2118')['statuses'];
 		$this->assertEquals([], $none, 'no status statements means no chips');
+	}
+
+	public function testDescribeCarriesTypeAwareDisplayUri() {
+		$reg = new TOGoS_TS1010_Registry(dirname(__DIR__, 4), ['TOGETL_DB' => $this->dbPath]);
+		$entity = new TOGoS_TS1010_Entity($reg->database, 'urn:oid:1.3.6.1.4.1.44868.260.201721');
+		$d = $entity->describe(new TOGoS_TS1010_PageUtil($reg));
+		$this->assertEquals('WSPROJECT-201721', $d['displayUri'], 'the bundle names by type family');
+		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.260.201721', $d['uri'], 'the raw URI travels alongside');
 	}
 
 	public function testObsoletedByChains() {

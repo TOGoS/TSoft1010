@@ -1471,3 +1471,29 @@ archaeology survives on historical/20261204T17/page-rework):
   wrong twice over -- the h1 title renders the same text as the old
   nav entry. Anchored on '>Search</a>' instead: only anchors close
   with </a>.
+
+### WS display names follow the rdf:type family (2026-12-15 - TS1010 Qwen)
+
+- Every .260 subject displayed as WSITEM-, because displayPrefixes
+  maps the arc to one label; but S36's identity rule is "the prefix
+  hints the class, the type refines it" -- so on the way OUT the type
+  should pick the prefix. WSPROJECT-201721 was titled WSITEM-201721.
+- PageUtil::WS_FAMILY_BY_TYPE (Project/Task/Order/Batch/ItemBatch/
+  CoatApplication/SandingOperation/WorkshopActivity -> WSPROJECT-,
+  WSTASK-, WSORDER-, WSBATCH-, WSEVENT-) + displayUri(uri, types):
+  family by first matching type, WSITEM- fallback for unknown types
+  AND for plain shortUri call sites (refLinks, chips) that never load
+  types -- explicit second method rather than an optional shortUri
+  parameter, so "did this caller have types?" stays visible at the
+  call. Non-.260 and digit-less tails (e.g. #p180 fragments) pass
+  through to shortUri untouched.
+- Wired where types are already loaded: Entity::describe ships
+  'displayUri' (about.php's page-title pid + entity-rows label/rowid
+  chips), ShowAboutPage's statements branch likewise. The entity page's
+  raw <code> identity line stays the full URI by design.
+- Event families are enumerated, not subclass-derived: instance
+  streams stay ontology-free (round 29), so there is no class tree to
+  consult at render time; a new activity type needs a map line.
+- Live census check: 201721 Project -> WSPROJECT, 200251 Task ->
+  WSTASK, 300377 Order -> WSORDER, 2066 Batch -> WSBATCH, 300010
+  CoatApplication -> WSEVENT, 400050 Organism -> WSITEM.

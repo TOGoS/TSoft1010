@@ -94,7 +94,7 @@ class TOGoS_TS1010_Search
 	 * @param string[] $exclude subjects to leave out of the mention list
 	 *   (the exact-match promotion above it), so nothing shows twice.
 	 * @return array ['total'=>int, 'rows'=>row[]] where row is
-	 *   ['uri','name'=>string|null,'typeLabel'=>string|null,'thumb'=>string|null,
+	 *   ['uri','displayUri','name'=>string|null,'typeLabel'=>string|null,'thumb'=>string|null,
 	 *    'snippets'=>['pred'=>uri,'html'=>escaped-with-marks][]]
 	 */
 	public static function run( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db,
@@ -170,6 +170,7 @@ class TOGoS_TS1010_Search
 			$thumbs = TOGoS_TS1010_Parts::files($byPred, TOGoS_TS1010_Parts::IMAGES);
 			$out[] = [
 				'uri' => $uri,
+				'displayUri' => $pu->displayUri($uri, $byPred[TOGoS_TS1010_Parts::RDF_TYPE] ?? []),
 				'name' => $name,
 				'typeLabel' => TOGoS_TS1010_Parts::typeLabel($byPred),
 				'thumb' => $thumbs[0]['url'] ?? null,

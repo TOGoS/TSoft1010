@@ -194,6 +194,26 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 		}
 	}
 
+	public function testDisplayUriUsesTypeFamilies() {
+		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
+		$U = 'urn:oid:1.3.6.1.4.1.44868.260.';
+		$W = 'tag:nuke24.net,2026-11:work:';
+		$this->assertEquals('WSPROJECT-201721', $pu->displayUri($U.'201721', [$W.'Project']));
+		$this->assertEquals('WSTASK-61', $pu->displayUri($U.'61', [$W.'Task']));
+		$this->assertEquals('WSORDER-100640', $pu->displayUri($U.'100640', [$W.'Order']));
+		$this->assertEquals('WSBATCH-5', $pu->displayUri($U.'5', [$W.'ItemBatch']), 'ItemBatch shares the batch family');
+		$this->assertEquals('WSEVENT-400001', $pu->displayUri($U.'400001', [$W.'CoatApplication']));
+		$this->assertEquals('WSPROJECT-3', $pu->displayUri($U.'3', [$W.'StainedItem', $W.'Project']),
+			'types scan until one carries a family');
+		$this->assertEquals('WSITEM-400050', $pu->displayUri($U.'400050', [$W.'Organism']),
+			'known type, no family: falls back');
+		$this->assertEquals('WSITEM-7', $pu->displayUri($U.'7'), 'no types loaded: falls back');
+		$this->assertEquals('bt013', $pu->displayUri(TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'613', [$W.'Project']),
+			'non-workshop URIs are untouched by types');
+		$this->assertEquals('WSITEM-400050#p180', $pu->displayUri($U.'400050#p180', [$W.'Project']),
+			'page fragments are not pure digits; shortUri handles them');
+	}
+
 	public function testPrintLogDisplayPrefixes() {
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		$this->assertEquals('print:20231027T2200-KM',

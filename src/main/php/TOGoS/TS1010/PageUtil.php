@@ -17,6 +17,25 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	public const WORKSHOP_OID_ROOT = 'urn:oid:1.3.6.1.4.1.44868.260.';
 	public const JARSB_OID_ROOT = 'urn:oid:1.3.6.1.4.1.44868.262.';
 
+	/**
+	 * WS-family prefixes for workshop (.260) subjects, chosen by their
+	 * rdf:type -- the mirror of Scratch38-S0036's rule that any WS+-digits
+	 * mints onto the shared base and the prefix only HINTS the class.
+	 * Unknown types (and untyped subjects) display as WSITEM-. Event
+	 * families are enumerated here because instance streams stay
+	 * ontology-free: no subclass lookup available to generalize it.
+	 */
+	public const WS_FAMILY_BY_TYPE = [
+		TOGoS_TS1010_Parts::WORK.'Project' => 'WSPROJECT-',
+		TOGoS_TS1010_Parts::WORK.'Task' => 'WSTASK-',
+		TOGoS_TS1010_Parts::WORK.'Order' => 'WSORDER-',
+		TOGoS_TS1010_Parts::WORK.'Batch' => 'WSBATCH-',
+		TOGoS_TS1010_Parts::WORK.'ItemBatch' => 'WSBATCH-',
+		TOGoS_TS1010_Parts::WORK.'CoatApplication' => 'WSEVENT-',
+		TOGoS_TS1010_Parts::WORK.'SandingOperation' => 'WSEVENT-',
+		TOGoS_TS1010_Parts::WORK.'WorkshopActivity' => 'WSEVENT-',
+	];
+
 	/** Display-only prefix compression; keys are prefixes, values short forms.
 	 *  First-match wins, so longer prefixes must come before their parents. */
 	protected static $displayPrefixes = [
@@ -388,6 +407,27 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 			if( strpos($uri, $prefix) === 0 ) return $short.substr($uri, strlen($prefix));
 		}
 		return $uri;
+	}
+
+	/**
+	 * shortUri() plus workshop family refinement: a .260 URI is named by
+	 * whichever of its rdf:types carries a WS family (WSPROJECT-, WSTASK-,
+	 * ...), falling back to WSITEM- for unknown or unloaded types. Callers
+	 * that have types loaded (entity pages, search rows) pass them;
+	 * everything else keeps calling plain shortUri().
+	 */
+	public function displayUri( $uri, array $types = [] ) {
+		if( strpos($uri, self::WORKSHOP_OID_ROOT) === 0 ) {
+			$tail = substr($uri, strlen(self::WORKSHOP_OID_ROOT));
+			if( preg_match('/^\d+$/', $tail) ) {
+				foreach( $types as $type ) {
+					$family = self::WS_FAMILY_BY_TYPE[$type] ?? null;
+					if( $family !== null ) return $family.$tail;
+				}
+				return 'WSITEM-'.$tail;
+			}
+		}
+		return $this->shortUri($uri);
 	}
 
 	/**
