@@ -46,6 +46,22 @@ class TOGoS_TS1010_PartFilterTest extends TOGoS_SimplerTest_TestCase
 		return $out;
 	}
 
+	public function testWordsOnlySqlMatchesLiteralsLikeSubjectsSql() {
+		// The group-chips path drifted once (str_replace landed on
+		// subjectsSql but not this method); pin shared semantics.
+		$pdo = $this->db();
+		$this->row($pdo, 'S', 'g1', 'tag:nuke24.net,2026-11:general:name',
+			'data:,ratio%20100%25%20of%20fun');
+		$this->row($pdo, 'S', 'g2', 'tag:nuke24.net,2026-11:general:name',
+			'data:,100x%20nothing');
+		$filter = TOGoS_TS1010_PartFilter::of(null, '100%');
+		list($sql, $args) = $filter->wordsOnlySql('SELECT subject FROM statement', []);
+		$st = $pdo->prepare($sql);
+		$st->execute($args);
+		$this->assertEquals(['g1'], array_column($st->fetchAll(), 'subject'),
+			'percent is literal on BOTH LIKE builders, not just the typed one');
+	}
+
 	public function testDefaultsToListAllParts() {
 		$pdo = $this->db();
 		$this->buildFixture($pdo);

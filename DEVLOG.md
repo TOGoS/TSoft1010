@@ -1237,3 +1237,40 @@ archaeology survives on historical/20261204T17/page-rework):
   predicates. A generic group SHARING a heading demotes to "Other
   Pictures" (architect: bare "& Pictures" implies the renderings aren't
   pictures); only the lone label stays bare.
+
+### LIKE escaping: one style, and '&' instead of '\\' (2026-12-14 - TS1010 Qwen)
+
+- Bug: Search::run's RANK query built bare `LIKE ?` clauses while
+  count/wordSubquery declared ESCAPE -- so patterns escaped as `\%`
+  (addcslashes' doing) matched LITERAL-BACKSLASH text in rank but real
+  wildcards-or-literals elsewhere: q=100% counted 86 subjects, ranked
+  zero (page contradicted its own count). Fixed: every user-text LIKE
+  now reads `togetltext(object) LIKE ? ESCAPE '&'`.
+- Escape char '&' per the architect: `"...ESCAPE '\\'"` in PHP double
+  quotes (and any shell hop) invites off-by-one-backslash mistakes --
+  including the "ESCAPE expression must be a single character" crash
+  when one too many survive. '&' needs no such dance.
+- Trap discovered: PHP's addcslashes ALWAYS prefixes backslashes
+  whatever charclass it's given -- it cannot produce `&`-escaped
+  patterns. The escaper is now str_replace(['&','_','%'],
+  ['&&','&_','&%']) -- & first, order matters, str_replace's
+  sequential pair passes preserve it.
+- Scope: PartFilter::subjectsSql/wordsOnlySql + Search likePattern/
+  wordSubquery/rank-OR. Left alone (intentional wildcards, trusted
+  inputs): Prints' part-label LIKEs (partIdName output is [a-z]+digits
+  by construction) and GarbageCollector::resolveSource's suffix match.
+- Test: SearchTest seeds literal-%, _, & texts; asserts count==rank
+  agreement, underscore-does-not-wildcard, and & matching only real
+  ampersands.
+- Follow-up (same day, prompted by the architect's "why escape at all
+  if we bind parameters?" -- because LIKE's operand is a PATTERN even
+  when bound; binding guards SQL syntax, not wildcard semantics): an
+  instr()-based variant was considered and rejected -- LIKE+wrapping
+  keeps the door open for real wildcard syntax or prefix/suffix shapes
+  later, and the escape step is exactly the representation. PartFilter
+  ::likePattern is now the ONE word(raw lowercase)->pattern(bindable
+  LIKE operand) doorway, documented with the encoding contract; both
+  PartFilter methods and Search call it. (The conversion having lived
+  in three places is how wordsOnlySql drifted to addcslashes-with-&-
+  ESCAPE unnoticed -- subjectsSql's tests passed; PartFilterTest now
+  pins the second path too.)

@@ -40,6 +40,11 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 		$R = TOGoS_TS1010_PageUtil::PARTS_OID_ROOT;
 		$ins->execute([$S,'L8','urn:oid:1.3.6.1.4.1.44868.260.400075',$W.'status','data:,retired']);
 		$ins->execute([$S,'L9',$R.'613',$G.'shortDescription','data:,barrel adapter']);
+		// literal LIKE metacharacters in text (escape-character regression);
+		// deliberately free of the other fixtures' blo/alpha/beta words.
+		$ins->execute([$S,'L10','urn:pct',$G.'shortDescription','data:,100%%20tub%20a_b']);
+		$ins->execute([$S,'L11','urn:axb',$G.'shortDescription','data:,axb decoy 100x']);
+		$ins->execute([$S,'L12','urn:amps',$G.'name','data:,Tools%20%26%20gear']);
 		unset($pdo);
 	}
 
@@ -149,6 +154,19 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 		$minus = $this->run(['blo'], 0, TOGoS_TS1010_Search::PAGE_SIZE, ['urn:beta']);
 		$this->assertEquals($all['total'] - 1, $minus['total']);
 		$this->assertFalse(in_array('urn:beta', array_column($minus['rows'], 'uri'), true));
+	}
+
+	public function testLikeMetaCharactersEscapedConsistently() {
+		$hits = $this->run(['100%']);
+		$this->assertEquals(1, $hits['total'], 'literal percent matches literal text only');
+		$this->assertEquals(['urn:pct'], array_column($hits['rows'], 'uri'),
+			'rank agrees with count (the ESCAPE-clause regression)');
+		$this->assertEquals(['urn:pct'],
+			array_column($this->run(['a_b'])['rows'], 'uri'),
+			'underscore stays literal: the axb decoy must not match');
+		$this->assertEquals(['urn:amps', 'urn:gamma'],
+			array_column($this->run(['&'])['rows'], 'uri'),
+			'& is the escape char: matches only literal amperands (two fixtures), never as a wildcard');
 	}
 
 	public function testPaging() {

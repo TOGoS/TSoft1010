@@ -85,10 +85,10 @@ class TOGoS_TS1010_PartFilter
 			.'SELECT DISTINCT subject FROM statement WHERE predicate = ? AND object = ?)';
 		$params = [TOGoS_TS1010_Parts::RDF_TYPE, $this->typeUri()];
 		foreach( $this->words as $word ) {
-			$like = '%'.addcslashes($word, '%_\\').'%';
+			$like = self::likePattern($word);
 			$sql .= ' AND subject IN ('
 				.'SELECT DISTINCT subject FROM statement'
-				." WHERE togetltext(object) LIKE ? ESCAPE '\\')";
+				." WHERE togetltext(object) LIKE ? ESCAPE '&')";
 			$params[] = $like;
 		}
 		return [$sql, $params];
@@ -104,13 +104,28 @@ class TOGoS_TS1010_PartFilter
 		$sql = 'SELECT DISTINCT subject FROM statement WHERE subject IN ('.$baseSql.')';
 		$params = $baseParams;
 		foreach( $this->words as $word ) {
-			$like = '%'.addcslashes($word, '%_\\').'%';
+			$like = self::likePattern($word);
 			$sql .= ' AND subject IN ('
 				.'SELECT DISTINCT subject FROM statement'
-				." WHERE togetltext(object) LIKE ? ESCAPE '\\')";
+				." WHERE togetltext(object) LIKE ? ESCAPE '&')";
 			$params[] = $like;
 		}
 		return [$sql, $params];
+	}
+
+	/**
+	 * The ONE word-to-LIKE-pattern conversion: takes a raw lowercased
+	 * search word (user text, no SQL meaning), returns the bindable LIKE
+	 * pattern for `... LIKE ? ESCAPE '&'` -- '&' escapes ('&%', '&_',
+	 * '&&', done first so later pairs cannot double-escape), '%' wraps
+	 * for containment. Two encodings, one doorway; variables named
+	 * $word hold user text, $like/pattern hold THIS form only.
+	 * (addcslashes cannot serve: it always prefixes backslashes, whatever
+	 * charclass you hand it, and a stray double-backslash in a
+	 * double-quoted SQL string has produced three distinct bugs here.)
+	 */
+	public static function likePattern( $word ) {
+		return '%'.str_replace(['&', '_', '%'], ['&&', '&_', '&%'], $word).'%';
 	}
 
 	/** Human summary for the page header, echoing the effective query. */

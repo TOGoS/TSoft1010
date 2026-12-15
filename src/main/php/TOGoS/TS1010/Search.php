@@ -119,7 +119,9 @@ class TOGoS_TS1010_Search
 		$offset = max(0, (int)$offset);
 		$limit = min(max(1, (int)$limit), self::PAGE_SIZE);
 
-		$likes = array_map([self::class, 'likePattern'], $words);
+		// The ONE word-to-pattern doorway (PartFilter::likePattern, '&'
+		// escape) -- shared so the two front-ends cannot drift encodings.
+		$likes = array_map(['TOGoS_TS1010_PartFilter', 'likePattern'], $words);
 		// Exclusion clause sits at the end of both queries' WHERE chains, so
 		// its params append last; URIs are bound, never interpolated.
 		$notIn = $exclude
@@ -142,7 +144,7 @@ class TOGoS_TS1010_Search
 		// Rank: statements matching ANY word counted per subject (hits),
 		// restricted to subjects carrying EVERY word somewhere -- word 1 is
 		// already implied by the OR, so it needs no separate IN subquery.
-		$or = implode(' OR ', array_fill(0, count($likes), 'togetltext(object) LIKE ?'));
+		$or = implode(' OR ', array_fill(0, count($likes), "togetltext(object) LIKE ? ESCAPE '&'"));
 		$sql = 'SELECT subject, COUNT(*) hits FROM statement'
 			." WHERE ($or)";
 		$params = $likes;
@@ -159,11 +161,7 @@ class TOGoS_TS1010_Search
 
 	private static function wordSubquery( $like ) {
 		return 'SELECT DISTINCT subject FROM statement'
-			." WHERE togetltext(object) LIKE ? ESCAPE '\\'";
-	}
-
-	private static function likePattern( $word ) {
-		return '%'.addcslashes($word, '%_\\').'%';
+			." WHERE togetltext(object) LIKE ? ESCAPE '&'";
 	}
 
 	/**
