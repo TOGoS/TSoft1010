@@ -56,7 +56,7 @@ class TOGoS_TS1010_RouterTest extends TOGoS_SimplerTest_TestCase
 		}
 	}
 
-	public function testSearchRouteLandingResultsAndHomeForm() {
+	public function testSearchIsHomeAndRoutesWork() {
 		$db = sys_get_temp_dir().'/ts1010-search-route-'.getmypid().'.sqlite3';
 		@unlink($db);
 		$setup = new PDO('sqlite:'.$db);
@@ -85,10 +85,16 @@ class TOGoS_TS1010_RouterTest extends TOGoS_SimplerTest_TestCase
 			$repeated = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/search', 'q=a&q=b'));
 			$this->assertEquals(400, $repeated->getStatusCode(), 'repeated q -> 400');
 			$home = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/', ''));
-			$this->assertTrue(strpos((string)$home->getContent(), 'class="searchbar"') !== false,
-				'homepage carries the search box');
-			$this->assertTrue(strpos((string)$home->getContent(), '>Search<') !== false,
-				'nav offers the search page');
+			$homeBody = (string)$home->getContent();
+			$this->assertTrue(strpos($homeBody, 'name="q"') !== false,
+				'home page IS the search landing');
+			$this->assertTrue(strpos($homeBody, '<a class="brand" href="./">') !== false,
+				'the brand links back to the root');
+			$this->assertTrue(strpos($homeBody, '>Search</a>') === false,
+				'nav lost its Search entry (h1/button/placeholder may still say Search)');
+			$imports = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/imports', ''));
+			$this->assertTrue(strpos((string)$imports->getContent(), 'Document Imports') !== false,
+				'/imports keeps its own route');
 		} finally {
 			@unlink($db);
 		}

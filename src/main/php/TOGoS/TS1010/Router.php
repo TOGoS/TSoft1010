@@ -46,6 +46,9 @@ class TOGoS_TS1010_Router extends TOGoS_TS1010_Component
 		switch( $path ) {
 			case '':
 			case '/':
+				// The search page IS the front door; the brand in the header
+				// links back here (no separate Search nav entry).
+				return new TOGoS_TS1010_PageAction_ShowSearchPage($this->registry, $queryParams, $pageUtilParams);
 			case '/imports':
 				return new TOGoS_TS1010_PageAction_ShowImportsPage($this->registry, $queryParams, $pageUtilParams);
 			case '/import':

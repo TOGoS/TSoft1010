@@ -1458,3 +1458,16 @@ archaeology survives on historical/20261204T17/page-rework):
   1=1 replaced by seeding with the first word's IN (list is non-empty
   by the time we build it) -- C9's last crumb, accepted this time
   because the clause array made it naturally possible.
+
+### The search page IS the home page (2026-12-15 - TS1010 Qwen)
+
+- '/' routes to ShowSearchPage; /imports keeps its own route; the nav
+  drops its Search entry, and the header brand (TSoft1010) becomes the
+  link back to the root -- deliberately taking the standard --link
+  blue now that it is a link (owner call).
+- Root-relative queries land fully functional: /?q=bt013 searches from
+  the front door.
+- Test lesson: asserting "nav has no Search" via '>Search<' counts was
+  wrong twice over -- the h1 title renders the same text as the old
+  nav entry. Anchored on '>Search</a>' instead: only anchors close
+  with </a>.
