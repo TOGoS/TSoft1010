@@ -1423,3 +1423,13 @@ archaeology survives on historical/20261204T17/page-rework):
   regex and rank decisions run per-claim instead of per-comparison;
   ties keep stored order explicitly via seq.
   statusSortTime() extracted as its own documented rule.
+
+### C8: snippet path trusts its word type (2026-12-14 - TS1010 Qwen)
+
+- matchSnippets/snippetHtml carried $w !== '' guards from the
+  string-array era; SearchWord's constructor already refuses empty
+  literals, so the guards were dead weight -- except snippetHtml's
+  array_filter($words) variant, which silently DROPS the literal
+  word '0' (falsy): searching "0" matched fine but highlighted
+  nothing. Guards removed, array_filter gone; a snippetHtml unit
+  case pins <mark>0</mark>, and live q=0 now marks 150 occurrences.

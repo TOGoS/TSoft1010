@@ -158,6 +158,14 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 			'& is the escape char: matches only literal ampersands (two fixtures), never as a wildcard');
 	}
 
+	public function testSnippetHtmlHighlightsNumericLiteralWord() {
+		$reg = new TOGoS_TS1010_Registry(dirname(__DIR__, 5), ['TOGETL_DB' => $this->dbPath]);
+		$pu = new TOGoS_TS1010_PageUtil($reg);
+		$html = TOGoS_TS1010_Search::snippetHtml($pu, 'countdown: 0 is the seed', ['0']);
+		$this->assertTrue(strpos($html, '<mark>0</mark>') !== false,
+			"the literal word '0' survives pattern building (array_filter once ate it)");
+	}
+
 	public function testPaging() {
 		$page1 = $this->searchRun(['blo'], 0, 2);
 		$this->assertEquals(3, $page1['total'], 'total spans pages');

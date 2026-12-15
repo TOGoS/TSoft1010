@@ -190,7 +190,10 @@ class TOGoS_TS1010_Search
 			$text = TOGoS_TS1010_Parts::literalText($row['object']);
 			$lower = strtolower($text);
 			$matched = 0;
-			foreach( $words as $w ) if( $w !== '' && strpos($lower, $w) !== false ) $matched++;
+			// $words are non-empty by origin (SearchWords guarantees it);
+			// no empty-string guards here, which once meant array_filter
+			// silently dropping the literal word '0' from highlighting.
+			foreach( $words as $w ) if( strpos($lower, $w) !== false ) $matched++;
 			if( $matched === 0 ) continue;
 			$candidates[] = ['matched'=>$matched, 'order'=>count($candidates),
 				'pred'=>$row['predicate'], 'text'=>$text];
@@ -211,7 +214,6 @@ class TOGoS_TS1010_Search
 		$lower = strtolower($text);
 		$pos = false;
 		foreach( $words as $w ) {
-			if( $w === '' ) continue;
 			$at = strpos($lower, $w);
 			if( $at !== false && ($pos === false || $at < $pos) ) $pos = $at;
 		}
@@ -224,7 +226,7 @@ class TOGoS_TS1010_Search
 		$prefix = $cutStart > 0 ? '…' : '';
 		$suffix = strlen($text) > $cutEnd ? '…' : '';
 		// Escape the window in pieces so matched spans can carry <mark>.
-		$alt = implode('|', array_map(function( $w ) { return preg_quote($w, '/'); }, array_filter($words)));
+		$alt = implode('|', array_map(function( $w ) { return preg_quote($w, '/'); }, $words));
 		$html = $prefix;
 		if( $alt !== '' ) {
 			$parts = preg_split('/('.$alt.')/iu', $window, -1, PREG_SPLIT_DELIM_CAPTURE);
