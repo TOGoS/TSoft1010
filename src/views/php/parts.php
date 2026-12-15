@@ -8,10 +8,7 @@ $layout = $query->layout();
 $count = $layout === 'list' ? count($rows) : count($parts);
 ?>
 <style>
-.searchbar { margin: .5rem 0; }
-.searchbar input[type=text] { padding: .3rem .5rem; width: 22em; border: 1px solid var(--border, #3b444d); }
-.searchbar button, .searchbar select { padding: .3rem .5rem; }
-.searchbar .clear { margin-left: .6rem; font-size: .85rem; }
+.searchbar select { padding: .3rem .5rem; }
 .filterline { font-size: .85rem; }
 .chips { margin: .4rem 0 1rem; }
 .chips a { display: inline-block; border: 1px solid var(--border, #3b444d); background: var(--panel, #232930);
@@ -20,7 +17,7 @@ $count = $layout === 'list' ? count($rows) : count($parts);
 </style>
 
 <form class="searchbar" method="get" action="<?= $PU->e($PU->url('/parts')) ?>">
-	<input type="text" name="$anyText:containsWords"
+	<input type="text" name="q"
 		value="<?= $PU->e($searchWords) ?>"
 		placeholder="search descriptions, keywords, comments...">
 	<select name="$format.layout" title="presentation layout">
@@ -55,7 +52,7 @@ $count = $layout === 'list' ? count($rows) : count($parts);
 		<div class="chips">
 			<?php foreach( $groups as $group ): ?>
 				<a href="<?= $PU->e($PU->aboutUrl($group['uri'])) ?>">
-					<span class="cid"><?= $PU->e($PU->shortUri($group['uri'])) ?></span>
+					<span class="cid"><?= $PU->e($PU->shortRef($group['uri'])) ?></span>
 					<?= $PU->e($group['name'] ?: '') ?></a>
 			<?php endforeach; ?>
 		</div>

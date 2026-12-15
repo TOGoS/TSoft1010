@@ -3,7 +3,7 @@
 /**
  * A gallery of 3D parts: name, thumbnail, link to the part page -- filterable
  * and layout-switchable via TOGoS_TS1010_PartQuery
- * (`?$anyText:containsWords=...`, `?type=...`, `$format.layout=grid|list`),
+ * (`?q=...`, `?type=...`, `$format.layout=grid|list`),
  * with the "all parts" card view being simply the unfiltered, default case.
  * Includes a chip row to PartSet/PartCategory pages when unfiltered.
  * Deliberately isolated (own action + templates) as a candidate for
@@ -22,7 +22,7 @@ class TOGoS_TS1010_PageAction_ShowPartsPage extends TOGoS_TS1010_PageAction
 		$viewVars = [
 			'query' => $query,
 			'filter' => $filter,
-			'searchWords' => implode(' ', $filter->words()),
+			'searchWords' => $filter->words()->toUserQueryText(),
 		];
 		if( $query->layout() === 'list' ) {
 			$viewVars['rows'] = TOGoS_TS1010_Parts::partRows($this->database, $subjectsSql, $params);
@@ -45,7 +45,7 @@ class TOGoS_TS1010_PageAction_ShowPartsPage extends TOGoS_TS1010_PageAction
 		if( !$filter->isFiltered() ) {
 			$viewVars['groups'] = TOGoS_TS1010_Parts::partCards(
 				$this->database, $groupsSubjects, $groupsParams);
-		} elseif( $filter->words() && $filter->typeTerm() === null ) {
+		} elseif( !$filter->words()->isEmpty() && $filter->typeTerm() === null ) {
 			// Search also narrows the group chips (word constraints only --
 			// groups aren't Parts). With an explicit type filter the main
 			// list IS the user's chosen narrowing, so chips step aside.

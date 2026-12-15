@@ -1,18 +1,19 @@
 <?php /*
 	"Nice view" header block for a subject: type badge + muted URI line (plus a
 	link to the full statement list, given $count), summary, formatted
-	description texts, membership/see-also links, inline renderings, file
-	downloads, and reference links.
+	description texts, status chips, membership/see-also links, inline
+	renderings, file downloads, and reference links.
 	Vars: $uri, $count, $typeLabel, $summary, $texts, $statuses, $memberOf,
-	$seeAlso, $images, $downloads, $links, $fallbackType, $PU. Inbound
-	edges are the about page's business, not this header's. ($summary is
-	a raw IDB-ref literal; $texts are Parts::proseBlocks() triples — each
-	block's embedded media type wins over $fallbackType; $statuses are
-	Parts::statusClaims() rows, newest-history-first.
-	$memberOf/$seeAlso are
-	['label','url'|null,'pending'] pairs; $images/$downloads/$links are
-	['url','name','pending'] pairs. A non-null 'pending' pipeline tail is
-	surfaced with pendingNote() since the href only carries the head.)
+	$seeAlso, $images, $imagesHeading, $downloads, $links, $fallbackType,
+	$PU. Inbound edges are the about page's business, not this header's.
+	($summary is a raw IDB-ref literal; $texts are Parts::proseBlocks()
+	triples -- each block's embedded media type wins over $fallbackType;
+	$statuses are Parts::statusClaims() rows: undated direct claim first,
+	then dated observations newest-first, undated observation refs last.
+	$memberOf/$seeAlso are ['label','url'|null,'pending'] pairs;
+	$images/$downloads/$links are ['url','name','pending'] pairs. A non-null
+	'pending' pipeline tail is surfaced with pendingNote() since the href
+	only carries the head.)
 	Self-contained styles; removable as one unit.
 */ ?>
 <style>
@@ -95,9 +96,9 @@ main > .nice-head { padding-inline: 0; }
 		foreach( $statuses as $s ) {
 			$inner = '<span class="val">'.$PU->e($s['value']).'</span>';
 			if( $s['time'] !== null ) $inner .= '<span class="when">'.$PU->e($s['time']).'</span>';
-			if( $s['url'] !== null )
-				echo '<a class="status" href="'.$PU->e($s['url']).'" title="'
-					.$PU->e($PU->shortUri($s['ref'])).'">'.$inner.'</a>';
+			if( $s['observation'] !== null )
+				echo '<a class="status" href="'.$PU->e($PU->aboutUrl($s['observation'])).'" title="'
+					.$PU->e($PU->shortRef($s['observation'])).'">'.$inner.'</a>';
 			else echo '<span class="status">'.$inner.'</span>';
 		}
 	?></p>
@@ -107,12 +108,12 @@ main > .nice-head { padding-inline: 0; }
 	<?php $band = !empty($summary) || !empty($texts); if( $band ): ?><div class="text-band"><?php endif; ?>
 	<?php if( $summary ): ?><p class="subtitle"><?= $DF::toHtmlRef($summary, $fallbackType, $uri) ?></p><?php endif; ?>
 	<?php foreach( $texts as $t ): ?><div class="desc prose-<?= $PU->e($t['kind']) ?>"
-		title="<?= $PU->e($PU->shortUri($t['pred'])) ?>"><span class="pk"><?= $PU->e($t['kind']) ?></span><?= $DF::toHtmlRef($t['ref'], $fallbackType, $uri) ?></div><?php endforeach; ?>
+		title="<?= $PU->e($PU->shortRef($t['pred'])) ?>"><span class="pk"><?= $PU->e($t['kind']) ?></span><?= $DF::toHtmlRef($t['ref'], $fallbackType, $uri) ?></div><?php endforeach; ?>
 	<?php if( $band ): ?></div><?php endif; ?>
 
 	<?php if( !empty($memberOf) ): ?><p>Member of: <?= $joinLinks($memberOf) ?></p><?php endif; ?>
 
-	<?php if( $images ): $PU->emitSectionStart('Renderings', true, count($images)); ?>
+	<?php if( $images ): $PU->emitSectionStart($imagesHeading ?? 'Pictures', true, count($images)); ?>
 		<div class="thumbs">
 			<?php foreach( $images as $img ): ?>
 				<a href="<?= $PU->e($img['url']) ?>" title="<?= $PU->e($img['name']) ?>">

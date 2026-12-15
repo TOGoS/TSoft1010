@@ -72,6 +72,7 @@ class TOGoS_TS1010_Entity
 		$summaryText = TOGoS_TS1010_Parts::firstText($this->byPred, TOGoS_TS1010_Parts::SUMMARY);
 		return [
 			'uri' => $this->uri,
+			'displayRef' => $pu->displayRef($this->uri, $this->byPred[TOGoS_TS1010_Parts::RDF_TYPE] ?? []),
 			'typeLabel' => TOGoS_TS1010_Parts::typeLabel($this->byPred),
 			'heading' => $heading,
 			'summary' => ($summaryText !== $heading)
@@ -80,6 +81,7 @@ class TOGoS_TS1010_Entity
 			'texts' => TOGoS_TS1010_Parts::proseBlocks($this->byPred),
 			'statuses' => TOGoS_TS1010_Parts::statusClaims($pu, $this->db, $this->byPred),
 			'images' => TOGoS_TS1010_Parts::files($this->byPred, TOGoS_TS1010_Parts::IMAGES),
+			'imagesHeading' => TOGoS_TS1010_Parts::imagesHeading($this->byPred),
 			'downloads' => TOGoS_TS1010_Parts::files($this->byPred, TOGoS_TS1010_Parts::DOWNLOADS),
 			'links' => TOGoS_TS1010_Parts::files($this->byPred, TOGoS_TS1010_Parts::LINKS),
 			'obsoletedBy' => $obs['by'],

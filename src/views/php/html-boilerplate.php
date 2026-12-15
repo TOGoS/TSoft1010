@@ -11,7 +11,7 @@
 </head>
 <body>
 <header class="site">
-	<strong>TSoft1010</strong>
+	<a class="brand" href="<?= $PU->e($PU->url('/')) ?>"><strong>TSoft1010</strong></a>
 	<nav>
 		<a href="<?= $PU->e($PU->url('/imports')) ?>">Imports</a>
 		<a href="<?= $PU->e($PU->url('/parts')) ?>">3D Parts</a>

@@ -1157,3 +1157,343 @@ archaeology survives on historical/20261204T17/page-rework):
 - The observation node page composes from existing machinery: type
   badge, its comment as a prose NOTE block, Referenced-by back to the
   feature. No new view needed anywhere.
+
+### Whole-database search: /search and generic entity rows (2026-12-13 - TS1010 Qwen)
+
+- The imports page got a search box and the nav a Search link; /search
+  ranks EVERY subject (any statement's decoded text, via togetltext()),
+  not just 3D parts. Word grammar mirrors PartFilter's (each word must
+  appear somewhere on the subject; AND across words) so the semantics
+  carry over when the two front-ends eventually share code.
+- New model: TOGoS_TS1010_Search. run() = count query + rank query
+  (hits = matching statements per subject, ordered hits DESC / uri ASC,
+  LIMIT+OFFSET paging, PAGE_SIZE 50); resultRows() one batched fetch per
+  page feeds identity, typeLabel, thumbnail and snippets. Identity uses
+  a NEW predicate order (general name/title, dcterms:title, then
+  dcterms:alternative -- the print-log's label source -- then
+  shortDescription); Parts::NAMES/SUMMARY stay part-specific.
+- matchSnippets(): rdf:type statements excluded (they store resource URIs
+  that render as noisy decoded colons); candidates ranked by distinct
+  words matched, capped at 3/row. snippetHtml() cuts a window around the
+  FIRST match of any word, normalizes whitespace, and escapes BEFORE
+  wrapping matches in <mark> (split-delimiter, so source markup like
+  <b> can never leak raw and a quote can't break out of the attr).
+- Views: entity-rows.php is the type-agnostic row list (name+uri+type
+  chip+thumbnail+snippets) the unified-results vision starts from;
+  search.php wraps it with the form and prev/next paging. The landing
+  without q is the form alone.
+- Offset past the last page clamps to that page in ShowSearchPage
+  (one extra roundtrip in a rare branch) rather than showing an empty
+  window with nonsense range numbers.
+- Perf measured on the live DB: count ~84ms, rank ~450ms (first pass
+  cold; warm well under a second) -- fine without an index; revisit if
+  the corpus grows an order of magnitude.
+
+### Search knows names, not just mentions (2026-12-13 - TS1010 Qwen)
+
+- Search::exactMatches promotes what the query NAMES: ID-shaped words
+  resolve via shorthandIri (the S36 shortNameToUri inverse: any WS+-digits
+  on the workspool base, JARSB's own arc, gfm/bt/p onto the parts arc at
+  partIdName's digit counts; bare numbers and sub-1000 p stay ambiguous);
+  the WHOLE query additionally matches every subject's display name
+  (shortUri scan -- free coverage of ranges this app mints) and identity
+  text (IDENTITY predicates, case-insensitive). Up to three, must exist
+  as subjects; rendered in an "Exact match" section, then KEYS OUT of
+  the mention list.
+- Dedup is SQL-level (NOT IN on both count and rank queries), which is
+  the architect's one-keyed-list-then-split model with the split done
+  before the window: post-pagination filtering would shrink pages and
+  print lying "1-50 of 50" counts. Ordering within the keyed set:
+  shorthand > display-name > identity text.
+- `q` is now the generic search-word parameter: /search always used it;
+  PartQuery accepts it as an alias of $anyText:containsWords (both
+  spelling 400 when they disagree), describe() echoes `q=`, and the
+  parts form emits it. Old URLs keep working.
+- View wording follows the split: "Mentions:" leads the count line when
+  something was promoted; zero mentions says "No OTHER subjects
+  mention" under an exact hit.
+
+### The pictures section names what the pictures ARE (2026-12-13 - TS1010 Qwen)
+
+- nice-head's image heading was hard-wired "Renderings" -- true of the
+  parts corpus, a lie for foaf:depiction'd items. Parts::imagesHeading
+  derives it from which IMAGES predicates actually contributed HTTP
+  values, joined by the new PageUtil::oxfordize($opWord, $items):
+  "A", "A & B", "A, B, & C" -- operator word keeps its Oxford comma.
+  Past three groups the surplus becomes a trailing "Other Pictures"
+  rather than a fourth item.
+- Grouping: openscadRendering -> Renderings, general:photo -> Photos,
+  general:image + foaf:depiction -> Pictures (IMAGE_GROUP_LABELS sits
+  beside IMAGES so adding an image predicate means adding one label
+  line; ITS order is heading priority, independent of IMAGES' gallery
+  order).
+- Non-HTTP objects don't vote (files() filters them from the gallery too
+  -- heading and contents can't disagree); the view keeps a defensive
+  ?? 'Pictures' for callers that pass images without the heading var.
+- Census (full DB): 932 Renderings-only, 82 Pictures-only, 19
+  "Renderings & Photos", 3 "Renderings & Other Pictures" (p2652, p2653,
+  p1840) -- no 3-group page yet, so the long-list/tail paths are
+  unit-tested only until the parser recognizes more distinct depiction
+  predicates. A generic group SHARING a heading demotes to "Other
+  Pictures" (architect: bare "& Pictures" implies the renderings aren't
+  pictures); only the lone label stays bare.
+
+### LIKE escaping: one style, and '&' instead of '\\' (2026-12-14 - TS1010 Qwen)
+
+- Bug: Search::run's RANK query built bare `LIKE ?` clauses while
+  count/wordSubquery declared ESCAPE -- so patterns escaped as `\%`
+  (addcslashes' doing) matched LITERAL-BACKSLASH text in rank but real
+  wildcards-or-literals elsewhere: q=100% counted 86 subjects, ranked
+  zero (page contradicted its own count). Fixed: every user-text LIKE
+  now reads `togetltext(object) LIKE ? ESCAPE '&'`.
+- Escape char '&' per the architect: `"...ESCAPE '\\'"` in PHP double
+  quotes (and any shell hop) invites off-by-one-backslash mistakes --
+  including the "ESCAPE expression must be a single character" crash
+  when one too many survive. '&' needs no such dance.
+- Trap discovered: PHP's addcslashes ALWAYS prefixes backslashes
+  whatever charclass it's given -- it cannot produce `&`-escaped
+  patterns. The escaper is now str_replace(['&','_','%'],
+  ['&&','&_','&%']) -- & first, order matters, str_replace's
+  sequential pair passes preserve it.
+- Scope: PartFilter::subjectsSql/wordsOnlySql + Search likePattern/
+  wordSubquery/rank-OR. Left alone (intentional wildcards, trusted
+  inputs): Prints' part-label LIKEs (partIdName output is [a-z]+digits
+  by construction) and GarbageCollector::resolveSource's suffix match.
+- Test: SearchTest seeds literal-%, _, & texts; asserts count==rank
+  agreement, underscore-does-not-wildcard, and & matching only real
+  ampersands.
+- Follow-up (same day, prompted by the architect's "why escape at all
+  if we bind parameters?" -- because LIKE's operand is a PATTERN even
+  when bound; binding guards SQL syntax, not wildcard semantics): an
+  instr()-based variant was considered and rejected -- LIKE+wrapping
+  keeps the door open for real wildcard syntax or prefix/suffix shapes
+  later, and the escape step is exactly the representation. PartFilter
+  ::likePattern is now the ONE word(raw lowercase)->pattern(bindable
+  LIKE operand) doorway, documented with the encoding contract; both
+  PartFilter methods and Search call it. (The conversion having lived
+  in three places is how wordsOnlySql drifted to addcslashes-with-&-
+  ESCAPE unnoticed -- subjectsSql's tests passed; PartFilterTest now
+  pins the second path too.)
+
+### Filter value types: SearchWord/Wildcard/SearchWords/LikePattern (2026-12-14 - TS1010 Qwen)
+
+- The architect's standing complaint about string-shaped encodings
+  ("different data types that all look like string"): PHP can't
+  subclass string, so the types move UP to wrappers. New sub-namespace
+  TOGoS_TS1010_Filter_ (src/main/php/.../Filter/):
+  * SearchWord(literalText) -- one user word, no SQL meaning; rejects
+    the empty string (it would match everything).
+  * SearchWords(SearchWord[]) -- the together-in-one-search set;
+    fromStrings() convenience; literalTexts()/asQueryText()/isEmpty().
+    Construction is the ONE lowercase boundary (PartFilter::of).
+  * Wildcard::any() -- the only way a bare % exists in a pattern.
+  * LikePattern(components[]) -- THE ONLY ENCODER. encode($esc)
+    escapes $esc/_/% in literals ($esc first, order matters, now
+    enforced in exactly one readable place); encode(null) THROWS on
+    metacharacter literals instead of guessing.
+- sqlClause($column, $escapeChar='&') returns [sql, param] as a PAIR
+  generated together: the ESCAPE literal and the escaping can no
+  longer disagree at any call site -- this structurally kills the
+  rank-query bug from earlier today, not just fixes it. PartFilter's
+  two methods and Search::run build every LIKE through it;
+  PartFilter::likePattern is deleted.
+- Rationale from Deno/Java practice (architect): wrappers are how
+  "already-escaped-ness" becomes checkable; callers holding
+  SearchWords need no Hungarian naming because passing a raw string
+  now TypeError-asserts at the collection boundary.
+
+### Subagent review pass: LIKE binding, single-sourcing, test nits (2026-12-14 - TS1010 Qwen)
+
+- Acted on the .temp/20261214T20 review's undisputed items:
+  * A1: LikePattern::sqlClause now BINDS the escape character
+    (LIKE ? ESCAPE ?) -- even `encode("'")` can't corrupt SQL; verified
+    SQLite accepts bound escapes. The type's "unconstructable mistakes"
+    claim is now true of itself.
+  * A2: PartQuery's q/legacy disagreement compares PARSED words
+    (whitespace/case trivia no longer 400s agreeing queries).
+  * A3: ShowSearchPage rejects repeated offset (was silently ignored),
+    same "multiple values not supported yet" wording as q/PartQuery.
+  * B1: PageUtil::parsePartIdName joins partIdName (the inverse's
+    500/600/1000 rules lived twice); Search::shorthandIri delegates.
+    "Workspool" renamed WORKSHOP per owner (that word was S36-side
+    jargon leaking in).
+  * B3: imagesHeading asks files() whether a predicate "contributed a
+    picture" -- same rule as the gallery by construction, not in spirit.
+  * B4/B6/D6: new search-form.php fragment (base.css keeps .searchbar
+    styles; imports page and /search both emitView it); entity-rows'
+    <style> moved to base.css since the fragment can appear twice per
+    page; IN_CHUNK=400 replaces seven bare 400s; exact-cap = EXACT_MAX.
+  * B5: SearchWords::likeClauses()/subjectIn() -- the "AND each word"
+    scaffold lives once; PartFilter's two methods share a
+    restrictToWords(); Search::run's per-word loop noise went with it.
+  * C3/C4/C5/C6/C7: $excludeClause; Search class docblock states the
+    real rank semantics (any-word hits among all-word subjects),
+    nice-head describes status ordering as implemented; unknown-key
+    error lists q AND its legacy alias; "clamp()ed" comment now names
+    max/min; COUNT(*) AS n with a scalar read.
+  * D1-D5, D8: tab-line, "ampersands", SearchTest helpers renamed
+    searchRun/searchExact, stale "empty database" wording, heading
+    test re-worded for LABELS priority plus an invariant test pinning
+    IMAGE_GROUP_LABELS keys == IMAGES, SearchTest registry root 5 (was
+    mixing 4 and 5 conventions).
+- Declined, on review: D7 (the route switch was never alphabetical --
+  flow-ordered first case); C10 (oxfordize($opWord, $items) is a
+  standing owner decision, reviewed and kept with full context).
+  Deferred for discussion: A4 gating, B2 identity-composition, C1
+  (reviewer's "closure rebuilt per comparison" premise was wrong),
+  C2, C8, C9's 1=1, D7.
+
+### A4 resolved by inversion: no display scan (2026-12-14 - TS1010 Qwen)
+
+- The exact-match "display name" source had been: SELECT every subject
+  (~12.5k) and call shortUri() on each, comparing to the query -- an
+  O(corpus) PHP render loop per search, growing with the database.
+- Architect's reframing: don't ask "what does every subject LOOK
+  LIKE", ask "what would this query MEAN" -- expand the query through
+  the inverse of displayPrefixes and probe. PageUtil::expandDisplayUri
+  (static $reverse map, longest-prefix-first, ':' terminators keep
+  prefixes mutually unambiguous, case-insensitive prefix, case-
+  preserved remainder) + the existence IN() probe = done.
+- The reviewer's A4 menu (array_flip, gate-on-shape) was mitigation;
+  this is elimination. The gate idea died with the scan it would
+  have skipped. Remaining exact-match work per query: two SQL queries
+  (identity-text equality + existence probe), both indexed-ish.
+- Live: note:/import:/togetl:sources: forms all promote; plain prose
+  search overhead 2.1 ms (was the scan). Case behavior intentionally
+  tightened: the OLD scan case-folded the whole display name (would
+  promote 'NOTE:20220804' regardless of slug case); the new probe
+  preserves slug case (slugs ARE case-sensitive identities -- if a
+  user's miscased query misses, 'foo' vs 'FOO' is a different subject
+  anyway). Documented in the method.
+- exactMatches drops its now-unused $pu parameter (call sites updated).
+
+### One short-form expander: PageUtil::expandShorthandUri (2026-12-14 - TS1010 Qwen)
+
+- A4 left two functions doing overlapping jobs (WSITEM-475 expanded by
+  both, identically): Search::shorthandIri (ID-shaped words: WS-family,
+  JARSB, gfm/bt/p) and PageUtil::expandDisplayUri (the reversed
+  displayPrefixes table). They were one concept split by history --
+  shorthandIri predates the display table.
+- Architect's naming critique, accepted: (1) 'shorthandIri' doesn't say
+  which end is the shorthand -- 'expand*' makes direction explicit;
+  (2) we standardised on URI, not IRI. So the merged method is
+  PageUtil::expandShorthandUri(text): string|null -- shorthand IN, long
+  URI OUT.
+- Single doorway, two documented branches (prefix table, then numeric
+  ID arcs incl. parsePartIdName), living beside partIdName/shortUri in
+  the file that owns all naming. Search loses shorthandIri and its
+  two arc constants; exactMatches now calls the one expander per word
+  and for the whole query. Case rule unchanged: case-insensitive
+  prefix, case-preserved remainder (slugs are case-sensitive ids).
+- Behavior verified: 'note:', 'import:', 'togetl:document-imports:' and
+  'gfm/bt/jarsb/ws-<digits>' all expand to a single probe-able URI;
+  bare digits and sub-1000 p still refuse. Suite green; live corpus
+  probes correct.
+
+### B2: Search IDENTITY becomes a composition, not a copy (2026-12-14 - TS1010 Qwen)
+
+- Search::IDENTITY re-listed what Parts::NAMES/SUMMARY own, so a new
+  name predicate would update one list and silently not the other.
+- The review suggested composing via constants; PHP forbids that
+  (constant expressions cannot call array_merge -- verified: "Constant
+  expression contains invalid operations"). Answer: getIdentityPredicates()
+  static method, body IS the composition (NAMES, dcterms title +
+  alternative, SUMMARY). Drift is now impossible, not merely tested
+  against -- stronger than the D5-style invariant-test route, and no
+  test needed to police it.
+- Naming per architect: explicit get-prefix ('identityPredicates'
+  parses as noun OR verb), and method comments state what the thing
+  IS (identity predicates = the predicates whose values NAME the
+  subject), not the history of how the list got built -- that story
+  lives here in the DEVLOG instead.
+- resultRows hoists the merge out of its per-row loop; exactMatches
+  computes it once per query.
+
+### C1+C2: statusClaims row shape and sort honesty (2026-12-14 - TS1010 Qwen)
+
+- The row's 'url' key was doing double duty: a link for the view AND
+  the sort's "is this a reified observation?" test, with 'ref' carried
+  alongside solely to derive that test's rank. Now one honest key --
+  'observation' (node URI or null) -- and nice-head derives
+  aboutUrl()/shortUri() from it; direct claims keep null and render
+  unlinked. The model stopped pre-computing the view's href.
+- Sorting is decorate-sort-undecorate: [rank, normalizedTime, seq]
+  computed once per claim (rank 0 = state-now direct, 1 = dated
+  observation, 2 = time-unknown ref), so the quarter-normalization
+  regex and rank decisions run per-claim instead of per-comparison;
+  ties keep stored order explicitly via seq.
+  statusSortTime() extracted as its own documented rule.
+
+### C8: snippet path trusts its word type (2026-12-14 - TS1010 Qwen)
+
+- matchSnippets/snippetHtml carried $w !== '' guards from the
+  string-array era; SearchWord's constructor already refuses empty
+  literals, so the guards were dead weight -- except snippetHtml's
+  array_filter($words) variant, which silently DROPS the literal
+  word '0' (falsy): searching "0" matched fine but highlighted
+  nothing. Guards removed, array_filter gone; a snippetHtml unit
+  case pins <mark>0</mark>, and live q=0 now marks 150 occurrences.
+
+### Round-2 review: true inverses, identity expansion, CSS dedup (2026-12-15 - TS1010 Qwen)
+
+- parsePartIdName was WIDER than partIdName (gfm123 promoted bt023's
+  URI, gfm999 reached the p range, bt250 landed on unassigned 850,
+  p01234 aliased p1234). Now defined by the round-trip: a tail is
+  accepted only if partIdName mints exactly the queried name. The
+  "cannot drift" claim in the docblock is now literally true -- the
+  inverse is derived from the minter, not from re-stated ranges.
+- expandShorthandUri gained the identity case: absolute URIs expand to
+  themselves, completing expand(shortUri(x)) === x for every subject
+  (shortUri passes through what it cannot shorten; the deleted scan
+  promoted pasted full URIs for free -- this restores parity in one
+  line). Pinned by a table-driven round-trip test over sample forms.
+- exactMatches' leftover O(n) in_array => array_flip/isset (A4 tail).
+- .searchbar lived twice with conflicting values (base.css 26em vs
+  parts.php 22em + button padding). Single source is base.css now;
+  parts.php keeps only its <select> extra. The parts search box grows
+  26em -- deliberate unification, not an accident of the cascade.
+- search-form placeholder defaults inside the fragment; both callers
+  are one-liners. Stale 'workspool' test message renamed. nice-head
+  docblock reflowed (content was already right). Count query's WHERE
+  1=1 replaced by seeding with the first word's IN (list is non-empty
+  by the time we build it) -- C9's last crumb, accepted this time
+  because the clause array made it naturally possible.
+
+### The search page IS the home page (2026-12-15 - TS1010 Qwen)
+
+- '/' routes to ShowSearchPage; /imports keeps its own route; the nav
+  drops its Search entry, and the header brand (TSoft1010) becomes the
+  link back to the root -- deliberately taking the standard --link
+  blue now that it is a link (owner call).
+- Root-relative queries land fully functional: /?q=bt013 searches from
+  the front door.
+- Test lesson: asserting "nav has no Search" via '>Search<' counts was
+  wrong twice over -- the h1 title renders the same text as the old
+  nav entry. Anchored on '>Search</a>' instead: only anchors close
+  with </a>.
+
+### WS display names follow the rdf:type family (2026-12-15 - TS1010 Qwen)
+
+- Every .260 subject displayed as WSITEM-, because displayPrefixes
+  maps the arc to one label; but S36's identity rule is "the prefix
+  hints the class, the type refines it" -- so on the way OUT the type
+  should pick the prefix. WSPROJECT-201721 was titled WSITEM-201721.
+- PageUtil::WS_FAMILY_BY_TYPE (Project/Task/Order/Batch/ItemBatch/
+  CoatApplication/SandingOperation/WorkshopActivity -> WSPROJECT-,
+  WSTASK-, WSORDER-, WSBATCH-, WSEVENT-) + displayUri(uri, types):
+  family by first matching type, WSITEM- fallback for unknown types
+  AND for plain shortUri call sites (refLinks, chips) that never load
+  types -- explicit second method rather than an optional shortUri
+  parameter, so "did this caller have types?" stays visible at the
+  call. Non-.260 and digit-less tails (e.g. #p180 fragments) pass
+  through to shortUri untouched.
+- Wired where types are already loaded: Entity::describe ships
+  'displayUri' (about.php's page-title pid + entity-rows label/rowid
+  chips), ShowAboutPage's statements branch likewise. The entity page's
+  raw <code> identity line stays the full URI by design.
+- Event families are enumerated, not subclass-derived: instance
+  streams stay ontology-free (round 29), so there is no class tree to
+  consult at render time; a new activity type needs a map line.
+- Live census check: 201721 Project -> WSPROJECT, 200251 Task ->
+  WSTASK, 300377 Order -> WSORDER, 2066 Batch -> WSBATCH, 300010
+  CoatApplication -> WSEVENT, 400050 Organism -> WSITEM.

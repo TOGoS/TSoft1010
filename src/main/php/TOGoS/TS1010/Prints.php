@@ -86,7 +86,7 @@ class TOGoS_TS1010_Prints
 		$nodesByEntry = [];
 		$entries = [];
 		$uris = array_keys($uris);
-		foreach( array_chunk($uris, 400) as $chunk ) {
+		foreach( array_chunk($uris, TOGoS_TS1010_Parts::IN_CHUNK) as $chunk ) {
 			$in = implode(',', array_fill(0, count($chunk), '?'));
 			$rows = $db->fetchAll(
 				"SELECT subject, predicate, object FROM statement WHERE subject IN ($in)",
@@ -107,7 +107,7 @@ class TOGoS_TS1010_Prints
 		$allNodes = [];
 		foreach( $nodesByEntry as $nodes ) foreach( $nodes as $n ) $allNodes[$n] = true;
 		$partOfNode = [];
-		foreach( array_chunk(array_keys($allNodes), 400) as $chunk ) {
+		foreach( array_chunk(array_keys($allNodes), TOGoS_TS1010_Parts::IN_CHUNK) as $chunk ) {
 			$in = implode(',', array_fill(0, count($chunk), '?'));
 			foreach( $db->fetchAll(
 				"SELECT subject, object FROM statement WHERE predicate = ? AND subject IN ($in)",
@@ -119,7 +119,7 @@ class TOGoS_TS1010_Prints
 
 		// Hop two: items produced by these entries (inbound wasGeneratedBy).
 		$producedBy = [];
-		foreach( array_chunk($uris, 400) as $chunk ) {
+		foreach( array_chunk($uris, TOGoS_TS1010_Parts::IN_CHUNK) as $chunk ) {
 			$in = implode(',', array_fill(0, count($chunk), '?'));
 			foreach( $db->fetchAll(
 				"SELECT subject, object FROM statement WHERE predicate = ? AND object IN ($in)",
@@ -137,7 +137,7 @@ class TOGoS_TS1010_Prints
 		foreach( $partOfNode as $part ) $allXref[$part] = true;
 		$known = [];
 		$allXref = array_keys($allXref);
-		foreach( array_chunk($allXref, 400) as $chunk ) {
+		foreach( array_chunk($allXref, TOGoS_TS1010_Parts::IN_CHUNK) as $chunk ) {
 			$in = implode(',', array_fill(0, count($chunk), '?'));
 			foreach( $db->fetchAll("SELECT DISTINCT subject FROM statement WHERE subject IN ($in)", $chunk) as $r ) {
 				$known[$r['subject']] = true;
@@ -148,7 +148,7 @@ class TOGoS_TS1010_Prints
 		// what the part looks like without a visit to the part page.
 		$renders = [];
 		$renderPred = TOGoS_TS1010_Parts::PARTS.'openscadRendering';
-		foreach( array_chunk(array_keys($known), 400) as $chunk ) {
+		foreach( array_chunk(array_keys($known), TOGoS_TS1010_Parts::IN_CHUNK) as $chunk ) {
 			$in = implode(',', array_fill(0, count($chunk), '?'));
 			$rows = $db->fetchAll(
 				"SELECT subject, object FROM statement WHERE predicate = ? AND subject IN ($in)",
@@ -173,7 +173,7 @@ class TOGoS_TS1010_Prints
 			}
 			$produced = [];
 			foreach( ($producedBy[$uri] ?? []) as $itemUri ) {
-				$produced[] = ['label' => $pu->shortUri($itemUri), 'uri' => $itemUri];
+				$produced[] = ['label' => $pu->shortRef($itemUri), 'uri' => $itemUri];
 			}
 			$entry['produced'] = $produced;
 			$producedSet = array_column($produced, 'uri');
@@ -183,7 +183,7 @@ class TOGoS_TS1010_Prints
 			foreach( $xrefs as $partUri ) {
 				if( !isset($renders[$partUri]) || ($seen[$partUri] ?? 0) >= self::RENDERS_PER_PART ) continue;
 				$seen[$partUri] = ($seen[$partUri] ?? 0) + 1;
-				$entry['renders'][] = ['url' => $renders[$partUri][0], 'part' => $pu->shortUri($partUri), 'uri' => $partUri];
+				$entry['renders'][] = ['url' => $renders[$partUri][0], 'part' => $pu->shortRef($partUri), 'uri' => $partUri];
 			}
 			$entry['renders'] = array_slice($entry['renders'], 0, self::MAX_RENDERS);
 			$out[] = $entry;
@@ -198,7 +198,7 @@ class TOGoS_TS1010_Prints
 	 * slicedFromPart hop.
 	 */
 	private static function assemble( TOGoS_TS1010_PageUtil $pu, $uri, array $byPred, array &$pendingGcode, array &$gcodeNodes ) {
-		$short = $pu->shortUri($uri);
+		$short = $pu->shortRef($uri);
 		$localId = $short;
 		$pos = strrpos($localId, ':');
 		if( $pos !== false ) $localId = substr($localId, $pos + 1);
@@ -269,7 +269,7 @@ class TOGoS_TS1010_Prints
 		if( $self !== null ) $pendingGcode[] = $self;
 		foreach( ($byPred[self::RELATED_ITEM] ?? []) as $object ) {
 			$entry['items'][] = [
-				'label' => strpos($object, 'data:') === 0 ? TOGoS_TS1010_Parts::literalText($object) : $pu->shortUri($object),
+				'label' => strpos($object, 'data:') === 0 ? TOGoS_TS1010_Parts::literalText($object) : $pu->shortRef($object),
 				'uri' => strpos($object, 'data:') === 0 ? null : $object,
 			];
 		}
@@ -305,9 +305,9 @@ class TOGoS_TS1010_Prints
 		return null;
 	}
 
-	/** Human label for a gcode chip: the literal label, else shortUri(URI). */
+	/** Human label for a gcode chip: the literal label, else shortRef(URI). */
 	public static function gcodeLabel( TOGoS_TS1010_PageUtil $pu, array $gcode ) {
-		return $gcode['label'] ?? $pu->shortUri($gcode['uri']);
+		return $gcode['label'] ?? $pu->shortRef($gcode['uri']);
 	}
 
 	/** Sort entries by date/time descending (undated last, then by ID). */

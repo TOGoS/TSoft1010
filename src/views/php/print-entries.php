@@ -69,7 +69,7 @@
 									title="slicing <?= $PU->e($gl) ?>"><?= $PU->e($gl) ?></a>
 								<?php if( $gcode['known'] ): ?>
 									<a class="chip part" href="<?= $PU->e($PU->aboutUrl($gcode['uri'])) ?>"
-										title="part sliced"><?= $PU->e($PU->shortUri($gcode['uri'])) ?></a>
+										title="part sliced"><?= $PU->e($PU->shortRef($gcode['uri'])) ?></a>
 								<?php endif; ?>
 							<?php elseif( $gcode['known'] ): ?>
 								<a class="chip" href="<?= $PU->e($PU->aboutUrl($gcode['uri'])) ?>"
@@ -100,7 +100,7 @@
 					</div>
 				<?php endif; ?>
 				<?php foreach( $entry['texts'] as $t ): ?>
-					<div class="pdesc desc prose-<?= $PU->e($t['kind']) ?>" title="<?= $PU->e($PU->shortUri($t['pred'])) ?>"><span class="pk"><?= $PU->e($t['kind']) ?></span><?= $DF::toHtmlRef($t['ref'], null, $entry['uri']) ?></div>
+					<div class="pdesc desc prose-<?= $PU->e($t['kind']) ?>" title="<?= $PU->e($PU->shortRef($t['pred'])) ?>"><span class="pk"><?= $PU->e($t['kind']) ?></span><?= $DF::toHtmlRef($t['ref'], null, $entry['uri']) ?></div>
 				<?php endforeach; ?>
 			</div>
 			<?php if( $entry['images'] || $entry['renders'] ): ?>

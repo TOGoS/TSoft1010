@@ -113,48 +113,148 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 		$this->assertTrue(strpos($out, '<details class="sect"><summary><h2 class="section-h">Hidden</h2></summary></details>') !== false,
 			'collapsed section renders without the open attribute, no count');
 	}
+	public function testOxfordize() {
+		$this->assertEquals('', TOGoS_TS1010_PageUtil::oxfordize('and', []), 'empty list, empty string');
+		$this->assertEquals('Solo', TOGoS_TS1010_PageUtil::oxfordize('and', ['Solo']),
+			'no operator word for one');
+		$this->assertEquals('A & B', TOGoS_TS1010_PageUtil::oxfordize('&', ['A', 'B']),
+			'two items, no comma');
+		$this->assertEquals('A, B, & C', TOGoS_TS1010_PageUtil::oxfordize('&', ['A', 'B', 'C']),
+			'Oxford comma before the operator word');
+		$this->assertEquals('A, B, C, and D', TOGoS_TS1010_PageUtil::oxfordize('and', ['A', 'B', 'C', 'D']),
+			'the comma generalizes past three');
+	}
+
+	public function testExpandShorthandUri() {
+		// display-prefix branch
+		$this->assertEquals('tag:nuke24.net,2026-11:notes:20220804',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('note:20220804'), 'notes slug round-trips');
+		$this->assertEquals('tag:nuke24.net,2026-11:togetl:document-imports:dffe983fece311ce',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('import:dffe983fece311ce'), 'git-style import ids');
+		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.260.400075',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('WSITEM-400075'), 'workshop prefix + digits');
+		$this->assertEquals('http://www.w3.org/2000/01/rdf-schema#comment',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('rdfs:comment'), 'fragment-form namespaces');
+		$this->assertEquals('tag:nuke24.net,2026-11:notes:X',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('NOTE:X'),
+			'prefix case-insensitive, slug case preserved');
+		// numeric ID-arc branch
+		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.260.400075',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('wsproject-400075'),
+			'any WS-family prefix shares the workshop base');
+		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.262.45',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('JARSB-45'), 'pickling jars are their own arc');
+		$this->assertEquals(TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'613',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('bt013'), '600 offset, inverse of partIdName');
+		$this->assertEquals(TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'523',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('gfm023'), '500 offset');
+		$this->assertEquals(TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'1734',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('p1734'), 'bare p needs 1000+');
+		// refusals: ambiguous or not shorthand at all
+		$this->assertNull(TOGoS_TS1010_PageUtil::expandShorthandUri('p123'), 'sub-1000 p stays ambiguous');
+		$this->assertNull(TOGoS_TS1010_PageUtil::expandShorthandUri('20260429'), 'bare digits stay ambiguous');
+		$this->assertNull(TOGoS_TS1010_PageUtil::expandShorthandUri('plain prose'),
+			'prose is not shorthand');
+		$this->assertNull(TOGoS_TS1010_PageUtil::expandShorthandUri(''), 'empty stays null');
+		// out-of-range spellings alias OTHER entities without the
+		// parsePartIdName round-trip check (gfm123/.623 is bt023's URI, etc)
+		$this->assertNull(TOGoS_TS1010_PageUtil::expandShorthandUri('gfm123'), 'gfm123 -> bt023 alias refused');
+		$this->assertNull(TOGoS_TS1010_PageUtil::expandShorthandUri('gfm999'), 'gfm999 -> p1499 alias refused');
+		$this->assertNull(TOGoS_TS1010_PageUtil::expandShorthandUri('bt250'), 'bt250 -> unassigned 850 refused');
+		$this->assertNull(TOGoS_TS1010_PageUtil::expandShorthandUri('p01234'), 'leading zeros are not canonical');
+		// absolute URIs expand to themselves (pasted full URIs promote)
+		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.265.750',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('urn:oid:1.3.6.1.4.1.44868.265.750'),
+			'unassigned-range URI round-trips via identity');
+		$this->assertEquals('tag:nuke24.net,2026-11:thingies:anchor:x',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('tag:nuke24.net,2026-11:thingies:anchor:x'),
+			'absolute URIs are their own long form');
+	}
+
+	public function testShortUriRoundTripsThroughExpand() {
+		// The invariant expandShorthandUri's docblock claims for ALL
+		// display output: expand(shortRef(x)) === x, over real corpus
+		// subjects (abbreviated, part-range, unshortened, and raw URIs).
+		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
+		$samples = [
+			'urn:oid:1.3.6.1.4.1.44868.260.400075', // WSITEM-
+			'tag:nuke24.net,2026-11:notes:20220804', // note:
+			'tag:nuke24.net,2026-11:togetl:document-imports:abcd1234abcd1234', // import:
+			'urn:oid:1.3.6.1.4.1.44868.265.613', // bt013
+			'urn:oid:1.3.6.1.4.1.44868.265.523', // gfm023
+			'urn:oid:1.3.6.1.4.1.44868.265.1148', // p1148
+			'urn:oid:1.3.6.1.4.1.44868.265.750', // unassigned: passes through
+			'http://ns.nuke24.net/Something/', // no prefix: passes through
+			'tag:nuke24.net,2026-11:togetl:sources:Projects', // togetl:
+		];
+		foreach( $samples as $uri ) {
+			$short = $pu->shortRef($uri);
+			$this->assertSame($uri, TOGoS_TS1010_PageUtil::expandShorthandUri($short),
+				"expand reverses shortRef for {$short}");
+		}
+	}
+
+	public function testDisplayUriUsesTypeFamilies() {
+		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
+		$U = 'urn:oid:1.3.6.1.4.1.44868.260.';
+		$W = 'tag:nuke24.net,2026-11:work:';
+		$this->assertEquals('WSPROJECT-201721', $pu->displayRef($U.'201721', [$W.'Project']));
+		$this->assertEquals('WSTASK-61', $pu->displayRef($U.'61', [$W.'Task']));
+		$this->assertEquals('WSORDER-100640', $pu->displayRef($U.'100640', [$W.'Order']));
+		$this->assertEquals('WSBATCH-5', $pu->displayRef($U.'5', [$W.'ItemBatch']), 'ItemBatch shares the batch family');
+		$this->assertEquals('WSEVENT-400001', $pu->displayRef($U.'400001', [$W.'CoatApplication']));
+		$this->assertEquals('WSPROJECT-3', $pu->displayRef($U.'3', [$W.'StainedItem', $W.'Project']),
+			'types scan until one carries a family');
+		$this->assertEquals('WSITEM-400050', $pu->displayRef($U.'400050', [$W.'Organism']),
+			'known type, no family: falls back');
+		$this->assertEquals('WSITEM-7', $pu->displayRef($U.'7'), 'no types loaded: falls back');
+		$this->assertEquals('bt013', $pu->displayRef(TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'613', [$W.'Project']),
+			'non-workshop URIs are untouched by types');
+		$this->assertEquals('WSITEM-400050#p180', $pu->displayRef($U.'400050#p180', [$W.'Project']),
+			'page fragments are not pure digits; shortRef handles them');
+	}
 
 	public function testPrintLogDisplayPrefixes() {
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		$this->assertEquals('print:20231027T2200-KM',
-			$pu->shortUri('tag:nuke24.net,2026-11:prints:20231027T2200-KM'), 'print event IDs stay compact');
+			$pu->shortRef('tag:nuke24.net,2026-11:prints:20231027T2200-KM'), 'print event IDs stay compact');
 		$this->assertEquals('anchor:bt009c',
-			$pu->shortUri('tag:nuke24.net,2026-11:thingies:anchor:bt009c'), 'anchor IDs');
+			$pu->shortRef('tag:nuke24.net,2026-11:thingies:anchor:bt009c'), 'anchor IDs');
 		$this->assertEquals('note:20230729-TGA53H',
-			$pu->shortUri('tag:nuke24.net,2026-11:notes:20230729-TGA53H'), 'log entry IDs');
+			$pu->shortRef('tag:nuke24.net,2026-11:notes:20230729-TGA53H'), 'log entry IDs');
 		$this->assertEquals('work:gcodeRef',
-			$pu->shortUri('tag:nuke24.net,2026-11:work:gcodeRef'), 'work predicates');
+			$pu->shortRef('tag:nuke24.net,2026-11:work:gcodeRef'), 'work predicates');
 		$this->assertEquals('import:dffe983fece311ce',
-			$pu->shortUri('tag:nuke24.net,2026-11:togetl:document-imports:dffe983fece311ce'),
+			$pu->shortRef('tag:nuke24.net,2026-11:togetl:document-imports:dffe983fece311ce'),
 			'import ids abbreviated git-style (beats the generic togetl: prefix)');
 		$this->assertEquals('dcterms:description',
-			$pu->shortUri('http://purl.org/dc/terms/description'), 'prose predicates compress');
+			$pu->shortRef('http://purl.org/dc/terms/description'), 'prose predicates compress');
 		$this->assertEquals('dc:title',
-			$pu->shortUri('http://purl.org/dc/elements/1.1/title'), 'legacy dc elements too');
+			$pu->shortRef('http://purl.org/dc/elements/1.1/title'), 'legacy dc elements too');
 		$this->assertEquals('sioc:content',
-			$pu->shortUri('http://rdfs.org/sioc/ns#content'), 'sioc body text');
+			$pu->shortRef('http://rdfs.org/sioc/ns#content'), 'sioc body text');
 		$this->assertEquals('sosa:resultTime',
-			$pu->shortUri('http://www.w3.org/ns/sosa/resultTime'), 'event vocab (path form)');
+			$pu->shortRef('http://www.w3.org/ns/sosa/resultTime'), 'event vocab (path form)');
 		$this->assertEquals('prov:wasGeneratedBy',
-			$pu->shortUri('http://www.w3.org/ns/prov#wasGeneratedBy'), 'prov vocab (fragment form)');
+			$pu->shortRef('http://www.w3.org/ns/prov#wasGeneratedBy'), 'prov vocab (fragment form)');
 	}
 
 	public function testPartIdNameRanges() {
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		$R = 'urn:oid:1.3.6.1.4.1.44868.265.';
-		$this->assertEquals('p1148', $pu->shortUri($R.'1148'), 'p for 1000+');
-		$this->assertEquals('bt013', $pu->shortUri($R.'613'), '613 -> bt013 per spec example');
-		$this->assertEquals('gfm023', $pu->shortUri($R.'523'), '5xx -> gfm');
-		$this->assertEquals('bt000', $pu->shortUri($R.'600'), 'range base pads to 000');
-		$this->assertEquals($R.'750', $pu->shortUri($R.'750'), 'unassigned 7xx stays full URI');
-		$this->assertEquals($R.'499', $pu->shortUri($R.'499'), 'p below 1000 disallowed: no invented name');
-		$this->assertEquals($R.'613x', $pu->shortUri($R.'613x'), 'non-numeric tail untouched');
+		$this->assertEquals('p1148', $pu->shortRef($R.'1148'), 'p for 1000+');
+		$this->assertEquals('bt013', $pu->shortRef($R.'613'), '613 -> bt013 per spec example');
+		$this->assertEquals('gfm023', $pu->shortRef($R.'523'), '5xx -> gfm');
+		$this->assertEquals('bt000', $pu->shortRef($R.'600'), 'range base pads to 000');
+		$this->assertEquals($R.'750', $pu->shortRef($R.'750'), 'unassigned 7xx stays full URI');
+		$this->assertEquals($R.'499', $pu->shortRef($R.'499'), 'p below 1000 disallowed: no invented name');
+		$this->assertEquals($R.'613x', $pu->shortRef($R.'613x'), 'non-numeric tail untouched');
 	}
 
 	public function testLegacyTypoEnterpriseStaysVisible() {
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		$legacy = 'urn:oid:1.3.6.1.4.1.44848.265.1148';
-		$this->assertEquals($legacy, $pu->shortUri($legacy),
+		$this->assertEquals($legacy, $pu->shortRef($legacy),
 			'typo-enterprise data gets NO abbreviation -- stale imports stay obvious');
 	}
 

@@ -53,6 +53,40 @@ class TOGoS_TS1010_PartsTest extends TOGoS_SimplerTest_TestCase
 		$this->assertNull(TOGoS_TS1010_Parts::typeLabel([]), 'untyped has no label');
 	}
 
+	public function testImagesHeadingReflectsSourcePredicates() {
+		$R = 'http://x/r.png'; $P = 'http://x/p.jpg'; $I = 'http://x/i.gif';
+		$this->assertEquals('Renderings', TOGoS_TS1010_Parts::imagesHeading([
+			TOGoS_TS1010_Parts::PARTS.'openscadRendering' => [$R]]), 'pure render set keeps its name');
+		$this->assertEquals('Photos', TOGoS_TS1010_Parts::imagesHeading([
+			TOGoS_TS1010_Parts::GENERAL.'photo' => [$P]]), 'pure photo set');
+		$this->assertEquals('Pictures', TOGoS_TS1010_Parts::imagesHeading([
+			'http://xmlns.com/foaf/0.1/depiction' => [$I]]), 'generic predicates call it Pictures');
+		$this->assertEquals('Renderings & Photos', TOGoS_TS1010_Parts::imagesHeading([
+			TOGoS_TS1010_Parts::PARTS.'openscadRendering' => [$R],
+			TOGoS_TS1010_Parts::GENERAL.'photo' => [$P]]),
+			'two groups join, ordered by IMAGE_GROUP_LABELS priority');
+		$this->assertEquals('Renderings, Photos, & Other Pictures', TOGoS_TS1010_Parts::imagesHeading([
+			TOGoS_TS1010_Parts::PARTS.'openscadRendering' => [$R, 'mailto:nobody'],
+			TOGoS_TS1010_Parts::GENERAL.'photo' => [$P],
+			TOGoS_TS1010_Parts::GENERAL.'image' => [$I]]), 'all groups listed, generic becomes Other');
+		$this->assertEquals('Renderings & Other Pictures', TOGoS_TS1010_Parts::imagesHeading([
+			TOGoS_TS1010_Parts::PARTS.'openscadRendering' => [$R],
+			TOGoS_TS1010_Parts::GENERAL.'image' => [$I]]), 'paired generic reads as Other, not bare');
+		$this->assertEquals('Photos', TOGoS_TS1010_Parts::imagesHeading([
+			TOGoS_TS1010_Parts::PARTS.'openscadRendering' => ['urn:not-a-url'],
+			TOGoS_TS1010_Parts::GENERAL.'photo' => [$P],
+			'http://xmlns.com/foaf/0.1/depiction' => ['tag:nuke24.net,2026-11:other']]),
+			'non-http values contribute no group -- only real pictures vote');
+	}
+
+	public function testImageLabelMapCoversExactlyTheImagePredicates() {
+		$map = array_keys(TOGoS_TS1010_Parts::IMAGE_GROUP_LABELS);
+		$images = TOGoS_TS1010_Parts::IMAGES;
+		sort($map); sort($images);
+		$this->assertSame($images, $map,
+			'heading map and gallery vocabulary stay the same predicate set (order may differ by design)');
+	}
+
 	public function testFirstTextDecodesLiteral() {
 		$this->assertEquals('2x2 cap',
 			TOGoS_TS1010_Parts::firstText($this->byPred(), TOGoS_TS1010_Parts::SUMMARY),

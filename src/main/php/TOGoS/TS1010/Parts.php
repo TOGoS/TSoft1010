@@ -38,6 +38,9 @@ class TOGoS_TS1010_Parts
 	/** Chain-walk depth cap; branches stop the walk (see obsoletedByLinks). */
 	public const OBSOLETE_CHAIN_MAX = 10;
 
+	/** Batch size for IN()-chunked statement fetches (Parts, Prints, Search). */
+	public const IN_CHUNK = 400;
+
 	// Short display labels for rdf:type objects, for the "Part Set · <uri>" line.
 	// Unknown types fall back to their last URI segment.
 	public const TYPE_LABELS = [
@@ -77,6 +80,15 @@ class TOGoS_TS1010_Parts
 		self::RDFS_COMMENT => 'note',
 	];
 	public const IMAGES = [ self::PARTS.'openscadRendering', self::GENERAL.'image', self::GENERAL.'photo', 'http://xmlns.com/foaf/0.1/depiction' ];
+	/** Section-heading groups for the IMAGES predicates: an openscad
+	 *  render is not a photograph, and a stained-glass "Photo" hanging
+	 *  under "Renderings" is a category error (architect request). */
+	public const IMAGE_GROUP_LABELS = [
+		self::PARTS.'openscadRendering' => 'Renderings',
+		self::GENERAL.'photo' => 'Photos',
+		self::GENERAL.'image' => 'Pictures',
+		'http://xmlns.com/foaf/0.1/depiction' => 'Pictures',
+	];
 	public const DOWNLOADS = [ self::PARTS.'stlFile', self::PARTS.'csgFile', self::PARTS.'openscadDesign', self::GENERAL.'file' ];
 	public const LINKS = [
 		self::GENERAL.'isDocumentedBy', self::GENERAL.'source', self::GENERAL.'mirror',
@@ -132,7 +144,7 @@ class TOGoS_TS1010_Parts
 		$out = [];
 		foreach( array_values(array_unique($iris)) as $uri ) {
 			// Full stored value is the link target and label source; nothing elided.
-			$out[] = ['label' => $pu->shortUri($uri), 'url' => $pu->aboutUrl($uri), 'pending' => null];
+			$out[] = ['label' => $pu->shortRef($uri), 'url' => $pu->aboutUrl($uri), 'pending' => null];
 		}
 		return $out;
 	}
@@ -270,11 +282,11 @@ class TOGoS_TS1010_Parts
 	 * Status history for the nice views: work:status objects, direct or
 	 * reified (round 30). Undecorated claims are the state-now and lead;
 	 * observation refs resolve to their hasSimpleResult + resultTime and
-	 * link to the node (where any comment facets live). Times are ISO-ish
-	 * basic forms -- quarters normalize to their end-month so mixed
-	 * precisions interleave sanely; the undated direct claim leads, then
-	 * dated observations newest-first, then undated refs.
-	 * @return array[] ['value'=>string,'time'=>string|null,'url'=>string|null,'ref'=>string|null]
+	 * carry the node URI (the view links it; the node holds any comment
+	 * facets). Ordering: undated direct claim, then dated observations
+	 * newest-first (quarters normalize to end-month so mixed precisions
+	 * interleave), then undated refs.
+	 * @return array[] ['value'=>string,'time'=>string|null,'observation'=>string|null]
 	 */
 	public static function statusClaims( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db, array $byPred ) {
 		$claims = [];
@@ -282,12 +294,12 @@ class TOGoS_TS1010_Parts
 		foreach( ($byPred[self::STATUS] ?? []) as $object ) {
 			if( strpos($object, 'data:') === 0 ) {
 				$text = self::literalText($object);
-				if( $text !== '' ) $claims[] = ['value'=>$text, 'time'=>null, 'url'=>null, 'ref'=>null];
+				if( $text !== '' ) $claims[] = ['value'=>$text, 'time'=>null, 'observation'=>null];
 			} else $refs[] = $object;
 		}
 		if( $refs ) {
 			$facets = [];
-			foreach( array_chunk($refs, 400) as $chunk ) {
+			foreach( array_chunk($refs, self::IN_CHUNK) as $chunk ) {
 				$in = implode(',', array_fill(0, count($chunk), '?'));
 				$rows = $db->fetchAll(
 					'SELECT subject, predicate, object FROM statement'
@@ -299,36 +311,38 @@ class TOGoS_TS1010_Parts
 			foreach( $refs as $ref ) {
 				$value = self::literalText($facets[$ref][self::SOSA_SIMPLE_RESULT] ?? '');
 				$claims[] = [
-					'value' => $value !== '' ? $value : $pu->shortUri($ref),
+					'value' => $value !== '' ? $value : $pu->shortRef($ref),
 					'time' => isset($facets[$ref][self::SOSA_RESULT_TIME])
 						? self::literalText($facets[$ref][self::SOSA_RESULT_TIME]) : null,
-					'url' => $pu->aboutUrl($ref),
-					'ref' => $ref,
+					'observation' => $ref,
 				];
 			}
 		}
-		$key = function( array $claim ) {
-			$t = $claim['time'];
-			if( $t === null ) return '';
-			if( preg_match('/^(\d{4})Q([1-4])$/', $t, $m) )
-				$t = $m[1].'-'.str_pad((string)((int)$m[2] * 3), 2, '0', STR_PAD_LEFT);
-			return $t;
-		};
-		usort($claims, function( $a, $b ) use ( $key ) {
-			// Group rank: undated direct claims (the state-now) lead; dated
-			// observations follow newest-first; undated observation refs
-			// (facet-less, so time is just unknown) trail.
-			$rank = function( $claim ) use ( $key ) {
-				if( $claim['url'] === null ) return '0';
-				$k = $key($claim);
-				return $k === '' ? '2' : '1';
-			};
-			$ra = $rank($a); $rb = $rank($b);
-			if( $ra !== $rb ) return strcmp($ra, $rb);
-			if( $ra === '1' ) return strcmp($key($b), $key($a));
-			return 0;
+		// decorate-sort-undecorate: rank and sortable time are derived
+		// once per claim, never per comparison.
+		$decorated = [];
+		foreach( $claims as $seq => $claim ) {
+			if( $claim['observation'] === null ) $rank = 0;	// state-now claim
+			elseif( $claim['time'] === null ) $rank = 2;		// time merely unknown
+			else $rank = 1;									// dated observation
+			$decorated[] = [$rank, $rank === 1 ? self::statusSortTime($claim['time']) : '', $seq, $claim];
+		}
+		usort($decorated, function( $a, $b ) {
+			if( $a[0] !== $b[0] ) return $a[0] - $b[0];
+			if( $a[1] !== $b[1] ) return strcmp($b[1], $a[1]);	// newest first
+			return $a[2] - $b[2];								// stored order within ties
 		});
-		return $claims;
+		return array_column($decorated, 3);
+	}
+
+	/**
+	 * Sortable ISO-basic form of a status time; a bare quarter becomes
+	 * its end-month so '2023Q4' lands between '2023-11' and '2024-01'.
+	 */
+	private static function statusSortTime( $time ) {
+		if( preg_match('/^(\d{4})Q([1-4])$/', $time, $m) )
+			return $m[1].'-'.str_pad((string)((int)$m[2] * 3), 2, '0', STR_PAD_LEFT);
+		return $time;
 	}
 
 	/** First raw object among the given predicates, or null. */
@@ -361,6 +375,38 @@ class TOGoS_TS1010_Parts
 	public static function firstImage( array $byPred, array $predicates ) {
 		$files = self::files($byPred, $predicates);
 		return $files ? $files[0]['url'] : null;
+	}
+
+	/**
+	 * Heading for the inline-image section, from the predicates that
+	 * actually contributed http values, oxfordized with '&': a lone group
+	 * names itself, pairs read "Renderings & Photos", but a generic group
+	 * sharing the heading demotes to "Other Pictures" (renderings ARE
+	 * pictures). Past three groups the surplus rides on that tail.
+	 */
+	public static function imagesHeading( array $byPred ) {
+		$labels = [];
+		// IMAGE_GROUP_LABELS order, not IMAGES order: the heading lists
+		// specific groups before generic ones regardless of predicate order.
+		// files() decides "contributed a picture" (http head after pipeline
+		// splitting), the same rule the gallery renders -- one source.
+		foreach( self::IMAGE_GROUP_LABELS as $predicate => $label ) {
+			if( in_array($label, $labels, true) ) continue;
+			if( self::files($byPred, [$predicate]) ) $labels[] = $label;
+		}
+		if( !$labels ) return 'Pictures';
+		$surplus = count($labels) > 3;
+		if( $surplus ) $labels = array_slice($labels, 0, 3);
+		if( count($labels) > 1 ) {
+			// "Renderings & Pictures" reads as though renderings are not
+			// pictures; only standing alone does the generic group earn
+			// the bare label.
+			$labels = array_map(function( $label ) {
+				return $label === 'Pictures' ? 'Other Pictures' : $label;
+			}, $labels);
+		}
+		if( $surplus && !in_array('Other Pictures', $labels, true) ) $labels[] = 'Other Pictures';
+		return TOGoS_TS1010_PageUtil::oxfordize('&', $labels);
 	}
 
 	/**

@@ -6,7 +6,7 @@
 // @see TOGoS_TS1010_PageAction_ShowAboutPage
 ?>
 <?php
-$pid = $PU->shortUri($uri);
+$pid = $displayRef ?? $PU->shortRef($uri);
 $PU->emitHtmlBoilerplate(trim($pid.(($view === 'nice' && !empty($heading) && $heading !== $pid) ? ' · '.$heading : '')), $viewVars);
 ?>
 <?php if( $view === 'statements' ): ?>
@@ -20,14 +20,14 @@ $PU->emitHtmlBoilerplate(trim($pid.(($view === 'nice' && !empty($heading) && $he
 	<?php else: ?>
 		<?php foreach( $byPredicate as $predicate => $rows ): ?>
 			<h3><a href="<?= $PU->e($PU->aboutUrl($predicate)) ?>">
-				<?= $PU->e($PU->shortUri($predicate)) ?></a> <span class="muted">to</span></h3>
+				<?= $PU->e($PU->shortRef($predicate)) ?></a> <span class="muted">to</span></h3>
 			<table>
 			<tr><th>Object</th><th>Import</th><th>Location</th></tr>
 			<?php foreach( $rows as $row ): ?>
 				<tr>
 					<td><?= $PU->refLink($row['object']) ?></td>
 					<td><a href="<?= $PU->e($PU->importUrl($row['source'])) ?>">
-						<?= $PU->e($PU->shortUri($row['source'])) ?></a></td>
+						<?= $PU->e($PU->shortRef($row['source'])) ?></a></td>
 					<td><code><?= $PU->e($row['location']) ?></code></td>
 				</tr>
 			<?php endforeach; ?>

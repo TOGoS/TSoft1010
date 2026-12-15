@@ -28,8 +28,8 @@ class TOGoS_TS1010_PartFilter
 	private $typeTerm;
 	/** @var string|null eagerly-expanded type URI */
 	private $typeUri;
-	/** @var string[] lowercased search words */
-	private $words = [];
+	/** @var TOGoS_TS1010_Filter_SearchWords lowercased, typed words */
+	private $words;
 
 	/**
 	 * @param string|null $typeTerm alias or absolute URI term.
@@ -38,23 +38,26 @@ class TOGoS_TS1010_PartFilter
 	 */
 	public static function of( $typeTerm = null, $wordsRaw = null ) {
 		$f = new self();
+		$f->words = new TOGoS_TS1010_Filter_SearchWords([]);
 		if( $typeTerm !== null && trim($typeTerm) !== '' ) {
 			$f->typeTerm = trim($typeTerm);
 			$f->typeUri = self::expandTypeTerm($f->typeTerm);
 		}
 		if( $wordsRaw !== null && trim($wordsRaw) !== '' ) {
 			$words = preg_split('/\s+/', trim($wordsRaw), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-			$f->words = array_map('strtolower', $words);
+			// togetltext() matches lowercase, so lowercasing happens HERE --
+			// once, at the string-to-SearchWord boundary.
+			$f->words = TOGoS_TS1010_Filter_SearchWords::fromStrings(array_map('strtolower', $words));
 		}
 		return $f;
 	}
 
 	/** @return bool whether any constraint deviates the list from "all parts". */
 	public function isFiltered() {
-		return $this->words !== [] || $this->typeTerm !== null;
+		return !$this->words->isEmpty() || $this->typeTerm !== null;
 	}
 
-	/** @return string[] the active search words (lowercased), for UI echo. */
+	/** @return TOGoS_TS1010_Filter_SearchWords the active words (lowercased). */
 	public function words() { return $this->words; }
 
 	/** @return string|null the raw type term as submitted, for form refill. */
@@ -81,16 +84,11 @@ class TOGoS_TS1010_PartFilter
 	public function subjectsSql() {
 		// DISTINCT on the outer query: without it, each matching statement
 		// row re-yields its subject, duplicating cards per predicate count.
-		$sql = 'SELECT DISTINCT subject FROM statement WHERE subject IN ('
-			.'SELECT DISTINCT subject FROM statement WHERE predicate = ? AND object = ?)';
-		$params = [TOGoS_TS1010_Parts::RDF_TYPE, $this->typeUri()];
-		foreach( $this->words as $word ) {
-			$like = '%'.addcslashes($word, '%_\\').'%';
-			$sql .= ' AND subject IN ('
-				.'SELECT DISTINCT subject FROM statement'
-				." WHERE togetltext(object) LIKE ? ESCAPE '\\')";
-			$params[] = $like;
-		}
+		list($sql, $params) = $this->restrictToWords(
+			'SELECT DISTINCT subject FROM statement WHERE subject IN ('
+			.'SELECT DISTINCT subject FROM statement WHERE predicate = ? AND object = ?)',
+			[TOGoS_TS1010_Parts::RDF_TYPE, $this->typeUri()]
+		);
 		return [$sql, $params];
 	}
 
@@ -101,14 +99,16 @@ class TOGoS_TS1010_PartFilter
 	 * @return array{0:string,1:string[]}
 	 */
 	public function wordsOnlySql( $baseSql, array $baseParams ) {
-		$sql = 'SELECT DISTINCT subject FROM statement WHERE subject IN ('.$baseSql.')';
-		$params = $baseParams;
-		foreach( $this->words as $word ) {
-			$like = '%'.addcslashes($word, '%_\\').'%';
-			$sql .= ' AND subject IN ('
-				.'SELECT DISTINCT subject FROM statement'
-				." WHERE togetltext(object) LIKE ? ESCAPE '\\')";
-			$params[] = $like;
+		return $this->restrictToWords(
+			'SELECT DISTINCT subject FROM statement WHERE subject IN ('.$baseSql.')',
+			$baseParams);
+	}
+
+	/** Appends one AND subject IN (...) restriction per word. */
+	private function restrictToWords( $sql, array $params ) {
+		foreach( $this->words->likeClauses('togetltext(object)') as $like ) {
+			$sql .= ' AND '.TOGoS_TS1010_Filter_SearchWords::subjectIn($like);
+			$params = array_merge($params, $like['params']);
 		}
 		return [$sql, $params];
 	}
@@ -117,7 +117,7 @@ class TOGoS_TS1010_PartFilter
 	public function describe() {
 		$bits = [];
 		if( $this->typeTerm !== null ) $bits[] = 'type='.$this->typeTerm;
-		if( $this->words ) $bits[] = '$anyText:containsWords='.implode(' ', $this->words);
+		if( !$this->words->isEmpty() ) $bits[] = 'q='.$this->words->toUserQueryText();
 		return implode(' & ', $bits);
 	}
 }

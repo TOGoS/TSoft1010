@@ -56,6 +56,50 @@ class TOGoS_TS1010_RouterTest extends TOGoS_SimplerTest_TestCase
 		}
 	}
 
+	public function testSearchIsHomeAndRoutesWork() {
+		$db = sys_get_temp_dir().'/ts1010-search-route-'.getmypid().'.sqlite3';
+		@unlink($db);
+		$setup = new PDO('sqlite:'.$db);
+		TOGoS_TS1010_TOGETLTSVImporter::ensureSchema($setup);
+		$setup->prepare('INSERT INTO statement VALUES (?,?,?,?,?)')->execute(
+			['tag:nuke24.net,2026-11:togetl:document-imports:t1', 'L1', 'urn:z',
+			 'tag:nuke24.net,2026-11:general:name', 'data:,zzqq%20item']);
+		unset($setup);
+		try {
+			$registry = new TOGoS_TS1010_Registry(dirname(__DIR__, 5), ['TOGETL_DB' => $db]);
+			$landing = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/search', ''));
+			$this->assertEquals(200, $landing->getStatusCode(), 'q is optional on the landing');
+			$this->assertTrue(strpos((string)$landing->getContent(), 'name="q"') !== false,
+				'landing shows the search form');
+			$far = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/search', 'q=zzqq&offset=999999'));
+			$this->assertTrue(strpos((string)$far->getContent(), 'Subjects 1&ndash;1') !== false,
+				'offset past the last page clamps to it');
+			$named = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/search', 'q=zzqq%20item'));
+			$namedBody = (string)$named->getContent();
+			$this->assertTrue(strpos($namedBody, 'Exact match') !== false, 'full-name query promotes the subject');
+			$this->assertTrue(strpos($namedBody, 'No other subjects mention') !== false,
+				'the promoted subject is not repeated in the mention list');
+			$searched = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/search', 'q=anything'));
+			$this->assertTrue(strpos((string)$searched->getContent(), 'No subjects mention') !== false,
+				'unmatched words report cleanly (fixture DB holds one other row)');
+			$repeated = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/search', 'q=a&q=b'));
+			$this->assertEquals(400, $repeated->getStatusCode(), 'repeated q -> 400');
+			$home = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/', ''));
+			$homeBody = (string)$home->getContent();
+			$this->assertTrue(strpos($homeBody, 'name="q"') !== false,
+				'home page IS the search landing');
+			$this->assertTrue(strpos($homeBody, '<a class="brand" href="./">') !== false,
+				'the brand links back to the root');
+			$this->assertTrue(strpos($homeBody, '>Search</a>') === false,
+				'nav lost its Search entry (h1/button/placeholder may still say Search)');
+			$imports = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/imports', ''));
+			$this->assertTrue(strpos((string)$imports->getContent(), 'Document Imports') !== false,
+				'/imports keeps its own route');
+		} finally {
+			@unlink($db);
+		}
+	}
+
 	public function testUnknownPathReturnsNotFound() {
 		$response = $this->router()->handleRequest(
 			new TOGoS_TS1010_Request('GET', '/nope', '', []));

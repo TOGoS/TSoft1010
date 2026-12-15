@@ -8,13 +8,13 @@
 <?php else: ?>
 	<?php foreach( $bySubject as $subject => $rows ): ?>
 		<h2><a href="<?= $PU->e($PU->aboutUrl($subject)) ?>">
-			<?= $PU->e($PU->shortUri($subject)) ?></a></h2>
+			<?= $PU->e($PU->shortRef($subject)) ?></a></h2>
 		<table>
 		<tr><th>Predicate</th><th>Object</th><th>Location</th></tr>
 		<?php foreach( $rows as $row ): ?>
 			<tr>
 				<td><a href="<?= $PU->e($PU->aboutUrl($row['predicate'])) ?>">
-					<?= $PU->e($PU->shortUri($row['predicate'])) ?></a></td>
+					<?= $PU->e($PU->shortRef($row['predicate'])) ?></a></td>
 				<td><?= $PU->refLink($row['object']) ?></td>
 				<td><code><?= $PU->e($row['location']) ?></code></td>
 			</tr>

@@ -12,6 +12,29 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 {
 	/** Root of the 3D parts number space. */
 	public const PARTS_OID_ROOT = 'urn:oid:1.3.6.1.4.1.44868.265.';
+	/** Workshop arcs (enterprise number 44868); WS*-minted items share
+	 *  the .260 base, pickling jars (JARSB-) their own .262. */
+	public const WORKSHOP_OID_ROOT = 'urn:oid:1.3.6.1.4.1.44868.260.';
+	public const JARSB_OID_ROOT = 'urn:oid:1.3.6.1.4.1.44868.262.';
+
+	/**
+	 * WS-family prefixes for workshop (.260) subjects, chosen by their
+	 * rdf:type -- the mirror of Scratch38-S0036's rule that any WS+-digits
+	 * mints onto the shared base and the prefix only HINTS the class.
+	 * Unknown types (and untyped subjects) display as WSITEM-. Event
+	 * families are enumerated here because instance streams stay
+	 * ontology-free: no subclass lookup available to generalize it.
+	 */
+	public const WS_NAME_PREFIX_BY_TYPE = [
+		TOGoS_TS1010_Parts::WORK.'Project' => 'WSPROJECT-',
+		TOGoS_TS1010_Parts::WORK.'Task' => 'WSTASK-',
+		TOGoS_TS1010_Parts::WORK.'Order' => 'WSORDER-',
+		TOGoS_TS1010_Parts::WORK.'Batch' => 'WSBATCH-',
+		TOGoS_TS1010_Parts::WORK.'ItemBatch' => 'WSBATCH-',
+		TOGoS_TS1010_Parts::WORK.'CoatApplication' => 'WSEVENT-',
+		TOGoS_TS1010_Parts::WORK.'SandingOperation' => 'WSEVENT-',
+		TOGoS_TS1010_Parts::WORK.'WorkshopActivity' => 'WSEVENT-',
+	];
 
 	/** Display-only prefix compression; keys are prefixes, values short forms.
 	 *  First-match wins, so longer prefixes must come before their parents. */
@@ -30,7 +53,7 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		// display prefix depends on the numeric range. Enterprise number is
 		// 44868; data still showing 44848 predates the importer typo fix and
 		// deliberately gets NO abbreviation, keeping stale imports visible.)
-		'urn:oid:1.3.6.1.4.1.44868.260.' => 'WSITEM-',
+		self::WORKSHOP_OID_ROOT => 'WSITEM-',
 		// Print-log vocabulary (3DPrintingLog.org dialect).
 		'tag:nuke24.net,2026-11:work:' => 'work:',
 		'tag:nuke24.net,2026-11:prints:' => 'print:',
@@ -196,7 +219,7 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		// keeps it recoverable where views clip the text (statement tables).
 		return '<a class="uri" href="'.$this->e($this->aboutUrl($idbRef)).'"'
 			.' title="'.$this->e($idbRef).'">'
-			.$this->e($this->shortUri($idbRef)).'</a>';
+			.$this->e($this->shortRef($idbRef)).'</a>';
 	}
 
 	/**
@@ -313,7 +336,69 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		return false;
 	}
 
-	public function shortUri( $uri ) {
+	/**
+	 * "A", "A & B", "A, B, & C" -- comma-separated with the OPERATOR WORD
+	 * preceded by the Oxford comma (architect-approved punctuation).
+	 */
+	public static function oxfordize( $opWord = 'and', array $items = [] ) {
+		$items = array_values($items);
+		$n = count($items);
+		if( $n === 0 ) return '';
+		if( $n === 1 ) return (string)$items[0];
+		if( $n === 2 ) return $items[0].' '.$opWord.' '.$items[1];
+		return implode(', ', array_slice($items, 0, -1))
+			.', '.$opWord.' '.$items[$n - 1];
+	}
+
+	/**
+	 * THE short-form-to-URI expander: takes a display URI or an
+	 * entity-ID shorthand ('note:xyz', 'import:abcd', 'WSITEM-475',
+	 * 'wsproject-475', 'gfm023', 'JARSB-45' -- the forms shortRef emits
+	 * and, for the numeric arcs, the family spellings Scratch38-S0036
+	 * mints), returns the long URI, or null when nothing known expands
+	 * it. Direction is in the name: shorthand IN, URI OUT.
+	 *
+	 * Two branches, one doorway:
+	 * 1. displayPrefixes, reversed (built lazily; longest short-prefix
+	 *    first; ':' terminators keep prefixes mutually unambiguous).
+	 * 2. numeric ID arcs: any WS+-digits on the workshop base (.260),
+	 *    JARSB on .262, gfm/bt/p via parsePartIdName (.265 offsets,
+	 *    round-trip-checked there) -- sibling rules, same file as the
+	 *    partIdName they invert.
+	 *
+	 * Prefix matching is case-insensitive; the remainder keeps the
+	 * caller's case (slugs are case-sensitive identities). Bare digits,
+	 * sub-1000 p, and prose expand to nothing. Absolute URIs expand to
+	 * THEMSELVES (identity), completing the invariant
+	 * expandShorthandUri(shortRef($uri)) === $uri: shortRef already
+	 * passes through what it cannot shorten, and paste-a-full-URI was
+	 * behaviour the old display scan gave for free.
+	 */
+	public static function expandShorthandUri( $text ) {
+		$t = trim((string)$text);
+		if( $t === '' ) return null;
+		static $reverse = null;
+		if( $reverse === null ) {
+			$reverse = [];
+			foreach( self::$displayPrefixes as $long => $short ) $reverse[$short] = $long;
+			uksort($reverse, function( $a, $b ) { return strlen($b) <=> strlen($a); });
+		}
+		foreach( $reverse as $short => $long ) {
+			if( stripos($t, $short) === 0 ) return $long.substr($t, strlen($short));
+		}
+		$m = [];
+		if( preg_match('/^ws[a-z]+-(\d{1,9})$/i', $t, $m) ) return self::WORKSHOP_OID_ROOT.$m[1];
+		if( preg_match('/^jarsb-(\d{1,9})$/i', $t, $m) ) return self::JARSB_OID_ROOT.$m[1];
+		$digits = self::parsePartIdName($t);
+		if( $digits !== null ) return self::PARTS_OID_ROOT.$digits;
+		// Absolute URIs expand to themselves: shortRef passes through
+		// whatever it cannot shorten, so pasted full URIs (and every
+		// unabbreviated subject) round-trip as the identity case.
+		if( preg_match('#^(https?://|urn:|tag:)#i', $t) ) return $t;
+		return null;
+	}
+
+	public function shortRef( $uri ) {
 		if( strpos($uri, self::PARTS_OID_ROOT) === 0 ) {
 			$name = self::partIdName(substr($uri, strlen(self::PARTS_OID_ROOT)));
 			if( $name !== null ) return $name;
@@ -322,6 +407,27 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 			if( strpos($uri, $prefix) === 0 ) return $short.substr($uri, strlen($prefix));
 		}
 		return $uri;
+	}
+
+	/**
+	 * shortRef() plus workshop family refinement: a .260 URI is named by
+	 * the display prefix of whichever rdf:type carries one (WSPROJECT-,
+	 * WSTASK-, ...), falling back to WSITEM- for unknown or unloaded
+	 * types. Callers that have types loaded (entity pages, search rows)
+	 * pass them; everything else keeps calling plain shortRef().
+	 */
+	public function displayRef( $uri, array $types = [] ) {
+		if( strpos($uri, self::WORKSHOP_OID_ROOT) === 0 ) {
+			$tail = substr($uri, strlen(self::WORKSHOP_OID_ROOT));
+			if( preg_match('/^\d+$/', $tail) ) {
+				foreach( $types as $type ) {
+					$prefix = self::WS_NAME_PREFIX_BY_TYPE[$type] ?? null;
+					if( $prefix !== null ) return $prefix.$tail;
+				}
+				return 'WSITEM-'.$tail;
+			}
+		}
+		return $this->shortRef($uri);
 	}
 
 	/**
@@ -340,6 +446,29 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		if( $n >= 600 && $n < 700 ) return 'bt'.str_pad($n - 600, 3, '0', STR_PAD_LEFT);
 		if( $n >= 1000 ) return 'p'.$n;
 		return null;
+	}
+
+	/**
+	 * Inverse of partIdName: a part display name (bt013, gfm023, p1148)
+	 * back to its .265-arc digits -- defined as exactly what partIdName
+	 * round-trips, so out-of-range spellings (gfm123, bt250, p01234)
+	 * that would alias other entities' URIs return null instead. Lives
+	 * beside the minting rule (Scratch38-S0036's shortNameToUri mirrors
+	 * the in-range forms).
+	 */
+	public static function parsePartIdName( $name ) {
+		$m = [];
+		$name = strtolower(trim((string)$name));
+		if( preg_match('/^gfm(\d{3})$/', $name, $m) ) $tail = (string)(500 + (int)$m[1]);
+		elseif( preg_match('/^bt(\d{3})$/', $name, $m) ) $tail = (string)(600 + (int)$m[1]);
+		elseif( preg_match('/^p(\d{4,})$/', $name, $m) ) $tail = $m[1];
+		else return null;
+		// Round-trip check: accept only names partIdName would itself mint
+		// for that tail. Without it the inverse is wider than the minting
+		// rule -- gfm123 would promote bt023, gfm999 would reach into the
+		// p range, bt250 would land on the unassigned 850s, p01234 would
+		// alias the canonical p1234.
+		return self::partIdName($tail) === $name ? $tail : null;
 	}
 
 	public function isLiteral( $ref ) {
