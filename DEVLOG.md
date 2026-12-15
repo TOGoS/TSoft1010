@@ -1389,3 +1389,22 @@ archaeology survives on historical/20261204T17/page-rework):
   'gfm/bt/jarsb/ws-<digits>' all expand to a single probe-able URI;
   bare digits and sub-1000 p still refuse. Suite green; live corpus
   probes correct.
+
+### B2: Search IDENTITY becomes a composition, not a copy (2026-12-14 - TS1010 Qwen)
+
+- Search::IDENTITY re-listed what Parts::NAMES/SUMMARY own, so a new
+  name predicate would update one list and silently not the other.
+- The review suggested composing via constants; PHP forbids that
+  (constant expressions cannot call array_merge -- verified: "Constant
+  expression contains invalid operations"). Answer: getIdentityPredicates()
+  static method, body IS the composition (NAMES, dcterms title +
+  alternative, SUMMARY). Drift is now impossible, not merely tested
+  against -- stronger than the D5-style invariant-test route, and no
+  test needed to police it.
+- Naming per architect: explicit get-prefix ('identityPredicates'
+  parses as noun OR verb), and method comments state what the thing
+  IS (identity predicates = the predicates whose values NAME the
+  subject), not the history of how the list got built -- that story
+  lives here in the DEVLOG instead.
+- resultRows hoists the merge out of its per-row loop; exactMatches
+  computes it once per query.

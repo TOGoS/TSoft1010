@@ -31,16 +31,19 @@ class TOGoS_TS1010_Search
 	 *  a header, not a page). */
 	public const EXACT_MAX = 3;
 
-	/** Identity predicates, best label first: explicit names win, then
-	 *  dcterms titles (log entries) and alternatives (the print-log's
-	 *  work:slug labels), then the summary one-liner. */
-	public const IDENTITY = [
-		TOGoS_TS1010_Parts::GENERAL.'name',
-		TOGoS_TS1010_Parts::GENERAL.'title',
-		'http://purl.org/dc/terms/title',
-		'http://purl.org/dc/terms/alternative',
-		TOGoS_TS1010_Parts::GENERAL.'shortDescription',
-	];
+	/**
+	 * The identity predicates are those whose values NAME the subject --
+	 * what a reader would answer if asked "what is this thing called?",
+	 * best candidate first.
+	 * @return string[]
+	 */
+	public static function getIdentityPredicates() {
+		return array_merge(
+			TOGoS_TS1010_Parts::NAMES,
+			['http://purl.org/dc/terms/title', 'http://purl.org/dc/terms/alternative'],
+			TOGoS_TS1010_Parts::SUMMARY
+		);
+	}
 
 	/**
 	 * Subjects the query NAMES, not just mentions, most-trusted first,
@@ -65,11 +68,12 @@ class TOGoS_TS1010_Search
 			$expanded = TOGoS_TS1010_PageUtil::expandShorthandUri($q);
 			if( $expanded !== null ) $candidates[] = $expanded;
 			$lower = strtolower($q);
-			$in = implode(',', array_fill(0, count(self::IDENTITY), '?'));
+			$identity = self::getIdentityPredicates();
+			$in = implode(',', array_fill(0, count($identity), '?'));
 			$rows = $db->fetchAll(
 				'SELECT DISTINCT subject FROM statement WHERE predicate IN ('.$in.')'
 				.' AND LOWER(togetltext(object)) = ?',
-				array_merge(self::IDENTITY, [$lower]));
+				array_merge($identity, [$lower]));
 			foreach( $rows as $r ) $candidates[] = $r['subject'];
 		}
 		$candidates = array_values(array_unique($candidates));
@@ -158,10 +162,11 @@ class TOGoS_TS1010_Search
 			foreach( $rows as $row ) $statements[$row['subject']][] = $row;
 		}
 		$out = [];
+		$identity = self::getIdentityPredicates(); // once per page, not per row
 		foreach( $subjects as $uri ) {
 			$rows = $statements[$uri] ?? [];
 			$byPred = TOGoS_TS1010_Parts::groupByPredicate($rows);
-			$name = TOGoS_TS1010_Parts::firstText($byPred, self::IDENTITY);
+			$name = TOGoS_TS1010_Parts::firstText($byPred, $identity);
 			$thumbs = TOGoS_TS1010_Parts::files($byPred, TOGoS_TS1010_Parts::IMAGES);
 			$out[] = [
 				'uri' => $uri,
