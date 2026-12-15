@@ -39,7 +39,7 @@ class TOGoS_TS1010_PageAction_ShowSearchPage extends TOGoS_TS1010_PageAction
 		// enforced in SQL so the count and paging window stay honest).
 		$exactUris = $words->isEmpty()
 			? []
-			: TOGoS_TS1010_Search::exactMatches($this->pageUtil, $this->database, $words, $raw);
+			: TOGoS_TS1010_Search::exactMatches($this->database, $words, $raw);
 		$exact = TOGoS_TS1010_Search::resultRows(
 			$this->pageUtil, $this->database, $exactUris, $words->getLiteralTexts());
 		$result = $words->isEmpty()

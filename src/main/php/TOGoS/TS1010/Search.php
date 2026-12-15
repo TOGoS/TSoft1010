@@ -66,13 +66,14 @@ class TOGoS_TS1010_Search
 
 	/**
 	 * Subjects the query NAMES, not just mentions, most-trusted first:
-	 * ID-shaped words resolve via shorthandIri; the whole query is then
-	 * compared case-insensitively against every subject's display name
-	 * (shortUri -- exactly the naming the pages show, so 'gfm023' finds
-	 * p523's sibling spellings for free) and against identity text.
+	 * ID-shaped words resolve via shorthandIri; the whole query also
+	 * expands through PageUtil::expandDisplayUri (the parse-inverse of
+	 * shortUri's prefix table -- 'note:xyz' probes tag:…:notes:xyz
+	 * directly; no per-subject rendering, A4) and is matched,
+	 * case-insensitively, against identity text.
 	 * @return string[] URIs that exist as subjects, deduplicated
 	 */
-	public static function exactMatches( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db,
+	public static function exactMatches( TOGoS_TS1010_Database $db,
 			TOGoS_TS1010_Filter_SearchWords $words, $queryText ) {
 		$candidates = [];
 		foreach( $words->all() as $word ) {
@@ -81,10 +82,9 @@ class TOGoS_TS1010_Search
 		}
 		$q = trim((string)$queryText);
 		if( $q !== '' ) {
+			$expanded = TOGoS_TS1010_PageUtil::expandDisplayUri($q);
+			if( $expanded !== null ) $candidates[] = $expanded;
 			$lower = strtolower($q);
-			foreach( $db->fetchAll('SELECT DISTINCT subject FROM statement') as $r ) {
-				if( strtolower($pu->shortUri($r['subject'])) === $lower ) $candidates[] = $r['subject'];
-			}
 			$in = implode(',', array_fill(0, count(self::IDENTITY), '?'));
 			$rows = $db->fetchAll(
 				'SELECT DISTINCT subject FROM statement WHERE predicate IN ('.$in.')'

@@ -1342,3 +1342,27 @@ archaeology survives on historical/20261204T17/page-rework):
   Deferred for discussion: A4 gating, B2 identity-composition, C1
   (reviewer's "closure rebuilt per comparison" premise was wrong),
   C2, C8, C9's 1=1, D7.
+
+### A4 resolved by inversion: no display scan (2026-12-14 - TS1010 Qwen)
+
+- The exact-match "display name" source had been: SELECT every subject
+  (~12.5k) and call shortUri() on each, comparing to the query -- an
+  O(corpus) PHP render loop per search, growing with the database.
+- Architect's reframing: don't ask "what does every subject LOOK
+  LIKE", ask "what would this query MEAN" -- expand the query through
+  the inverse of displayPrefixes and probe. PageUtil::expandDisplayUri
+  (static $reverse map, longest-prefix-first, ':' terminators keep
+  prefixes mutually unambiguous, case-insensitive prefix, case-
+  preserved remainder) + the existence IN() probe = done.
+- The reviewer's A4 menu (array_flip, gate-on-shape) was mitigation;
+  this is elimination. The gate idea died with the scan it would
+  have skipped. Remaining exact-match work per query: two SQL queries
+  (identity-text equality + existence probe), both indexed-ish.
+- Live: note:/import:/togetl:sources: forms all promote; plain prose
+  search overhead 2.1 ms (was the scan). Case behavior intentionally
+  tightened: the OLD scan case-folded the whole display name (would
+  promote 'NOTE:20220804' regardless of slug case); the new probe
+  preserves slug case (slugs ARE case-sensitive identities -- if a
+  user's miscased query misses, 'foo' vs 'FOO' is a different subject
+  anyway). Documented in the method.
+- exactMatches drops its now-unused $pu parameter (call sites updated).

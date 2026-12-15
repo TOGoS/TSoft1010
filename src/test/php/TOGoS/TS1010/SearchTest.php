@@ -45,6 +45,8 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 		$ins->execute([$S,'L10','urn:pct',$G.'shortDescription','data:,100%%20tub%20a_b']);
 		$ins->execute([$S,'L11','urn:axb',$G.'shortDescription','data:,axb decoy 100x']);
 		$ins->execute([$S,'L12','urn:amps',$G.'name','data:,Tools%20%26%20gear']);
+		// a display-form-addressable subject (shortUri -> 'note:20220804')
+		$ins->execute([$S,'L13','tag:nuke24.net,2026-11:notes:20220804',$W.'status','data:,done']);
 		unset($pdo);
 	}
 
@@ -64,8 +66,7 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 	private function searchExact( array $words, $text ) {
 		$reg = new TOGoS_TS1010_Registry(dirname(__DIR__, 5), ['TOGETL_DB' => $this->dbPath]);
 		return TOGoS_TS1010_Search::exactMatches(
-			new TOGoS_TS1010_PageUtil($reg), $reg->database,
-			TOGoS_TS1010_Filter_SearchWords::fromStrings($words), $text);
+			$reg->database, TOGoS_TS1010_Filter_SearchWords::fromStrings($words), $text);
 	}
 
 	public function testShorthandIriForms() {
@@ -91,7 +92,10 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 			'off-display WS spelling still resolves');
 		$this->assertEquals([TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'613'],
 			$this->searchExact(['bt013'], 'bt013'),
-			'shorthand and display-name scans agree, deduplicated once');
+			'part shorthand inverts through parsePartIdName');
+		$this->assertEquals(['tag:nuke24.net,2026-11:notes:20220804'],
+			$this->searchExact(['note:20220804'], 'note:20220804'),
+			'display form expands to its long URI (A4: parse, not scan)');
 		$this->assertEquals([], $this->searchExact(['wsitem-999999'], 'WSITEM-999999'),
 			'well-formed but unloaded IDs are not promoted');
 		$this->assertEquals(['urn:alpha'], $this->searchExact(['alpha', 'widget'], 'Alpha Widget'),

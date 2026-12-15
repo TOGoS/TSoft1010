@@ -125,6 +125,23 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			'the comma generalizes past three');
 	}
 
+	public function testExpandDisplayUri() {
+		$this->assertEquals('tag:nuke24.net,2026-11:notes:20220804',
+			TOGoS_TS1010_PageUtil::expandDisplayUri('note:20220804'), 'notes slug round-trips');
+		$this->assertEquals('tag:nuke24.net,2026-11:togetl:document-imports:dffe983fece311ce',
+			TOGoS_TS1010_PageUtil::expandDisplayUri('import:dffe983fece311ce'), 'git-style import ids');
+		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.260.400075',
+			TOGoS_TS1010_PageUtil::expandDisplayUri('WSITEM-400075'), 'workspool prefix + digits');
+		$this->assertEquals('http://www.w3.org/2000/01/rdf-schema#comment',
+			TOGoS_TS1010_PageUtil::expandDisplayUri('rdfs:comment'), 'fragment-form namespaces');
+		$this->assertEquals('tag:nuke24.net,2026-11:notes:X',
+			TOGoS_TS1010_PageUtil::expandDisplayUri('NOTE:X'),
+			'prefix case-insensitive, slug case preserved');
+		$this->assertNull(TOGoS_TS1010_PageUtil::expandDisplayUri('plain prose'),
+			'no known short prefix: not a display URI');
+		$this->assertNull(TOGoS_TS1010_PageUtil::expandDisplayUri(''), 'empty stays null');
+	}
+
 	public function testPrintLogDisplayPrefixes() {
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		$this->assertEquals('print:20231027T2200-KM',

@@ -331,6 +331,33 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 			.', '.$opWord.' '.$items[$n - 1];
 	}
 
+	/**
+	 * Inverse of shortUri's mechanical prefix step: a display form whose
+	 * short prefix is in the table ('note:', 'import:', 'WSITEM-', ...)
+	 * becomes its long URI for direct subject probes -- so exact-match
+	 * lookup is a parse plus a key hit, never an all-subjects scan
+	 * (architect's A4 fix). Numeric/range forms with no flat prefix
+	 * (gfm/bt/p arcs) are NOT handled here; Search::shorthandIri owns
+	 * those. Returns null when no known short prefix matches; the
+	 * remainder keeps the caller's case (slugs are case-sensitive).
+	 */
+	public static function expandDisplayUri( $text ) {
+		$t = trim((string)$text);
+		if( $t === '' ) return null;
+		static $reverse = null;
+		if( $reverse === null ) {
+			$reverse = [];
+			foreach( self::$displayPrefixes as $long => $short ) $reverse[$short] = $long;
+		}
+		// ':' terminators keep short prefixes mutually unambiguous
+		// (rdf: is not a prefix of rdfs:x); longest-first for safety.
+		uksort($reverse, function( $a, $b ) { return strlen($b) <=> strlen($a); });
+		foreach( $reverse as $short => $long ) {
+			if( stripos($t, $short) === 0 ) return $long.substr($t, strlen($short));
+		}
+		return null;
+	}
+
 	public function shortUri( $uri ) {
 		if( strpos($uri, self::PARTS_OID_ROOT) === 0 ) {
 			$name = self::partIdName(substr($uri, strlen(self::PARTS_OID_ROOT)));
