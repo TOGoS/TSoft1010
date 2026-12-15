@@ -6,7 +6,7 @@
 $PU->emitHtmlBoilerplate("Search", $viewVars);
 $searchUrl = $PU->url('/search');
 $pageLink = function( $offset ) use ( $PU, $searchUrl, $words ) {
-	return $PU->e($searchUrl.'?'.http_build_query(['q' => implode(' ', $words), 'offset' => $offset]));
+	return $PU->e($searchUrl.'?'.http_build_query(['q' => $words->asQueryText(), 'offset' => $offset]));
 };
 $first = $offset + 1;
 $last = $offset + count($rows);
@@ -38,7 +38,7 @@ $last = $offset + count($rows);
 <?php if( $queryText === '' ): ?>
 	<p class="muted">Search matches every statement's text across all
 		imported streams; results link to each subject's page.</p>
-<?php elseif( !$words ): ?>
+<?php elseif( $words->isEmpty() ): ?>
 	<p class="muted">Nothing searchable in "<?= $PU->e($queryText) ?>".</p>
 <?php else: ?>
 	<?php if( $exact ): ?>
@@ -49,11 +49,11 @@ $last = $offset + count($rows);
 	<?php endif; ?>
 	<?php if( $total === 0 ): ?>
 		<p class="muted">No <?= $exact ? 'other ' : '' ?>subjects mention
-			<code><?= $PU->e(implode(' ', $words)) ?></code>.</p>
+			<code><?= $PU->e($words->asQueryText()) ?></code>.</p>
 	<?php else: ?>
 	<p class="muted"><?php if( $exact ): ?>Mentions: <?php endif; ?>Subjects <?= $PU->e($first) ?>&ndash;<?= $PU->e($last) ?>
 		of <?= $PU->e($total) ?> matching
-		<code><?= $PU->e(implode(' ', $words)) ?></code> (ranked by match count).</p>
+		<code><?= $PU->e($words->asQueryText()) ?></code> (ranked by match count).</p>
 		<?php $PU->emitView('entity-rows', ['rows' => $rows]); ?>
 		<p class="paging">
 			<?php if( $offset > 0 ): ?>

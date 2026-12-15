@@ -72,10 +72,10 @@ class TOGoS_TS1010_Search
 	 * @return string[] URIs that exist as subjects, deduplicated
 	 */
 	public static function exactMatches( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db,
-			array $words, $queryText ) {
+			TOGoS_TS1010_Filter_SearchWords $words, $queryText ) {
 		$candidates = [];
-		foreach( $words as $word ) {
-			$iri = self::shorthandIri($word);
+		foreach( $words->all() as $word ) {
+			$iri = self::shorthandIri($word->literalText());
 			if( $iri !== null ) $candidates[] = $iri;
 		}
 		$q = trim((string)$queryText);
@@ -105,35 +105,47 @@ class TOGoS_TS1010_Search
 	}
 
 	/**
-	 * @param string[] $words lowercased search words (non-empty).
+	 * @param TOGoS_TS1010_Filter_SearchWords $searchWords the query's words.
 	 * @param string[] $exclude subjects to leave out of the mention list
 	 *   (the exact-match promotion above it), so nothing shows twice.
 	 * @return array ['total'=>int, 'rows'=>row[]] where row is
 	 *   ['uri','name'=>string|null,'typeLabel'=>string|null,'thumb'=>string|null,
 	 *    'snippets'=>['pred'=>uri,'html'=>escaped-with-marks][]]
 	 */
-	public static function run( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db, array $words,
+	public static function run( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db,
+			TOGoS_TS1010_Filter_SearchWords $searchWords,
 			$offset = 0, $limit = self::PAGE_SIZE, array $exclude = [] ) {
-		$words = array_values(array_filter($words, function( $w ) { return $w !== '' && trim($w) !== ''; }));
-		if( !$words ) return ['total'=>0, 'rows'=>[]];
+		if( $searchWords->isEmpty() ) return ['total'=>0, 'rows'=>[]];
 		$offset = max(0, (int)$offset);
 		$limit = min(max(1, (int)$limit), self::PAGE_SIZE);
+		$texts = $searchWords->literalTexts();
 
-		// The ONE word-to-pattern doorway (PartFilter::likePattern, '&'
-		// escape) -- shared so the two front-ends cannot drift encodings.
-		$likes = array_map(['TOGoS_TS1010_PartFilter', 'likePattern'], $words);
+		// Clause/param pairs from ONE builder: LikePattern emits the ESCAPE
+		// clause and its matching encoding together, so a query here cannot
+		// forget one half (the bug this replaced ranked backslashes).
+		$clauses = $likes = [];
+		foreach( $searchWords->all() as $word ) {
+			list($clause, $like) = TOGoS_TS1010_Filter_LikePattern::containing($word)
+				->sqlClause('togetltext(object)');
+			$clauses[] = $clause;
+			$likes[] = $like;
+		}
+		$wordIn = function( $i ) use ( $clauses ) {
+			return ' AND subject IN (SELECT DISTINCT subject FROM statement'
+				.' WHERE '.$clauses[$i].')';
+		};
 		// Exclusion clause sits at the end of both queries' WHERE chains, so
 		// its params append last; URIs are bound, never interpolated.
 		$notIn = $exclude
 			? ' AND subject NOT IN ('.implode(',', array_fill(0, count($exclude), '?')).')' : '';
+
 		// Total matching subjects (each word somewhere on the subject), for
 		// the count line and pagination bounds.
-		$sql = 'SELECT COUNT(*) FROM (SELECT subject FROM statement'
-			.' WHERE subject IN ('.self::wordSubquery($likes[0]).')';
-		$params = [$likes[0]];
-		foreach( array_slice($likes, 1) as $like ) {
-			$sql .= ' AND subject IN ('.self::wordSubquery($like).')';
-			$params[] = $like;
+		$sql = 'SELECT COUNT(*) FROM (SELECT subject FROM statement WHERE 1=1';
+		$params = [];
+		foreach( $likes as $i => $unused ) {
+			$sql .= $wordIn($i);
+			$params[] = $likes[$i];
 		}
 		$sql .= $notIn.' GROUP BY subject)';
 		$params = array_merge($params, $exclude);
@@ -142,26 +154,19 @@ class TOGoS_TS1010_Search
 		if( $total === 0 || $offset >= $total ) return ['total'=>$total, 'rows'=>[]];
 
 		// Rank: statements matching ANY word counted per subject (hits),
-		// restricted to subjects carrying EVERY word somewhere -- word 1 is
-		// already implied by the OR, so it needs no separate IN subquery.
-		$or = implode(' OR ', array_fill(0, count($likes), "togetltext(object) LIKE ? ESCAPE '&'"));
+		// restricted to subjects carrying EVERY word somewhere.
 		$sql = 'SELECT subject, COUNT(*) hits FROM statement'
-			." WHERE ($or)";
+			.' WHERE ('.implode(' OR ', $clauses).')';
 		$params = $likes;
-		foreach( array_slice($likes, 1) as $like ) {
-			$sql .= ' AND subject IN ('.self::wordSubquery($like).')';
-			$params[] = $like;
+		foreach( $likes as $i => $unused ) {
+			$sql .= $wordIn($i);
+			$params[] = $likes[$i];
 		}
 		$sql .= $notIn.' GROUP BY subject ORDER BY hits DESC, subject LIMIT '.
 			$limit.' OFFSET '.$offset; // ints: clamp()ed above, not user SQL
 		$params = array_merge($params, $exclude);
 		$subjects = array_column($db->fetchAll($sql, $params), 'subject');
-		return ['total'=>$total, 'rows'=>self::resultRows($pu, $db, $subjects, $words)];
-	}
-
-	private static function wordSubquery( $like ) {
-		return 'SELECT DISTINCT subject FROM statement'
-			." WHERE togetltext(object) LIKE ? ESCAPE '&'";
+		return ['total'=>$total, 'rows'=>self::resultRows($pu, $db, $subjects, $texts)];
 	}
 
 	/**

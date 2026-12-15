@@ -28,8 +28,8 @@ class TOGoS_TS1010_PartFilter
 	private $typeTerm;
 	/** @var string|null eagerly-expanded type URI */
 	private $typeUri;
-	/** @var string[] lowercased search words */
-	private $words = [];
+	/** @var TOGoS_TS1010_Filter_SearchWords lowercased, typed words */
+	private $words;
 
 	/**
 	 * @param string|null $typeTerm alias or absolute URI term.
@@ -38,23 +38,26 @@ class TOGoS_TS1010_PartFilter
 	 */
 	public static function of( $typeTerm = null, $wordsRaw = null ) {
 		$f = new self();
+		$f->words = new TOGoS_TS1010_Filter_SearchWords([]);
 		if( $typeTerm !== null && trim($typeTerm) !== '' ) {
 			$f->typeTerm = trim($typeTerm);
 			$f->typeUri = self::expandTypeTerm($f->typeTerm);
 		}
 		if( $wordsRaw !== null && trim($wordsRaw) !== '' ) {
 			$words = preg_split('/\s+/', trim($wordsRaw), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-			$f->words = array_map('strtolower', $words);
+			// togetltext() matches lowercase, so lowercasing happens HERE --
+			// once, at the string-to-SearchWord boundary.
+			$f->words = TOGoS_TS1010_Filter_SearchWords::fromStrings(array_map('strtolower', $words));
 		}
 		return $f;
 	}
 
 	/** @return bool whether any constraint deviates the list from "all parts". */
 	public function isFiltered() {
-		return $this->words !== [] || $this->typeTerm !== null;
+		return !$this->words->isEmpty() || $this->typeTerm !== null;
 	}
 
-	/** @return string[] the active search words (lowercased), for UI echo. */
+	/** @return TOGoS_TS1010_Filter_SearchWords the active words (lowercased). */
 	public function words() { return $this->words; }
 
 	/** @return string|null the raw type term as submitted, for form refill. */
@@ -84,11 +87,11 @@ class TOGoS_TS1010_PartFilter
 		$sql = 'SELECT DISTINCT subject FROM statement WHERE subject IN ('
 			.'SELECT DISTINCT subject FROM statement WHERE predicate = ? AND object = ?)';
 		$params = [TOGoS_TS1010_Parts::RDF_TYPE, $this->typeUri()];
-		foreach( $this->words as $word ) {
-			$like = self::likePattern($word);
+		foreach( $this->words->all() as $word ) {
+			list($clause, $like) = TOGoS_TS1010_Filter_LikePattern::containing($word)
+				->sqlClause('togetltext(object)');
 			$sql .= ' AND subject IN ('
-				.'SELECT DISTINCT subject FROM statement'
-				." WHERE togetltext(object) LIKE ? ESCAPE '&')";
+				.'SELECT DISTINCT subject FROM statement WHERE '.$clause.')';
 			$params[] = $like;
 		}
 		return [$sql, $params];
@@ -103,36 +106,21 @@ class TOGoS_TS1010_PartFilter
 	public function wordsOnlySql( $baseSql, array $baseParams ) {
 		$sql = 'SELECT DISTINCT subject FROM statement WHERE subject IN ('.$baseSql.')';
 		$params = $baseParams;
-		foreach( $this->words as $word ) {
-			$like = self::likePattern($word);
+		foreach( $this->words->all() as $word ) {
+			list($clause, $like) = TOGoS_TS1010_Filter_LikePattern::containing($word)
+				->sqlClause('togetltext(object)');
 			$sql .= ' AND subject IN ('
-				.'SELECT DISTINCT subject FROM statement'
-				." WHERE togetltext(object) LIKE ? ESCAPE '&')";
+				.'SELECT DISTINCT subject FROM statement WHERE '.$clause.')';
 			$params[] = $like;
 		}
 		return [$sql, $params];
-	}
-
-	/**
-	 * The ONE word-to-LIKE-pattern conversion: takes a raw lowercased
-	 * search word (user text, no SQL meaning), returns the bindable LIKE
-	 * pattern for `... LIKE ? ESCAPE '&'` -- '&' escapes ('&%', '&_',
-	 * '&&', done first so later pairs cannot double-escape), '%' wraps
-	 * for containment. Two encodings, one doorway; variables named
-	 * $word hold user text, $like/pattern hold THIS form only.
-	 * (addcslashes cannot serve: it always prefixes backslashes, whatever
-	 * charclass you hand it, and a stray double-backslash in a
-	 * double-quoted SQL string has produced three distinct bugs here.)
-	 */
-	public static function likePattern( $word ) {
-		return '%'.str_replace(['&', '_', '%'], ['&&', '&_', '&%'], $word).'%';
 	}
 
 	/** Human summary for the page header, echoing the effective query. */
 	public function describe() {
 		$bits = [];
 		if( $this->typeTerm !== null ) $bits[] = 'type='.$this->typeTerm;
-		if( $this->words ) $bits[] = 'q='.implode(' ', $this->words);
+		if( !$this->words->isEmpty() ) $bits[] = 'q='.$this->words->asQueryText();
 		return implode(' & ', $bits);
 	}
 }

@@ -22,7 +22,7 @@ class TOGoS_TS1010_PageAction_ShowPartsPage extends TOGoS_TS1010_PageAction
 		$viewVars = [
 			'query' => $query,
 			'filter' => $filter,
-			'searchWords' => implode(' ', $filter->words()),
+			'searchWords' => $filter->words()->asQueryText(),
 		];
 		if( $query->layout() === 'list' ) {
 			$viewVars['rows'] = TOGoS_TS1010_Parts::partRows($this->database, $subjectsSql, $params);
@@ -45,7 +45,7 @@ class TOGoS_TS1010_PageAction_ShowPartsPage extends TOGoS_TS1010_PageAction
 		if( !$filter->isFiltered() ) {
 			$viewVars['groups'] = TOGoS_TS1010_Parts::partCards(
 				$this->database, $groupsSubjects, $groupsParams);
-		} elseif( $filter->words() && $filter->typeTerm() === null ) {
+		} elseif( !$filter->words()->isEmpty() && $filter->typeTerm() === null ) {
 			// Search also narrows the group chips (word constraints only --
 			// groups aren't Parts). With an explicit type filter the main
 			// list IS the user's chosen narrowing, so chips step aside.

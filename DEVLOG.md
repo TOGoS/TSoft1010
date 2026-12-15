@@ -1274,3 +1274,30 @@ archaeology survives on historical/20261204T17/page-rework):
   in three places is how wordsOnlySql drifted to addcslashes-with-&-
   ESCAPE unnoticed -- subjectsSql's tests passed; PartFilterTest now
   pins the second path too.)
+
+### Filter value types: SearchWord/Wildcard/SearchWords/LikePattern (2026-12-14 - TS1010 Qwen)
+
+- The architect's standing complaint about string-shaped encodings
+  ("different data types that all look like string"): PHP can't
+  subclass string, so the types move UP to wrappers. New sub-namespace
+  TOGoS_TS1010_Filter_ (src/main/php/.../Filter/):
+  * SearchWord(literalText) -- one user word, no SQL meaning; rejects
+    the empty string (it would match everything).
+  * SearchWords(SearchWord[]) -- the together-in-one-search set;
+    fromStrings() convenience; literalTexts()/asQueryText()/isEmpty().
+    Construction is the ONE lowercase boundary (PartFilter::of).
+  * Wildcard::any() -- the only way a bare % exists in a pattern.
+  * LikePattern(components[]) -- THE ONLY ENCODER. encode($esc)
+    escapes $esc/_/% in literals ($esc first, order matters, now
+    enforced in exactly one readable place); encode(null) THROWS on
+    metacharacter literals instead of guessing.
+- sqlClause($column, $escapeChar='&') returns [sql, param] as a PAIR
+  generated together: the ESCAPE literal and the escaping can no
+  longer disagree at any call site -- this structurally kills the
+  rank-query bug from earlier today, not just fixes it. PartFilter's
+  two methods and Search::run build every LIKE through it;
+  PartFilter::likePattern is deleted.
+- Rationale from Deno/Java practice (architect): wrappers are how
+  "already-escaped-ness" becomes checkable; callers holding
+  SearchWords need no Hungarian naming because passing a raw string
+  now TypeError-asserts at the collection boundary.

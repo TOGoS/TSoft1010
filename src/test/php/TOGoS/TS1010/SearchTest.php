@@ -57,13 +57,15 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 			array $exclude = [] ) {
 		$reg = new TOGoS_TS1010_Registry(dirname(__DIR__, 4), ['TOGETL_DB' => $this->dbPath]);
 		return TOGoS_TS1010_Search::run(
-			new TOGoS_TS1010_PageUtil($reg), $reg->database, $words, $offset, $limit, $exclude);
+			new TOGoS_TS1010_PageUtil($reg), $reg->database,
+			TOGoS_TS1010_Filter_SearchWords::fromStrings($words), $offset, $limit, $exclude);
 	}
 
 	private function exact( array $words, $text ) {
 		$reg = new TOGoS_TS1010_Registry(dirname(__DIR__, 4), ['TOGETL_DB' => $this->dbPath]);
 		return TOGoS_TS1010_Search::exactMatches(
-			new TOGoS_TS1010_PageUtil($reg), $reg->database, $words, $text);
+			new TOGoS_TS1010_PageUtil($reg), $reg->database,
+			TOGoS_TS1010_Filter_SearchWords::fromStrings($words), $text);
 	}
 
 	public function testShorthandIriForms() {
