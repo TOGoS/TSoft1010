@@ -69,23 +69,6 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 			$reg->database, TOGoS_TS1010_Filter_SearchWords::fromStrings($words), $text);
 	}
 
-	public function testShorthandIriForms() {
-		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.260.400075',
-			TOGoS_TS1010_Search::shorthandIri('wsproject-400075'),
-			'any WS-family prefix shares the workshop base');
-		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.262.45',
-			TOGoS_TS1010_Search::shorthandIri('JARSB-45'), 'pickling jars are their own arc');
-		$this->assertEquals(TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'613',
-			TOGoS_TS1010_Search::shorthandIri('bt013'), '600 offset, inverse of partIdName');
-		$this->assertEquals(TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'523',
-			TOGoS_TS1010_Search::shorthandIri('gfm023'), '500 offset');
-		$this->assertEquals(TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'1734',
-			TOGoS_TS1010_Search::shorthandIri('p1734'), 'bare p needs 1000+');
-		$this->assertNull(TOGoS_TS1010_Search::shorthandIri('p123'), 'sub-1000 p stays ambiguous');
-		$this->assertNull(TOGoS_TS1010_Search::shorthandIri('widget'), 'prose is not ID-shaped');
-		$this->assertNull(TOGoS_TS1010_Search::shorthandIri('20260429'), 'bare digits stay ambiguous');
-	}
-
 	public function testExactMatchesPromoteNamedThings() {
 		$this->assertEquals(['urn:oid:1.3.6.1.4.1.44868.260.400075'],
 			$this->searchExact(['wsproject-400075'], 'WSPROJECT-400075'),

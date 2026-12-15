@@ -332,30 +332,41 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	}
 
 	/**
-	 * Inverse of shortUri's mechanical prefix step: a display form whose
-	 * short prefix is in the table ('note:', 'import:', 'WSITEM-', ...)
-	 * becomes its long URI for direct subject probes -- so exact-match
-	 * lookup is a parse plus a key hit, never an all-subjects scan
-	 * (architect's A4 fix). Numeric/range forms with no flat prefix
-	 * (gfm/bt/p arcs) are NOT handled here; Search::shorthandIri owns
-	 * those. Returns null when no known short prefix matches; the
-	 * remainder keeps the caller's case (slugs are case-sensitive).
+	 * THE short-form-to-URI expander: takes a display URI or an
+	 * entity-ID shorthand ('note:xyz', 'import:abcd', 'WSITEM-475',
+	 * 'wsproject-475', 'gfm023', 'JARSB-45' -- the forms shortUri emits
+	 * and, for the numeric arcs, the family spellings Scratch38-S0036
+	 * mints), returns the long URI, or null when nothing known expands
+	 * it. Direction is in the name: shorthand IN, URI OUT.
+	 *
+	 * Two branches, one doorway:
+	 * 1. displayPrefixes, reversed (built lazily; longest short-prefix
+	 *    first; ':' terminators keep prefixes mutually unambiguous).
+	 * 2. numeric ID arcs: any WS+-digits on the workshop base (.260),
+	 *    JARSB on .262, gfm/bt/p via parsePartIdName (.265 offsets) --
+	 *    sibling rules, same file as the partIdName they invert.
+	 *
+	 * Prefix matching is case-insensitive; the remainder keeps the
+	 * caller's case (slugs are case-sensitive identities). Bare digits,
+	 * sub-1000 p, and prose expand to nothing.
 	 */
-	public static function expandDisplayUri( $text ) {
+	public static function expandShorthandUri( $text ) {
 		$t = trim((string)$text);
 		if( $t === '' ) return null;
 		static $reverse = null;
 		if( $reverse === null ) {
 			$reverse = [];
 			foreach( self::$displayPrefixes as $long => $short ) $reverse[$short] = $long;
+			uksort($reverse, function( $a, $b ) { return strlen($b) <=> strlen($a); });
 		}
-		// ':' terminators keep short prefixes mutually unambiguous
-		// (rdf: is not a prefix of rdfs:x); longest-first for safety.
-		uksort($reverse, function( $a, $b ) { return strlen($b) <=> strlen($a); });
 		foreach( $reverse as $short => $long ) {
 			if( stripos($t, $short) === 0 ) return $long.substr($t, strlen($short));
 		}
-		return null;
+		$m = [];
+		if( preg_match('/^ws[a-z]+-(\d{1,9})$/i', $t, $m) ) return self::WORKSHOP_OID_ROOT.$m[1];
+		if( preg_match('/^jarsb-(\d{1,9})$/i', $t, $m) ) return self::JARSB_OID_ROOT.$m[1];
+		$digits = self::parsePartIdName($t);
+		return $digits === null ? null : self::PARTS_OID_ROOT.$digits;
 	}
 
 	public function shortUri( $uri ) {

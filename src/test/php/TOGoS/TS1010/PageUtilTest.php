@@ -125,21 +125,37 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			'the comma generalizes past three');
 	}
 
-	public function testExpandDisplayUri() {
+	public function testExpandShorthandUri() {
+		// display-prefix branch
 		$this->assertEquals('tag:nuke24.net,2026-11:notes:20220804',
-			TOGoS_TS1010_PageUtil::expandDisplayUri('note:20220804'), 'notes slug round-trips');
+			TOGoS_TS1010_PageUtil::expandShorthandUri('note:20220804'), 'notes slug round-trips');
 		$this->assertEquals('tag:nuke24.net,2026-11:togetl:document-imports:dffe983fece311ce',
-			TOGoS_TS1010_PageUtil::expandDisplayUri('import:dffe983fece311ce'), 'git-style import ids');
+			TOGoS_TS1010_PageUtil::expandShorthandUri('import:dffe983fece311ce'), 'git-style import ids');
 		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.260.400075',
-			TOGoS_TS1010_PageUtil::expandDisplayUri('WSITEM-400075'), 'workspool prefix + digits');
+			TOGoS_TS1010_PageUtil::expandShorthandUri('WSITEM-400075'), 'workspool prefix + digits');
 		$this->assertEquals('http://www.w3.org/2000/01/rdf-schema#comment',
-			TOGoS_TS1010_PageUtil::expandDisplayUri('rdfs:comment'), 'fragment-form namespaces');
+			TOGoS_TS1010_PageUtil::expandShorthandUri('rdfs:comment'), 'fragment-form namespaces');
 		$this->assertEquals('tag:nuke24.net,2026-11:notes:X',
-			TOGoS_TS1010_PageUtil::expandDisplayUri('NOTE:X'),
+			TOGoS_TS1010_PageUtil::expandShorthandUri('NOTE:X'),
 			'prefix case-insensitive, slug case preserved');
-		$this->assertNull(TOGoS_TS1010_PageUtil::expandDisplayUri('plain prose'),
-			'no known short prefix: not a display URI');
-		$this->assertNull(TOGoS_TS1010_PageUtil::expandDisplayUri(''), 'empty stays null');
+		// numeric ID-arc branch
+		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.260.400075',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('wsproject-400075'),
+			'any WS-family prefix shares the workshop base');
+		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.262.45',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('JARSB-45'), 'pickling jars are their own arc');
+		$this->assertEquals(TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'613',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('bt013'), '600 offset, inverse of partIdName');
+		$this->assertEquals(TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'523',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('gfm023'), '500 offset');
+		$this->assertEquals(TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.'1734',
+			TOGoS_TS1010_PageUtil::expandShorthandUri('p1734'), 'bare p needs 1000+');
+		// refusals: ambiguous or not shorthand at all
+		$this->assertNull(TOGoS_TS1010_PageUtil::expandShorthandUri('p123'), 'sub-1000 p stays ambiguous');
+		$this->assertNull(TOGoS_TS1010_PageUtil::expandShorthandUri('20260429'), 'bare digits stay ambiguous');
+		$this->assertNull(TOGoS_TS1010_PageUtil::expandShorthandUri('plain prose'),
+			'prose is not shorthand');
+		$this->assertNull(TOGoS_TS1010_PageUtil::expandShorthandUri(''), 'empty stays null');
 	}
 
 	public function testPrintLogDisplayPrefixes() {

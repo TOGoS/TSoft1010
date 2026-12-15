@@ -27,10 +27,6 @@ class TOGoS_TS1010_Search
 	public const SNIPPET_BEFORE = 60;
 	public const SNIPPET_AFTER = 120;
 
-	/** workshop OID arcs (constants shared with PageUtil's display use). */
-	public const WSITEM_NS = TOGoS_TS1010_PageUtil::WORKSHOP_OID_ROOT;
-	public const JARSB_NS = TOGoS_TS1010_PageUtil::JARSB_OID_ROOT;
-
 	/** Exact-match promotions shown (a name-collision section should stay
 	 *  a header, not a page). */
 	public const EXACT_MAX = 3;
@@ -47,42 +43,26 @@ class TOGoS_TS1010_Search
 	];
 
 	/**
-	 * Resolve a word that has entity-ID FORM (not merely some text) to its
-	 * canonical URI; null when the shape is ambiguous (bare digits, p below
-	 * 1000). Mirrors Scratch38-S0036's shortNameToUri: any WS+-digits shares
-	 * the workshop base (the family prefix is a class HINT, the type
-	 * refines), JARSB is its own arc, part display names invert through
-	 * PageUtil::parsePartIdName (single source for the 500/600/1000 ranges).
-	 * Existence is the caller's problem -- dangling IDs are worth show too.
-	 */
-	public static function shorthandIri( $word ) {
-		$w = strtolower(trim((string)$word)); // search words arrive lowercased
-		$m = [];
-		if( preg_match('/^ws[a-z]+-(\d{1,9})$/', $w, $m) ) return self::WSITEM_NS.$m[1];
-		if( preg_match('/^jarsb-(\d{1,9})$/', $w, $m) ) return self::JARSB_NS.$m[1];
-		$digits = TOGoS_TS1010_PageUtil::parsePartIdName($w);
-		return $digits === null ? null : TOGoS_TS1010_PageUtil::PARTS_OID_ROOT.$digits;
-	}
-
-	/**
-	 * Subjects the query NAMES, not just mentions, most-trusted first:
-	 * ID-shaped words resolve via shorthandIri; the whole query also
-	 * expands through PageUtil::expandDisplayUri (the parse-inverse of
-	 * shortUri's prefix table -- 'note:xyz' probes tag:…:notes:xyz
-	 * directly; no per-subject rendering, A4) and is matched,
-	 * case-insensitively, against identity text.
+	 * Subjects the query NAMES, not just mentions, most-trusted first,
+	 * all via the one expander (PageUtil::expandShorthandUri: parses
+	 * display URIs and ID-shaped forms into long URIs -- a probe plan,
+	 * never a per-subject render loop, A4): each word expands (search
+	 * words arrive lowercased, so slugs with capitals resolve only via
+	 * the whole-query pass), the whole trimmed query expands too, and
+	 * finally the query is matched case-insensitively against identity
+	 * text. Existence of every candidate is verified in one probe.
 	 * @return string[] URIs that exist as subjects, deduplicated
 	 */
 	public static function exactMatches( TOGoS_TS1010_Database $db,
 			TOGoS_TS1010_Filter_SearchWords $words, $queryText ) {
 		$candidates = [];
 		foreach( $words->all() as $word ) {
-			$iri = self::shorthandIri($word->getLiteralText());
-			if( $iri !== null ) $candidates[] = $iri;
+			$uri = TOGoS_TS1010_PageUtil::expandShorthandUri($word->getLiteralText());
+			if( $uri !== null ) $candidates[] = $uri;
 		}
 		$q = trim((string)$queryText);
 		if( $q !== '' ) {
-			$expanded = TOGoS_TS1010_PageUtil::expandDisplayUri($q);
+			$expanded = TOGoS_TS1010_PageUtil::expandShorthandUri($q);
 			if( $expanded !== null ) $candidates[] = $expanded;
 			$lower = strtolower($q);
 			$in = implode(',', array_fill(0, count(self::IDENTITY), '?'));

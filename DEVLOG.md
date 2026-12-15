@@ -1366,3 +1366,26 @@ archaeology survives on historical/20261204T17/page-rework):
   user's miscased query misses, 'foo' vs 'FOO' is a different subject
   anyway). Documented in the method.
 - exactMatches drops its now-unused $pu parameter (call sites updated).
+
+### One short-form expander: PageUtil::expandShorthandUri (2026-12-14 - TS1010 Qwen)
+
+- A4 left two functions doing overlapping jobs (WSITEM-475 expanded by
+  both, identically): Search::shorthandIri (ID-shaped words: WS-family,
+  JARSB, gfm/bt/p) and PageUtil::expandDisplayUri (the reversed
+  displayPrefixes table). They were one concept split by history --
+  shorthandIri predates the display table.
+- Architect's naming critique, accepted: (1) 'shorthandIri' doesn't say
+  which end is the shorthand -- 'expand*' makes direction explicit;
+  (2) we standardised on URI, not IRI. So the merged method is
+  PageUtil::expandShorthandUri(text): string|null -- shorthand IN, long
+  URI OUT.
+- Single doorway, two documented branches (prefix table, then numeric
+  ID arcs incl. parsePartIdName), living beside partIdName/shortUri in
+  the file that owns all naming. Search loses shorthandIri and its
+  two arc constants; exactMatches now calls the one expander per word
+  and for the whole query. Case rule unchanged: case-insensitive
+  prefix, case-preserved remainder (slugs are case-sensitive ids).
+- Behavior verified: 'note:', 'import:', 'togetl:document-imports:' and
+  'gfm/bt/jarsb/ws-<digits>' all expand to a single probe-able URI;
+  bare digits and sub-1000 p still refuse. Suite green; live corpus
+  probes correct.
