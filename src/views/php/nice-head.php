@@ -97,9 +97,9 @@ main > .nice-head { padding-inline: 0; }
 		foreach( $statuses as $s ) {
 			$inner = '<span class="val">'.$PU->e($s['value']).'</span>';
 			if( $s['time'] !== null ) $inner .= '<span class="when">'.$PU->e($s['time']).'</span>';
-			if( $s['url'] !== null )
-				echo '<a class="status" href="'.$PU->e($s['url']).'" title="'
-					.$PU->e($PU->shortUri($s['ref'])).'">'.$inner.'</a>';
+			if( $s['observation'] !== null )
+				echo '<a class="status" href="'.$PU->e($PU->aboutUrl($s['observation'])).'" title="'
+					.$PU->e($PU->shortUri($s['observation'])).'">'.$inner.'</a>';
 			else echo '<span class="status">'.$inner.'</span>';
 		}
 	?></p>

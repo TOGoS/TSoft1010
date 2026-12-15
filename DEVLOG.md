@@ -1408,3 +1408,18 @@ archaeology survives on historical/20261204T17/page-rework):
   lives here in the DEVLOG instead.
 - resultRows hoists the merge out of its per-row loop; exactMatches
   computes it once per query.
+
+### C1+C2: statusClaims row shape and sort honesty (2026-12-14 - TS1010 Qwen)
+
+- The row's 'url' key was doing double duty: a link for the view AND
+  the sort's "is this a reified observation?" test, with 'ref' carried
+  alongside solely to derive that test's rank. Now one honest key --
+  'observation' (node URI or null) -- and nice-head derives
+  aboutUrl()/shortUri() from it; direct claims keep null and render
+  unlinked. The model stopped pre-computing the view's href.
+- Sorting is decorate-sort-undecorate: [rank, normalizedTime, seq]
+  computed once per claim (rank 0 = state-now direct, 1 = dated
+  observation, 2 = time-unknown ref), so the quarter-normalization
+  regex and rank decisions run per-claim instead of per-comparison;
+  ties keep stored order explicitly via seq.
+  statusSortTime() extracted as its own documented rule.

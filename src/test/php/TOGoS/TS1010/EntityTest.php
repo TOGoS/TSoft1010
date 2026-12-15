@@ -77,8 +77,9 @@ class TOGoS_TS1010_EntityTest extends TOGoS_SimplerTest_TestCase
 			'undated direct claim leads, then newest-first (2023Q4 normalizes after 2022-12-28), facet-less ref falls back to its label');
 		$this->assertEquals([null, '2023Q4', '2022-12-28', null],
 			array_column($statuses, 'time'), 'slot-stripped times ride along');
-		$this->assertEquals([null, 1, 1, 1], array_map(function( $s ) { return $s['url'] === null ? null : 1; }, $statuses),
-			'only observations link');
+		$this->assertEquals([null, 1, 1, 1],
+			array_map(function( $s ) { return $s['observation'] === null ? null : 1; }, $statuses),
+			'only reified claims name an observation node');
 		$none = $this->describe('2118')['statuses'];
 		$this->assertEquals([], $none, 'no status statements means no chips');
 	}
