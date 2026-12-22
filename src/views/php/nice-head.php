@@ -69,7 +69,7 @@ main > .nice-head { padding-inline: 0; }
 .nice-head table.subtasks th[colspan="2"] { text-align: center; }
 .nice-head .subtasks .subtask-status { text-align: right; }
 .nice-head .subtasks .subtask-status .val { font-weight: 600; }
-.nice-head .subtasks .subtask-time { text-align: left; font-family: ui-monospace, monospace; font-size: .82em; color: var(--muted, #98a3ad); }
+.nice-head .subtasks .subtask-time { text-align: left; color: var(--muted, #98a3ad); }
 </style>
 <div class="nice-head">
 	<?php

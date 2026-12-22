@@ -1680,3 +1680,14 @@ archaeology survives on historical/20261204T17/page-rework):
     the claim's own time; the batch query gained ORDER BY subject,
     rowid so duplicate created/title statements resolve stably
     (?= was arbitrarily ordered).
+- Subtask-table vertical seam (owner catch + own suggestion): base.css
+  td vertical-align:top meets a full-size sans .subtask-status and a
+  .82em monospace .subtask-time -> unequal line boxes made the date
+  float above the status word. Fixed by giving both cells identical
+  font metrics (equal line boxes share a baseline automatically, and
+  wrapped titles still top-start); only colors remain distinct -- tints
+  on .val, muted date.
+- Follow-up: the table's status/date cells drop monospace+.82em
+  entirely -- regular inherited font like the title (owner), the
+  baseline fix only needs the two cells to match each other, not a
+  particular typeface. The ref column keeps its monospace.
