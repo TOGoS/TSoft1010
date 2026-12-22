@@ -1632,3 +1632,21 @@ archaeology survives on historical/20261204T17/page-rework):
   rows parked chips in the overflow; the .prow > .ptasks selector was
   also dead (sibling nesting), leaving flex-direction/gap inert. Now a
   plain auto-width flex column -- auto sizing absorbs its own padding.
+- Created stands in as the first status change (owner rulings, batched
+  into one commit): dcterms:created joins the chip row when a subject
+  has no real general:status claims, everywhere at once. Parts got
+  statusClaimsOrCreated() as the ONE rule -- statusClaims() (entity
+  pages, subtask table via its byPred slice) and projectsOverview()
+  (list rows) all route through it, so /projects shows created+date as
+  a plain untinted chip, the em-dash survives only for the rare subject
+  with neither status nor created, and the separate $createdChip view
+  closure died as redundant. Sorting still maxes created against
+  status times even when real claims hide it from the chips (a fresh
+  project with an old status stays near the top).
+- The '+N earlier status change(s)' hint in the subtask table is 86ed:
+  depth is one click away on the child's own page; statusCount left the
+  row payload with it.
+- Subtask table now splits status and date into separate <td>s (header
+  Status colspan=2): status right-aligned, date left-aligned, so the
+  words meet at a center seam and column widths stop shoving the dates
+  around (owner layout call). Tint class rides the status cell.

@@ -66,9 +66,9 @@ main > .nice-head { padding-inline: 0; }
 .nice-head table.subtasks th, .nice-head table.subtasks td { padding: .2rem .5rem; }
 .nice-head .subtasks .subref { font-family: ui-monospace, monospace; white-space: nowrap; }
 .nice-head .subtasks .subttl { color: var(--heading, #cfd8de); }
+.nice-head .subtasks .substatus { text-align: right; }
 .nice-head .subtasks .substatus .val { font-weight: 600; }
-.nice-head .subtasks .substatus .when { font-family: ui-monospace, monospace; font-size: .82em; color: var(--muted, #98a3ad); }
-.nice-head .subtasks .substatus .more { font-size: .72rem; color: var(--pending, #e0a836); cursor: help; }
+.nice-head .subtasks .subwhen { text-align: left; font-family: ui-monospace, monospace; font-size: .82em; color: var(--muted, #98a3ad); }
 </style>
 <div class="nice-head">
 	<?php
@@ -132,24 +132,22 @@ main > .nice-head { padding-inline: 0; }
 		ref as the header title (WSPROJECT-/WSTASK- once enough is known). */ ?>
 	<?php if( !empty($subtasks) ): ?>
 	<table class="subtasks">
-		<tr><th>Sub-task</th><th>Title</th><th>Status</th></tr>
+		<tr><th>Sub-task</th><th>Title</th><th colspan="2">Status</th></tr>
 		<?php foreach( $subtasks as $st ): ?>
 		<tr>
 			<td><a class="subref" href="<?= $PU->e($PU->aboutUrl($st['uri'])) ?>"><?= $PU->e($st['display']) ?></a></td>
 			<td class="subttl"><?= $PU->e($st['title'] ?? '') ?></td>
+			<?php /* status and date in separate columns: the words meet
+				at the center seam, so neither column's widths jitter the
+				other (owner call). Tint rides the status cell; base.css
+				.status-* paints the .val inside. */ ?>
 			<td class="substatus <?php
 				echo $st['status'] === null ? '' : TOGoS_TS1010_Parts::statusChipClass($st['status']['value']); ?>">
 			<?php
 				if( $st['status'] === null ) echo '<span class="muted">—</span>';
-				else {
-					$s = $st['status'];
-					echo '<span class="val">'.$PU->e($s['value']).'</span>';
-					if( $s['time'] !== null ) echo ' <span class="when">'.$PU->e($s['time']).'</span>';
-					if( $st['statusCount'] > 1 ) echo ' <span class="more" title="'
-						.$PU->e(($st['statusCount']-1).' earlier status change(s)').'">+'
-						.$PU->e($st['statusCount']-1).'</span>';
-				}
+				else echo '<span class="val">'.$PU->e($st['status']['value']).'</span>';
 			?></td>
+			<td class="subwhen"><?= $st['status'] === null ? '' : $PU->e($st['status']['time'] ?? '') ?></td>
 		</tr>
 		<?php endforeach; ?>
 	</table>

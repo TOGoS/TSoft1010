@@ -134,7 +134,6 @@ class TOGoS_TS1010_EntityTest extends TOGoS_SimplerTest_TestCase
 		$reified = $byUri['urn:oid:1.3.6.1.4.1.44868.260.903']['status'];
 		$this->assertEquals(['done', '2026-12-01'], [$reified['value'], $reified['time']],
 			'observation-valued status resolves to result + time');
-		$this->assertEquals(1, $byUri['urn:oid:1.3.6.1.4.1.44868.260.901']['statusCount']);
 		// child itself has no children
 		$rows2 = (new TOGoS_TS1010_Entity($reg->database,
 			'urn:oid:1.3.6.1.4.1.44868.260.901'))->describe(new TOGoS_TS1010_PageUtil($reg))['subtasks'];

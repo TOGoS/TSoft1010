@@ -1,9 +1,12 @@
 <?php
 /* Projects overview: one card per project, subtasks nested, open work
-   first then most-recent status change. Rows come pre-sorted from
-   Parts::projectsOverview; this fragment only renders. Status chips get
-   their tint class from Parts::statusChipClass (base.css .status-*); the
-   plain ones are 'tabled'/unknown per owner palette.
+   first then most-recent status change (dcterms:created counts too).
+   Rows come pre-sorted from Parts::projectsOverview; this fragment only
+   renders. The chip is Parts::statusClaimsOrCreated's first claim, so
+   a created-only subject shows a plain 'created' pill and the em-dash
+   appears only with no status AND no created date. Status chips get
+   their tint class from Parts::statusChipClass (base.css .status-*);
+   the plain ones are 'tabled'/unknown per owner palette.
    Vars: $projects (row[]), $openCount, $taskCount, $PU.
    @see TOGoS_TS1010_PageAction_ShowProjectsPage */
 $PU->emitHtmlBoilerplate("Projects", $viewVars);

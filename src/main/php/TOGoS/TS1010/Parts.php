@@ -18,6 +18,7 @@ class TOGoS_TS1010_Parts
 	public const DC_DESCRIPTION = 'http://purl.org/dc/terms/description';
 	public const DC_TITLE = 'http://purl.org/dc/terms/title';
 	public const DC_ALTERNATIVE = 'http://purl.org/dc/terms/alternative';
+	public const DC_CREATED = 'http://purl.org/dc/terms/created';
 	public const SIOC_CONTENT = 'http://rdfs.org/sioc/ns#content';
 	// Event-shaped records (S36 ONTOLOGY rounds 29/30): a decorated status
 	// claim reifies into a sosa:Observation node carrying these facets.
@@ -302,7 +303,8 @@ class TOGoS_TS1010_Parts
 	 * carry the node URI (the view links it; the node holds any comment
 	 * facets). Ordering: undated direct claim, then dated observations
 	 * newest-first (quarters normalize to end-month so mixed precisions
-	 * interleave), then undated refs.
+	 * interleave), then undated refs. Subjects with no claims at all but
+	 * a dcterms:created get a single 'created' stand-in claim.
 	 * @return array[] ['value'=>string,'time'=>string|null,'observation'=>string|null]
 	 */
 	public static function statusClaims( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db, array $byPred ) {
@@ -310,7 +312,29 @@ class TOGoS_TS1010_Parts
 		$refs = [];
 		foreach( $objects as $object )
 			if( strpos($object, 'data:') !== 0 ) $refs[] = $object;
-		return self::statusClaimsFrom($pu, $objects, self::statusFacets($db, $refs));
+		return self::statusClaimsOrCreated(
+			self::statusClaimsFrom($pu, $objects, self::statusFacets($db, $refs)),
+			self::createdText($byPred[self::DC_CREATED] ?? null));
+	}
+
+	/** Decoded dcterms:created of a byPred slice, or null. */
+	private static function createdText( ?array $objects ) {
+		if( !$objects ) return null;
+		$text = self::literalText($objects[0]);
+		return $text !== '' ? $text : null;
+	}
+
+	/**
+	 * The ONE stand-in rule (owner ruling 2026-12-22): dcterms:created is
+	 * the first status change -- it appears as a 'created' claim only
+	 * when nothing real exists, so hosts never show it beside real
+	 * statuses and never show a bare em-dash for a dated-but-untouched
+	 * subject. Every chip producer (entity page, subtask table,
+	 * /projects rows) routes through here.
+	 */
+	private static function statusClaimsOrCreated( array $claims, $createdText ) {
+		if( $claims || $createdText === null ) return $claims;
+		return [['value'=>'created', 'time'=>$createdText, 'observation'=>null]];
 	}
 
 	/**
@@ -544,8 +568,8 @@ class TOGoS_TS1010_Parts
 	 * open before closed, then most recent status change, then uri;
 	 * children sort likewise.
 	 * @return array[] ['uri','display'=>string,'title'=>string|null,
-	 *   'status'=>array|null,'time'=>string|null,'closed'=>bool,
-	 *   'children'=>row[]]
+	 *   'status'=>array|null,'created'=>string|null,'time'=>string|null,
+	 *   'closed'=>bool,'children'=>row[]]
 	 */
 	public static function projectsOverview( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db ) {
 		$subjects = [];
@@ -563,17 +587,18 @@ class TOGoS_TS1010_Parts
 				[self::SUBTASK_OF]) as $r ) $parent[$r['subject']] = $r['object'];
 
 		$identity = self::getIdentityPredicates();
-		$statusObjs = $types = $labelled = [];
+		$statusObjs = $types = $labelled = $created = [];
 		foreach( array_chunk($subjects, self::IN_CHUNK) as $chunk ) {
 			$in = implode(',', array_fill(0, count($chunk), '?'));
-			$pin = implode(',', array_fill(0, count($identity) + 2, '?'));
+			$pin = implode(',', array_fill(0, count($identity) + 3, '?'));
 			$rows = $db->fetchAll(
 				"SELECT subject, predicate, object FROM statement"
 				." WHERE subject IN ($in) AND predicate IN ($pin)",
-				array_merge($chunk, array_merge($identity, [self::RDF_TYPE, self::STATUS])));
+				array_merge($chunk, array_merge($identity, [self::RDF_TYPE, self::STATUS, self::DC_CREATED])));
 			foreach( $rows as $r ) {
 				if( $r['predicate'] === self::STATUS ) $statusObjs[$r['subject']][] = $r['object'];
 				elseif( $r['predicate'] === self::RDF_TYPE ) $types[$r['subject']][] = $r['object'];
+				elseif( $r['predicate'] === self::DC_CREATED ) $created[$r['subject']] ??= $r['object'];
 				else $labelled[$r['subject']][$r['predicate']][] = $r['object'];
 			}
 		}
@@ -583,13 +608,26 @@ class TOGoS_TS1010_Parts
 			if( strpos($o, 'data:') !== 0 ) $refs[] = $o;
 		$facets = self::statusFacets($db, $refs);
 
-		$rowFor = function( $uri ) use ( $pu, $identity, $labelled, $types, $statusObjs, $facets ) {
-			$claims = self::statusClaimsFrom($pu, $statusObjs[$uri] ?? [], $facets);
+		$rowFor = function( $uri ) use ( $pu, $identity, $labelled, $types, $statusObjs, $created, $facets ) {
+			$createdText = isset($created[$uri]) ? self::literalText($created[$uri]) : null;
+			if( $createdText === '' ) $createdText = null;
+			// Same stand-in rule as the entity page and subtask table --
+			// one chip source everywhere: created only with no real claims.
+			$claims = self::statusClaimsOrCreated(
+				self::statusClaimsFrom($pu, $statusObjs[$uri] ?? [], $facets), $createdText);
+			// Recency = most recent status change, but dcterms:created counts
+			// too: a project that has never status-changed still ages, and
+			// freshly-made plans should not sink below stale dated ones (even
+			// when real claims hide the creation date from the chip row).
 			$time = null;
 			foreach( $claims as $c ) {
 				if( $c['time'] === null ) continue;
 				$s = self::statusSortTime($c['time']);
 				if( $time === null || $s > $time ) $time = $s;
+			}
+			if( $createdText !== null ) {
+				$cs = self::statusSortTime($createdText);
+				if( $time === null || $cs > $time ) $time = $cs;
 			}
 			$current = $claims ? $claims[0] : null;
 			return [
@@ -597,6 +635,7 @@ class TOGoS_TS1010_Parts
 				'display' => $pu->displayRef($uri, $types[$uri] ?? []),
 				'title' => self::firstText($labelled[$uri] ?? [], $identity),
 				'status' => $current,
+				'created' => $createdText,
 				'time' => $time,
 				'closed' => $current !== null
 					&& in_array(strtolower(trim($current['value'])), self::CLOSED_STATUSES, true),
@@ -659,10 +698,10 @@ class TOGoS_TS1010_Parts
 	 * sub-projects get their own rdf:type they appear without a code
 	 * change (the display ref will then read WSPROJECT-/WSTASK- via the
 	 * same header logic). Each row carries the nice display ref, the
-	 * identity title, and the current status (statusClaims()[0]) plus a
-	 * count so a stale-but-historied item can hint its depth.
+	 * identity title, and the current status (statusClaims()[0], so the
+	 * created stand-in applies to subtasks too).
 	 * @return array[] ['uri','display'=>string,'title'=>string|null,
-	 *   'status'=>array|null,'statusCount'=>int]
+	 *   'status'=>array|null]
 	 */
 	public static function subtaskRows( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db, $parentUri ) {
 		$subjectSql = 'SELECT DISTINCT subject FROM statement WHERE predicate = ? AND object = ?';
@@ -673,8 +712,11 @@ class TOGoS_TS1010_Parts
 		// One batched fetch of the children's naming + typing + status
 		// predicates; statusClaims then reads the refs it needs from here
 		// and only queries facets for observation-valued statuses.
+		// DC_CREATED rides along because statusClaims' created stand-in
+		// reads it from the byPred slice (subtasks must get the same
+		// 'created' chip as parents, not an em-dash).
 		$values = self::valuesBySubject($db, $subjectSql, $subjectParams,
-			array_merge($identity, [self::RDF_TYPE, self::STATUS]));
+			array_merge($identity, [self::RDF_TYPE, self::STATUS, self::DC_CREATED]));
 		$rows = [];
 		foreach( $uris as $uri ) {
 			$byPred = $values[$uri] ?? [];
@@ -684,7 +726,6 @@ class TOGoS_TS1010_Parts
 				'display' => $pu->displayRef($uri, $byPred[self::RDF_TYPE] ?? []),
 				'title' => self::firstText($byPred, $identity),
 				'status' => $claims ? $claims[0] : null,
-				'statusCount' => count($claims),
 			];
 		}
 		self::sortRowsByUri($rows);

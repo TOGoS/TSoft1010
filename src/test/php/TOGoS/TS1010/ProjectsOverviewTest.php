@@ -2,8 +2,9 @@
 
 /**
  * Projects-overview tests: Parts::projectsOverview ordering (open first,
- * recent change next), subtaskOf nesting, type-aware display refs, plus
- * the /projects route and the status-chip class helper.
+ * recent change -- status OR creation -- next), subtaskOf nesting,
+ * type-aware display refs, plus the /projects route and the status-chip
+ * class helper.
  *
  * @see TOGoS_TS1010_Parts::projectsOverview
  */
@@ -22,17 +23,19 @@ class TOGoS_TS1010_ProjectsOverviewTest extends TOGoS_SimplerTest_TestCase
 		$pdo = new PDO('sqlite:'.$this->dbPath);
 		TOGoS_TS1010_TOGETLTSVImporter::ensureSchema($pdo);
 		$S = 'src'; $TT = TOGoS_TS1010_Parts::RDF_TYPE;
-		$W = TOGoS_TS1010_Parts::WORK; $G = TOGoS_TS1010_Parts::GENERAL;
+		$W = TOGoS_TS1010_Parts::WORK;
 		$ST = TOGoS_TS1010_Parts::STATUS; $SUB = TOGoS_TS1010_Parts::SUBTASK_OF;
+		$CR = TOGoS_TS1010_Parts::DC_CREATED;
 		$RS = TOGoS_TS1010_Parts::SOSA_SIMPLE_RESULT; $RT = TOGoS_TS1010_Parts::SOSA_RESULT_TIME;
 		$OBS = 'tag:nuke24.net,2026-11:togetl:observations:';
 		$ins = $pdo->prepare('INSERT OR IGNORE INTO statement VALUES (?,?,?,?,?)');
-		// open project, recent change, two children (one done, one statusless)
+		// open project: status change 2026-12-01, created 2026-11-25
 		$ins->execute([$S,'a1',$this->U(910),$TT,$W.'Project']);
 		$ins->execute([$S,'a2',$this->U(910),'http://purl.org/dc/terms/title','data:,CNC%20Router']);
 		$ins->execute([$S,'a3',$this->U(910),$ST,$OBS.'o1']);
 		$ins->execute([$S,'a4',$OBS.'o1',$RS,'data:,in-progress']);
 		$ins->execute([$S,'a5',$OBS.'o1',$RT,'data:,2026-12-01|xsd:date']);
+		$ins->execute([$S,'a15',$this->U(910),$CR,'data:,2026-11-25|xsd:date']);
 		$ins->execute([$S,'a6',$this->U(911),$TT,$W.'Task']);
 		$ins->execute([$S,'a7',$this->U(911),'http://purl.org/dc/terms/title','data:,Buy%20bits']);
 		$ins->execute([$S,'a8',$this->U(911),$ST,$OBS.'o2']);
@@ -42,13 +45,22 @@ class TOGoS_TS1010_ProjectsOverviewTest extends TOGoS_SimplerTest_TestCase
 		$ins->execute([$S,'a12',$this->U(912),$TT,$W.'Task']);
 		$ins->execute([$S,'a13',$this->U(912),'http://purl.org/dc/terms/alternative','data:,Clear%20bench']);
 		$ins->execute([$S,'a14',$this->U(912),$SUB,$this->U(910)]);
-		// closed project, older change: must sink below the open ones
+		$ins->execute([$S,'a16',$this->U(912),$CR,'data:,2026-12-10|xsd:date']);
+		// closed project, older everywhere: must sink below the open ones
 		$ins->execute([$S,'b1',$this->U(920),$TT,$W.'Project']);
 		$ins->execute([$S,'b2',$this->U(920),$ST,$OBS.'o3']);
 		$ins->execute([$S,'b3',$OBS.'o3',$RS,'data:,complete']);
 		$ins->execute([$S,'b4',$OBS.'o3',$RT,'data:,2026-11-15|xsd:date']);
-		// open, never status-changed: open-but-undated, below dated opens
+		$ins->execute([$S,'b5',$this->U(920),$CR,'data:,2026-11-01|xsd:date']);
+		// open, NEVER status-changed, but freshly created: its creation
+		// date counts as recency, so it leads even a dated-status project
 		$ins->execute([$S,'c1',$this->U(930),$TT,$W.'Project']);
+		$ins->execute([$S,'c2',$this->U(930),$CR,'data:,2026-12-15|xsd:date']);
+		// created-only entity for the entity-page stand-in test
+		$ins->execute([$S,'d1',$this->U(940),$TT,$W.'Project']);
+		$ins->execute([$S,'d2',$this->U(940),$CR,'data:,2026-06-06|xsd:date']);
+		// neither status nor created: the ONLY case for the em-dash chip
+		$ins->execute([$S,'e1',$this->U(950),$TT,$W.'Project']);
 		unset($pdo);
 	}
 
@@ -62,30 +74,66 @@ class TOGoS_TS1010_ProjectsOverviewTest extends TOGoS_SimplerTest_TestCase
 		return TOGoS_TS1010_Parts::projectsOverview(new TOGoS_TS1010_PageUtil($reg), $reg->database);
 	}
 
+	private function rowBy( array $rows, $uri ) {
+		foreach( $rows as $r ) if( $r['uri'] === $uri ) return $r;
+		return null;
+	}
+
 	public function testOrderingAndNesting() {
 		$rows = $this->overview();
-		$this->assertEquals([$this->U(910), $this->U(930), $this->U(920)],
+		$this->assertEquals([$this->U(930), $this->U(910), $this->U(940), $this->U(950), $this->U(920)],
 			array_column($rows, 'uri'),
-			'open-with-recent-change, open-undated, closed');
-		$kids = $rows[0]['children'];
+			'open-first; creation recency (2026-12-15) beats a dated status (2026-12-01), '
+			.'older creation sinks, undated sinks further, closed last');
+		$kids = $this->rowBy($rows, $this->U(910))['children'];
 		$this->assertEquals([$this->U(912), $this->U(911)], array_column($kids, 'uri'),
-			'children nest under their parent; open child before closed child');
-		$this->assertEquals([], $rows[1]['children'], 'childless project has no rows');
+			'children nest; open child (by creation recency) before closed child');
+		$this->assertEquals([], $this->rowBy($rows, $this->U(930))['children'],
+			'childless project has no rows');
 	}
 
 	public function testRowContent() {
 		$rows = $this->overview();
-		$p = $rows[0];
+		$p = $this->rowBy($rows, $this->U(910));
 		$this->assertEquals('WSPROJECT-910', $p['display'], 'type-aware display ref');
-		$this->assertEquals('WSTASK-911', $p['children'][1]['display'], 'tasks name as WSTASK');
+		$kids = $p['children'];
+		$this->assertEquals('WSTASK-911', $kids[1]['display'], 'tasks name as WSTASK');
 		$this->assertEquals('CNC Router', $p['title']);
-		$this->assertEquals('Clear bench', $p['children'][0]['title'],
-			'alternative counts as title');
+		$this->assertEquals('Clear bench', $kids[0]['title'], 'alternative counts as title');
 		$this->assertEquals('in-progress', $p['status']['value']);
 		$this->assertEquals('2026-12-01', $p['status']['time'], 'slot stripped');
+		$this->assertEquals('2026-11-25', $p['created'], 'created carried for the chip');
+		$this->assertEquals('2026-12-01', $p['time'], 'recency = max(status, created)');
+		$this->assertEquals('2026-12-15', $this->rowBy($rows, $this->U(930))['time'],
+			'creation alone sets recency for never-status-changed subjects');
 		$this->assertFalse($p['closed']);
-		$this->assertTrue($rows[2]['closed'], 'complete counts as closed');
-		$this->assertNull($rows[1]['status'], 'no claims, no status');
+		$this->assertTrue($this->rowBy($rows, $this->U(920))['closed'], 'complete counts as closed');
+		// Centralized rule (statusClaimsOrCreated): created stands in as
+		// the chip, so a bare em-dash needs no status AND no created.
+		$this->assertEquals(['value'=>'created', 'time'=>'2026-12-15', 'observation'=>null],
+			$this->rowBy($rows, $this->U(930))['status'], 'created is the first status change');
+		$this->assertNull($this->rowBy($rows, $this->U(950))['status'], 'no claims, no created, no status');
+	}
+
+	public function testCreatedStandInOnEntityStatuses() {
+		// owner ruling: created is the first status change -- it joins the
+		// entity page's chip row (and subtask table) only when nothing
+		// real exists.
+		$reg = new TOGoS_TS1010_Registry(dirname(__DIR__, 5), ['TOGETL_DB' => $this->dbPath]);
+		$pu = new TOGoS_TS1010_PageUtil($reg);
+		$statuses = (new TOGoS_TS1010_Entity($reg->database, $this->U(940)))->describe($pu)['statuses'];
+		$this->assertEquals([['value'=>'created','time'=>'2026-06-06','observation'=>null]], $statuses,
+			'created stands in, slot stripped, untinted value');
+		$real = (new TOGoS_TS1010_Entity($reg->database, $this->U(910)))->describe($pu)['statuses'];
+		$this->assertFalse(in_array('created', array_column($real, 'value'), true),
+			'no stand-in once real claims exist');
+		// same rule through the subtask table's batched rows
+		$kids = TOGoS_TS1010_Parts::subtaskRows($pu, $reg->database, $this->U(910));
+		$this->assertEquals(['value'=>'created','time'=>'2026-12-10','observation'=>null],
+			$this->rowBy($kids, $this->U(912))['status'], 'subtasks get the stand-in too');
+		$this->assertEquals('done', $this->rowBy($kids, $this->U(911))['status']['value']);
+		$this->assertFalse(array_key_exists('statusCount', $this->rowBy($kids, $this->U(911))),
+			'the +N earlier-changes hint is retired');
 	}
 
 	public function testStatusChipClasses() {
@@ -107,6 +155,14 @@ class TOGoS_TS1010_ProjectsOverviewTest extends TOGoS_SimplerTest_TestCase
 		$this->assertTrue(strpos($body, 'WSPROJECT-910') !== false, 'display refs present');
 		$this->assertTrue(strpos($body, 'status status-done') !== false, 'done chip tinted');
 		$this->assertTrue(strpos($body, 'status status-progress') !== false, 'progress chip tinted');
+		$this->assertTrue(strpos($body, '<span class="val">created</span><span class="when">2026-12-15') !== false,
+			'created chip stands in where no status exists');
+		$this->assertTrue(strpos($body, '<span class="val">created</span><span class="when">2026-11-25') === false,
+			'no created chip once a status chip carries the date');
+		$this->assertEquals(1, substr_count($body, '<span class="val muted">—</span>'),
+			'exactly one em-dash chip: the subject with neither status nor created');
+		$this->assertTrue(strpos($body, 'earlier status change') === false,
+			'the +N hint is gone from the page');
 		$this->assertTrue(strpos($body, '>Projects</a>') !== false, 'nav offers Projects');
 	}
 }
