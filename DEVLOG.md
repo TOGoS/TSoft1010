@@ -1514,3 +1514,37 @@ archaeology survives on historical/20261204T17/page-rework):
 - Tests: php://temp passes the guard while bogus paths still throw;
   a subprocess runs the real CLI with `... - < file` and counts the
   imported rows; manual check mixed '-' with a file arg (2 streams).
+
+### work: -> workshop:, plus status/LogEntry/note to general: (2026-12-22 - TS1010 Qwen)
+
+- The S36 vocabulary split renamed the work: namespace to workshop:
+  AND moved stragglers: status -> general:status (291 rows in the new
+  DB), LogEntry TYPE -> general:LogEntry, note -> general:note.
+  Surveyed both DBs (mixed old theedb kept for reference; the clean
+  nuke24-db-20261212T0930 has zero work: residue) term-by-term rather
+  than assuming a pure rename.
+- Code: Parts::WORK / Prints::WORK -> workshop: (Prints now ALIASES
+  Parts::WORK instead of duplicating the literal); Parts::STATUS ->
+  GENERAL.'status'; Prints::TYPE_LOG_ENTRY -> GENERAL.'LogEntry'
+  (PrintEvent/Anchor/forProject/result/gcodeRef/... all verified to
+  have stayed workshop:).
+- TYPE_LABELS: general:ProjectBase REPLACED by
+  tag:nuke24.net,2024:projbase:Projbase (S36 ff079d6), +
+  togetl:SourceFile => 'Source File'.
+- displayPrefixes: workshop: => 'workshop:' replaces work:.
+- No backward-compat hedges (owner, 2026-12-22): the browsed DB is
+  rebuilt regularly from current streams, so old-vocabulary rows are
+  transient by design; less cruft beats compatibility for
+  databases the rebuild flow already obsoletes. Deleted the legacy
+  work: prefix entry and ProjectBase label the first pass had kept.
+- curate-fixtures updated for all seven terms (next curation from the
+  new streams will keep the demo fixtures alive).
+- displayUri -> displayRef family keys unaffected in shape: Project/
+  Task/Order/Batch/ItemBatch/CoatApplication/SandingOperation/
+  WorkshopActivity all confirmed workshop:.
+- Verified against the NEW db via the live pages: /prints finds 1724
+  print entries; a workshop:Project renders titled WSPROJECT-201810
+  WITH its general:status chips. (Probe reminder from the trenches:
+  the rdf-syntax namespace string must come from Parts::RDF_TYPE or a
+  hyphen-free LIKE -- retyping it byte-for-byte in shell probes
+  silently misses.)

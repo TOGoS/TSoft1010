@@ -36,21 +36,21 @@ class TOGoS_TS1010_EntityTest extends TOGoS_SimplerTest_TestCase
 		$ins->execute([$S,'L8',$R.'2119',TOGoS_TS1010_Parts::RDFS_COMMENT,'data:,Node%20note']);
 		// status mix on 2121: undated direct claim, two dated observations
 		// (day + quarter precision), and a facet-less observation ref.
-		$W = 'tag:nuke24.net,2026-11:work:';
+		$ST = TOGoS_TS1010_Parts::STATUS;	// general:status since the 2026-12 vocab split
 		$SB = 'tag:nuke24.net,2026-11:togetl:observations:';
 		$RS = 'http://www.w3.org/ns/sosa/hasSimpleResult';
 		$RT = 'http://www.w3.org/ns/sosa/resultTime';
-		$ins->execute([$S,'L9',$R.'2121',$W.'status','data:,waiting']);
-		$ins->execute([$S,'L10',$R.'2121',$W.'status',$SB.'o1']);
+		$ins->execute([$S,'L9',$R.'2121',$ST,'data:,waiting']);
+		$ins->execute([$S,'L10',$R.'2121',$ST,$SB.'o1']);
 		$ins->execute([$S,'L11',$SB.'o1',$RS,'data:,done']);
 		$ins->execute([$S,'L12',$SB.'o1',$RT,'data:,2022-12-28|xsd:date']);
-		$ins->execute([$S,'L13',$R.'2121',$W.'status',$SB.'o2']);
+		$ins->execute([$S,'L13',$R.'2121',$ST,$SB.'o2']);
 		$ins->execute([$S,'L14',$SB.'o2',$RS,'data:,tabled']);
 		$ins->execute([$S,'L15',$SB.'o2',$RT,'data:,2023Q4|togetl:quarter']);
-		$ins->execute([$S,'L16',$R.'2121',$W.'status',$SB.'o3']);
+		$ins->execute([$S,'L16',$R.'2121',$ST,$SB.'o3']);
 		// a typed .260 subject for the type-family display name
 		$ins->execute([$S,'L17','urn:oid:1.3.6.1.4.1.44868.260.201721',
-			TOGoS_TS1010_Parts::RDF_TYPE, $W.'Project']);
+			TOGoS_TS1010_Parts::RDF_TYPE, TOGoS_TS1010_Parts::WORK.'Project']);
 		unset($pdo);
 	}
 

@@ -14,11 +14,15 @@
  */
 class TOGoS_TS1010_Prints
 {
-	public const WORK = 'tag:nuke24.net,2026-11:work:';
+	// The workshop: namespace, single-sourced from Parts (the two literal
+	// copies were one drift away from disagreement).
+	public const WORK = TOGoS_TS1010_Parts::WORK;
 	public const ANCHOR_ROOT = 'tag:nuke24.net,2026-11:thingies:anchor:';
 
 	public const TYPE_PRINT_EVENT = self::WORK.'PrintEvent';
-	public const TYPE_LOG_ENTRY = self::WORK.'LogEntry';
+	// LogEntry moved to general: in the vocabulary split (2026-12);
+	// PrintEvent/Anchor stayed under workshop:.
+	public const TYPE_LOG_ENTRY = TOGoS_TS1010_Parts::GENERAL.'LogEntry';
 	public const TYPE_ANCHOR = self::WORK.'Anchor';
 
 	/** rdf:type object URI -> friendly badge (mirrors Parts::TYPE_LABELS). */

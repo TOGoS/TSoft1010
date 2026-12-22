@@ -21,7 +21,7 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 		TOGoS_TS1010_TOGETLTSVImporter::ensureSchema($pdo);
 		$S = 'tag:nuke24.net,2026-11:togetl:document-imports:t1';
 		$G = 'tag:nuke24.net,2026-11:general:';
-		$W = 'tag:nuke24.net,2026-11:work:';
+		$ST = TOGoS_TS1010_Parts::STATUS;	// general:status
 		$A = 'http://purl.org/dc/terms/alternative';
 		$C = TOGoS_TS1010_Parts::RDFS_COMMENT;
 		$ins = $pdo->prepare('INSERT OR IGNORE INTO statement VALUES (?,?,?,?,?)');
@@ -33,12 +33,12 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 		$ins->execute([$S,'L4','urn:beta',$A,'data:,Beta%20thing']);
 		$ins->execute([$S,'L5','urn:beta','http://rdfs.org/sioc/ns#content','data:,the%20alpha%20beta%20blo%20blob']);
 		// gamma: no label at all, HTML-ish payload to exercise escaping
-		$ins->execute([$S,'L6','urn:gamma',$W.'note','data:,gamma%20%3Cb%3Eblo%3C%2Fb%3E%20%26%20co']);
+		$ins->execute([$S,'L6','urn:gamma',$G.'note','data:,gamma%20%3Cb%3Eblo%3C%2Fb%3E%20%26%20co']);
 		// delta: matches nothing
 		$ins->execute([$S,'L7','urn:delta',$G.'name','data:,Delta']);
 		// named things for exact-match promotion (workshop + part arcs)
 		$R = TOGoS_TS1010_PageUtil::PARTS_OID_ROOT;
-		$ins->execute([$S,'L8','urn:oid:1.3.6.1.4.1.44868.260.400075',$W.'status','data:,retired']);
+		$ins->execute([$S,'L8','urn:oid:1.3.6.1.4.1.44868.260.400075',$ST,'data:,retired']);
 		$ins->execute([$S,'L9',$R.'613',$G.'shortDescription','data:,barrel adapter']);
 		// literal LIKE metacharacters in text (escape-character regression);
 		// deliberately free of the other fixtures' blo/alpha/beta words.
@@ -46,7 +46,7 @@ class TOGoS_TS1010_SearchTest extends TOGoS_SimplerTest_TestCase
 		$ins->execute([$S,'L11','urn:axb',$G.'shortDescription','data:,axb decoy 100x']);
 		$ins->execute([$S,'L12','urn:amps',$G.'name','data:,Tools%20%26%20gear']);
 		// a display-form-addressable subject (shortRef -> 'note:20220804')
-		$ins->execute([$S,'L13','tag:nuke24.net,2026-11:notes:20220804',$W.'status','data:,done']);
+		$ins->execute([$S,'L13','tag:nuke24.net,2026-11:notes:20220804',$ST,'data:,done']);
 		unset($pdo);
 	}
 

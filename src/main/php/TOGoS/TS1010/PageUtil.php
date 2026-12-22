@@ -55,7 +55,7 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		// deliberately gets NO abbreviation, keeping stale imports visible.)
 		self::WORKSHOP_OID_ROOT => 'WSITEM-',
 		// Print-log vocabulary (3DPrintingLog.org dialect).
-		'tag:nuke24.net,2026-11:work:' => 'work:',
+		'tag:nuke24.net,2026-11:workshop:' => 'workshop:',
 		'tag:nuke24.net,2026-11:prints:' => 'print:',
 		'tag:nuke24.net,2026-11:notes:' => 'note:',
 		'tag:nuke24.net,2026-11:thingies:anchor:' => 'anchor:',

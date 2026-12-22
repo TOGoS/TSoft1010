@@ -12,14 +12,14 @@ class TOGoS_TS1010_Parts
 	public const GENERAL = 'tag:nuke24.net,2026-11:general:';
 	public const PARTS = 'tag:nuke24.net,2026-11:3dparts:';
 	public const TOGETL = 'tag:nuke24.net,2026-11:togetl:';
-	public const WORK = 'tag:nuke24.net,2026-11:work:';
+	public const WORK = 'tag:nuke24.net,2026-11:workshop:';
 	public const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 	public const RDFS_COMMENT = 'http://www.w3.org/2000/01/rdf-schema#comment';
 	public const DC_DESCRIPTION = 'http://purl.org/dc/terms/description';
 	public const SIOC_CONTENT = 'http://rdfs.org/sioc/ns#content';
 	// Event-shaped records (S36 ONTOLOGY rounds 29/30): a decorated status
 	// claim reifies into a sosa:Observation node carrying these facets.
-	public const STATUS = self::WORK.'status';
+	public const STATUS = self::GENERAL.'status';
 	public const SOSA_SIMPLE_RESULT = 'http://www.w3.org/ns/sosa/hasSimpleResult';
 	public const SOSA_RESULT_TIME = 'http://www.w3.org/ns/sosa/resultTime';
 
@@ -53,7 +53,10 @@ class TOGoS_TS1010_Parts
 		self::TOGETL.'DocumentImport' => 'Import',
 		self::TOGETL.'Namespace' => 'Namespace',
 		self::TOGETL.'Narration' => 'Narration',
-		self::GENERAL.'ProjectBase' => 'Project',
+		// Project bases mint under tag:nuke24.net,2024:projbase:Projbase
+		// since S36 retired the general: alias.
+		'tag:nuke24.net,2024:projbase:Projbase' => 'Project',
+		self::TOGETL.'SourceFile' => 'Source File',
 		self::GENERAL.'Format' => 'Format',
 		self::GENERAL.'Standard' => 'Standard',
 		'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property' => 'Property',
@@ -279,7 +282,7 @@ class TOGoS_TS1010_Parts
 	}
 
 	/**
-	 * Status history for the nice views: work:status objects, direct or
+	 * Status history for the nice views: general:status objects, direct or
 	 * reified (round 30). Undecorated claims are the state-now and lead;
 	 * observation refs resolve to their hasSimpleResult + resultTime and
 	 * carry the node URI (the view links it; the node holds any comment

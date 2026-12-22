@@ -42,15 +42,15 @@ if( empty($streams) ) {
 $T = 'tag:nuke24.net,2026-11:';
 $PROV_WGB = 'http://www.w3.org/ns/prov#wasGeneratedBy';
 $RDF_TYPE = TOGoS_TS1010_Parts::RDF_TYPE; // never retype the namespace literal
-$GCODE_REF = $T.'work:gcodeRef';
-$SLICED = $T.'work:slicedFromPart';
-$RELATED = $T.'work:relatedItem';
-$PRINTED_FROM = $T.'work:printedFromPart';
+$GCODE_REF = $T.'workshop:gcodeRef';
+$SLICED = $T.'workshop:slicedFromPart';
+$RELATED = $T.'workshop:relatedItem';
+$PRINTED_FROM = $T.'workshop:printedFromPart';
 $IS_MEMBER_OF = $T.'general:isMemberOf';
 $MEMBER = $T.'general:member';
-$PRINT_EVENT = $T.'work:PrintEvent';
-$LOG_ENTRY = $T.'work:LogEntry';
-$ANCHOR_TYPE = $T.'work:Anchor';
+$PRINT_EVENT = $T.'workshop:PrintEvent';
+$LOG_ENTRY = $T.'general:LogEntry';
+$ANCHOR_TYPE = $T.'workshop:Anchor';
 $LORE_PARTS = [ 1148, 1149, 613, 1404, 2560 ];
 $LORE_ENTRIES = [ $T.'prints:20231027T2215-KM', $T.'notes:20230812-p1149a' ];
 

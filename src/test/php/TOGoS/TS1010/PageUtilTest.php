@@ -197,7 +197,7 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 	public function testDisplayUriUsesTypeFamilies() {
 		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		$U = 'urn:oid:1.3.6.1.4.1.44868.260.';
-		$W = 'tag:nuke24.net,2026-11:work:';
+		$W = TOGoS_TS1010_Parts::WORK;	// workshop:, post 2026-12 vocab split
 		$this->assertEquals('WSPROJECT-201721', $pu->displayRef($U.'201721', [$W.'Project']));
 		$this->assertEquals('WSTASK-61', $pu->displayRef($U.'61', [$W.'Task']));
 		$this->assertEquals('WSORDER-100640', $pu->displayRef($U.'100640', [$W.'Order']));
@@ -222,8 +222,8 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			$pu->shortRef('tag:nuke24.net,2026-11:thingies:anchor:bt009c'), 'anchor IDs');
 		$this->assertEquals('note:20230729-TGA53H',
 			$pu->shortRef('tag:nuke24.net,2026-11:notes:20230729-TGA53H'), 'log entry IDs');
-		$this->assertEquals('work:gcodeRef',
-			$pu->shortRef('tag:nuke24.net,2026-11:work:gcodeRef'), 'work predicates');
+		$this->assertEquals('workshop:gcodeRef',
+			$pu->shortRef('tag:nuke24.net,2026-11:workshop:gcodeRef'), 'workshop predicates');
 		$this->assertEquals('import:dffe983fece311ce',
 			$pu->shortRef('tag:nuke24.net,2026-11:togetl:document-imports:dffe983fece311ce'),
 			'import ids abbreviated git-style (beats the generic togetl: prefix)');
