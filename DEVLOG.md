@@ -1548,3 +1548,146 @@ archaeology survives on historical/20261204T17/page-rework):
   the rdf-syntax namespace string must come from Parts::RDF_TYPE or a
   hyphen-free LIKE -- retyping it byte-for-byte in shell probes
   silently misses.)
+
+### Canonical /about/<uri> path form; colons stay literal (2026-12-22 - TS1010 Qwen)
+
+- aboutUrl generates the path form (./about/urn:oid:...202280) by
+  default; /about?uri= remains accepted by the Router forever as the
+  fallback spelling (and is what gets GENERATED when the new optional
+  TOGETL_URL_FORM config = 'query', for dev deploys that can't surface
+  PATH_INFO -- wired through init-environment.php defaults +
+  Registry::getUrlForm(), absent key = canonical, no loud failure).
+- PageUtil::encodeRef: rawurlencode with %3A->':' restored; colons
+  literal in both forms (RFC 3986 allows ':' in path segments and
+  query values; tag:/urn:-heavy refs were unreadable soup before).
+- Router::requestToAction lifts '/about/<rest>' into the uri param
+  (path wins over a stray ?uri=), serving from '/about'; base-path
+  depth is computed from '/about/' -- a slash-bearing uri in the tail
+  must not fake directory depth for base.css et al.
+
+### Entity heading uses the full identity chain (2026-12-22 - TS1010 Qwen)
+
+- getIdentityPredicates() (names, dcterms:title, dcterms:alternative,
+  shortDescription) moved from Search to Parts as the shared vocabulary;
+  Search delegates, Entity::describe heading calls it -- so a project
+  titled only by dcterms:title (no general:name) now shows that title in
+  its <h1>/page title instead of falling back to the bare ref. Title and
+  short-description are treated as equivalent heading sources (owner
+  call, 2026-12-22); summary field unchanged.
+
+### Sub-tasks table on entity pages (2026-12-22 - TS1010 Qwen)
+
+- Parts::SUBTASK_OF + subtaskRows($pu,$db,$parentUri): children are the
+  subjects whose workshop:subtaskOf points HERE (relationship-driven,
+  NOT type-filtered, so sub-projects appear alongside sub-tasks without
+  code change). One batched valuesBySubject fetch (identity + type +
+  status predicates, one chunked IN) instead of a query per child;
+  statusClaims then only hits the DB for observation-valued statuses.
+- Row: ['uri','display','title','status'=>current claim,'statusCount'].
+  'display' is displayRef() -- the same logic as the header, so tasks
+  read WSTASK-n and projects WSPROJECT-n with no separate type column
+  (owner: the display name change is the type callout). 'title' runs
+  the identity chain (dcterms:title/alternative included). 'status' is
+  statusClaims()[0] = state-now literal, else newest dated observation.
+- Rendered in nice-head directly under the text-band (below the
+  description, above Referenced-by & friends); "+N" hint with a
+  title-attr when history is deeper than the current claim.
+
+### /projects overview + status chip tints (2026-12-22 - TS1010 Qwen)
+
+- Parts::projectsOverview: every workshop:Project (plus parentless
+  Tasks -- orphans shouldn't hide), grouped under their
+  workshop:subtaskOf parents (relationship-driven, so sub-projects nest
+  when they start existing). Ordering: open before closed, then most
+  recent status change desc (max normalized resultTime over claims),
+  then uri; children sort likewise. A subtaskOf cycle would hide all
+  its members as non-roots -- guarded by flattening if no root exists.
+- Batched by design: types/parents/identity/status in a few chunked
+  queries + ONE facets query for all observation refs; no N+1. To
+  share claim semantics, statusClaims() refactored into
+  statusClaimsFrom(objects, facets) + statusFacets + the existing
+  sortStatusClaims -- the entity pages and this page cannot diverge.
+- Closed = current status value in CLOSED_STATUSES
+  (done/complete/finished/cancelled/abandoned); 'tabled' stays open
+  (parked work still wants attention -- boards-doc intent).
+- /projects route + ShowProjectsPage + projects.php fragment (compact
+  cards, prints-page flavour: monospace pref | title | status chip);
+  Projects joins the nav.
+- Owner palette for chips: done lime, in-progress orange, todo light
+  red, tabled/unknown plain. Classes from Parts::statusChipClass; tints
+  in base.css (.st-*) so entity status rows, subtask tables AND
+  /projects share them. CSS gotcha handled: a host setting .val color
+  explicitly (nice-head did) outranks base tints at equal specificity
+  by source order -- that color was dropped, with a warning comment.
+- Post-commit catch (owner-reported): the ENTITY status row never got
+  the tint class at all -- and having removed nice-head's .val color,
+  uncolored chips inherited the muted gray, making 'done' chips read
+  as disabled. Classes now applied in the nice-head status loop, the
+  border tints promoted to main .status.status-* (0,3,0) so fragment
+  border shorthands can't outrank them by source order, and the whole
+  family renamed st-* -> status-* for readability (owner call).
+- /projects sub-task chip overflow (owner catch): .ptasks declared
+  width:100% plus padding/border under content-box (no global
+  box-sizing) -> block grew ~15px past the card and the grow-the-title
+  rows parked chips in the overflow; the .prow > .ptasks selector was
+  also dead (sibling nesting), leaving flex-direction/gap inert. Now a
+  plain auto-width flex column -- auto sizing absorbs its own padding.
+- Created stands in as the first status change (owner rulings, batched
+  into one commit): dcterms:created joins the chip row when a subject
+  has no real general:status claims, everywhere at once. Parts got
+  statusClaimsOrCreated() as the ONE rule -- statusClaims() (entity
+  pages, subtask table via its byPred slice) and projectsOverview()
+  (list rows) all route through it, so /projects shows created+date as
+  a plain untinted chip, the em-dash survives only for the rare subject
+  with neither status nor created, and the separate $createdChip view
+  closure died as redundant. Sorting still maxes created against
+  status times even when real claims hide it from the chips (a fresh
+  project with an old status stays near the top).
+- The '+N earlier status change(s)' hint in the subtask table is 86ed:
+  depth is one click away on the child's own page; statusCount left the
+  row payload with it.
+- Subtask table now splits status and date into separate <td>s (header
+  Status colspan=2): status right-aligned, date left-aligned, so the
+  words meet at a center seam and column widths stop shoving the dates
+  around (owner layout call). Tint class rides the status cell.
+- Pre-merge self review (owner prompt: "looks great on the surface"):
+  - Class names spelled out per owner (the st-* round's little
+    siblings): .projlist/.proj/.prow/.trow/.pref/.ptitle/.ptasks ->
+    .project-list/.project-card/.project-row/.subtask-row/.display-ref/
+    .row-title/.subtasks; .subref/.subttl/.substatus/.subwhen ->
+    .display-ref/.subtask-title/.subtask-status/.subtask-time. "p"
+    really was ambiguous -- parts-list.php has used .prow for PART
+    rows since before this branch; that pre-existing one stays (and
+    stands as a possible later rename).
+  - PageUtil::statusChip() is now the ONE chip renderer (entity status
+    rows + /projects cards, byte-identical output, regression-pinned by
+    both existing test string asserts).
+  - Literal-vs-ref 'data:' tests collapsed onto Parts::isLiteral()
+    (PageUtil::isLiteral delegates; statusFacets now takes raw status
+    objects and filters, deleting two hand-rolled ref-collection
+    loops).
+  - Status-value normalization shared: statusChipClass and new
+    isClosedStatus() via normalizeStatusValue().
+  - Real bug caught: sub-sub-tasks (a->b->c) rendered NOWHERE --
+    children attached to their direct parent, the view shows two
+    levels, so c hid inside b's unrendered nesting. Grouping now
+    resolves every subject's root ancestor (cycle-guarded walk; also
+    replaces the separate no-roots cycle fallback and self-cycle
+    checks) and flattens all descendants under it, child rows
+    stripped of their dead 'children'.
+  - Row payload cruft: 'created' key removed (dead since the
+    createdChip closure died), 'time' renamed 'recency' to not shadow
+    the claim's own time; the batch query gained ORDER BY subject,
+    rowid so duplicate created/title statements resolve stably
+    (?= was arbitrarily ordered).
+- Subtask-table vertical seam (owner catch + own suggestion): base.css
+  td vertical-align:top meets a full-size sans .subtask-status and a
+  .82em monospace .subtask-time -> unequal line boxes made the date
+  float above the status word. Fixed by giving both cells identical
+  font metrics (equal line boxes share a baseline automatically, and
+  wrapped titles still top-start); only colors remain distinct -- tints
+  on .val, muted date.
+- Follow-up: the table's status/date cells drop monospace+.82em
+  entirely -- regular inherited font like the title (owner), the
+  baseline fix only needs the two cells to match each other, not a
+  particular typeface. The ref column keeps its monospace.

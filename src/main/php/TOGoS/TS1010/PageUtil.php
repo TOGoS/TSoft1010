@@ -184,13 +184,28 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	}
 
 	/**
-	 * The canonical entity page: everything about one URI. $view selects
-	 * presentation ('nice' default; 'statements' for the full tables).
+	 * Percent-encode a URI for embedding (path segment or query value) but
+	 * leave colons literal -- the app's URIs are tag:/urn: saturated with
+	 * them, and RFC 3986 permits ':' unescaped in both path segments (after
+	 * the first) and query values. Everything rawurlencode escapes that is
+	 * structurally needed (/, ?, #, %, spaces) stays escaped.
+	 */
+	public static function encodeRef( $uri ) {
+		return str_replace('%3A', ':', rawurlencode($uri));
+	}
+
+	/**
+	 * The canonical entity page. The path form (/about/<uri>) is canonical;
+	 * the query form (/about?uri=) remains the fallback and is what gets
+	 * generated when TOGETL_URL_FORM is 'query' (deploys that can't surface
+	 * PATH_INFO). Colons stay literal either way. $view appends ?view=.
 	 */
 	public function aboutUrl( $uri, $view = null ) {
-		$query = ['uri' => $uri];
-		if( $view !== null ) $query['view'] = $view;
-		return $this->url('/about', $query);
+		$viewQs = $view === null ? '' : '?view='.rawurlencode($view);
+		if( $this->registry->getUrlForm() === 'query' ) {
+			return $this->url('/about').'?uri='.self::encodeRef($uri).($view === null ? '' : '&view='.rawurlencode($view));
+		}
+		return $this->url('/about/'.self::encodeRef($uri)).$viewQs;
 	}
 	public function importUrl( $source ) {
 		return $this->url('/import', ['source'=>$source]);
@@ -431,6 +446,29 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	}
 
 	/**
+	 * The one status-chip renderer: a .status pill holding the claim's
+	 * .val plus optional .when, tinted through Parts::statusChipClass
+	 * (base.css .status-* paints it). With $href it wraps as an anchor
+	 * (entity pages link the observation node), $title decorating it.
+	 * Consumers are nice-head's status row and /projects cards; the
+	 * null/em-dash case stays with each caller -- they differ per
+	 * surface (a .plain chip there, an empty table cell here).
+	 * @param array $claim a Parts::statusClaims-shaped entry:
+	 *   ['value'=>string,'time'=>string|null,...]
+	 */
+	public function statusChip( array $claim, $href = null, $title = null ) {
+		$tint = TOGoS_TS1010_Parts::statusChipClass($claim['value']);
+		$cls = 'status'.($tint !== '' ? ' '.$tint : '');
+		$inner = '<span class="val">'.$this->e($claim['value']).'</span>';
+		if( $claim['time'] !== null )
+			$inner .= '<span class="when">'.$this->e($claim['time']).'</span>';
+		if( $href !== null )
+			return '<a class="'.$cls.'" href="'.$this->e($href).'"'
+				.($title !== null ? ' title="'.$this->e($title).'"' : '').'>'.$inner.'</a>';
+		return '<span class="'.$cls.'">'.$inner.'</span>';
+	}
+
+	/**
 	 * Display name for the numeric tail of a part OID, per the "Part IDs"
 	 * section of 3DPrintingLog.org -- the range picks the prefix:
 	 *   gfm + G :: 500 + G      (e.g. 523 -> gfm023)
@@ -472,7 +510,7 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	}
 
 	public function isLiteral( $ref ) {
-		return strpos($ref, 'data:') === 0;
+		return TOGoS_TS1010_Parts::isLiteral($ref);
 	}
 	public function isBlank( $ref ) {
 		return strpos($ref, '_:') === 0;

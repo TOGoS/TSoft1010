@@ -38,8 +38,11 @@ main > .nice-head { padding-inline: 0; }
 .nice-head > * { padding-inline: 1.25rem; }
 /* No border: the color shift alone delineates the band -- the page is
    busy enough, and the header/nav manages without rules (architect). */
-.nice-head > .text-band { padding-inline: 0; margin: .7rem 0;
-	background: var(--text-bg, #10151a); }
+.nice-head > .text-band {
+	padding-inline: 0;
+	margin: 0;
+	background: var(--text-bg, #10151a);
+}
 .text-band .subtitle { margin: 0; padding: .5rem 1.25rem 0; }
 .text-band .desc { padding: .45rem 1.25rem .5rem; }
 .nice-head .obs-label { color: #d1a58f; }
@@ -51,11 +54,22 @@ main > .nice-head { padding-inline: 0; }
 .nice-head .status { display: inline-flex; align-items: baseline; gap: .45rem;
 	max-width: 26rem; border: 1px solid var(--border, #3b444d); border-radius: .35rem;
 	padding: .05rem .5rem; font-size: .82rem; color: inherit; text-decoration: none; }
-.nice-head .statuses .val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-	color: var(--text, #dfe5ea); }
+/* no color here: base.css .status-* tints paint .val, a local color would
+   outrank them (equal specificity, later source) and flatten the chips */
+.nice-head .statuses .val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nice-head .statuses .when { font-family: ui-monospace, monospace; font-size: .92em; }
 .nice-head a.status:hover { border-color: var(--link, #6cb6ff); }
 .nice-head a.status:hover .val { color: var(--link, #6cb6ff); }
+/* Sub-tasks table: compact, sits under the description band. Ref cell is
+   monospace (a nice display ref); the title cell carries the prose. */
+.nice-head table.subtasks { margin: 0; }
+.nice-head table.subtasks th, .nice-head table.subtasks td { padding: .2rem .5rem; }
+.nice-head .subtasks .display-ref { font-family: ui-monospace, monospace; white-space: nowrap; }
+.nice-head .subtasks .subtask-title { color: var(--heading, #cfd8de); }
+.nice-head table.subtasks th[colspan="2"] { text-align: center; }
+.nice-head .subtasks .subtask-status { text-align: right; }
+.nice-head .subtasks .subtask-status .val { font-weight: 600; }
+.nice-head .subtasks .subtask-time { text-align: left; color: var(--muted, #98a3ad); }
 </style>
 <div class="nice-head">
 	<?php
@@ -94,12 +108,9 @@ main > .nice-head { padding-inline: 0; }
 	<?php if( !empty($statuses) ): ?>
 	<p class="statuses"><strong>Status:</strong><?php
 		foreach( $statuses as $s ) {
-			$inner = '<span class="val">'.$PU->e($s['value']).'</span>';
-			if( $s['time'] !== null ) $inner .= '<span class="when">'.$PU->e($s['time']).'</span>';
-			if( $s['observation'] !== null )
-				echo '<a class="status" href="'.$PU->e($PU->aboutUrl($s['observation'])).'" title="'
-					.$PU->e($PU->shortRef($s['observation'])).'">'.$inner.'</a>';
-			else echo '<span class="status">'.$inner.'</span>';
+			$href = $s['observation'] !== null ? $PU->aboutUrl($s['observation']) : null;
+			echo $PU->statusChip($s, $href,
+				$s['observation'] !== null ? $PU->shortRef($s['observation']) : null);
 		}
 	?></p>
 	<?php endif; ?>
@@ -110,6 +121,33 @@ main > .nice-head { padding-inline: 0; }
 	<?php foreach( $texts as $t ): ?><div class="desc prose-<?= $PU->e($t['kind']) ?>"
 		title="<?= $PU->e($PU->shortRef($t['pred'])) ?>"><span class="pk"><?= $PU->e($t['kind']) ?></span><?= $DF::toHtmlRef($t['ref'], $fallbackType, $uri) ?></div><?php endforeach; ?>
 	<?php if( $band ): ?></div><?php endif; ?>
+
+	<?php /* Sub-tasks/sub-projects: compact table, relationship-driven so
+		any child that declares workshop:subtaskOf of this subject appears,
+		whatever its rdf:type. Name cell uses the same type-aware display
+		ref as the header title (WSPROJECT-/WSTASK- once enough is known). */ ?>
+	<?php if( !empty($subtasks) ): ?>
+	<table class="subtasks">
+		<tr><th>Sub-task</th><th>Title</th><th colspan="2">Status</th></tr>
+		<?php foreach( $subtasks as $st ): ?>
+		<tr>
+			<td><a class="display-ref" href="<?= $PU->e($PU->aboutUrl($st['uri'])) ?>"><?= $PU->e($st['display']) ?></a></td>
+			<td class="subtask-title"><?= $PU->e($st['title'] ?? '') ?></td>
+			<?php /* status and date in separate columns: the words meet
+				at the center seam, so neither column's widths jitter the
+				other (owner call). Tint rides the status cell; base.css
+				.status-* paints the .val inside. */ ?>
+			<td class="subtask-status <?php
+				echo $st['status'] === null ? '' : TOGoS_TS1010_Parts::statusChipClass($st['status']['value']); ?>">
+			<?php
+				if( $st['status'] === null ) echo '<span class="muted">—</span>';
+				else echo '<span class="val">'.$PU->e($st['status']['value']).'</span>';
+			?></td>
+			<td class="subtask-time"><?= $st['status'] === null ? '' : $PU->e($st['status']['time'] ?? '') ?></td>
+		</tr>
+		<?php endforeach; ?>
+	</table>
+	<?php endif; ?>
 
 	<?php if( !empty($memberOf) ): ?><p>Member of: <?= $joinLinks($memberOf) ?></p><?php endif; ?>
 

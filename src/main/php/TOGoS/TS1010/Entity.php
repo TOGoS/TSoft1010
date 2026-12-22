@@ -67,8 +67,11 @@ class TOGoS_TS1010_Entity
 	 */
 	public function describe( TOGoS_TS1010_PageUtil $pu ) {
 		$obs = TOGoS_TS1010_Parts::obsoletedByLinks($pu, $this->db, $this->uri);
-		$heading = TOGoS_TS1010_Parts::firstText($this->byPred, TOGoS_TS1010_Parts::NAMES)
-			?: TOGoS_TS1010_Parts::firstText($this->byPred, TOGoS_TS1010_Parts::SUMMARY);
+		// Heading follows the full identity chain (names, dcterms title /
+		// alternative, shortDescription) -- the same order search uses to
+		// promote named subjects -- so a dcterms:title project gets its
+		// title in the header, not just its ref.
+		$heading = TOGoS_TS1010_Parts::firstText($this->byPred, TOGoS_TS1010_Parts::getIdentityPredicates());
 		$summaryText = TOGoS_TS1010_Parts::firstText($this->byPred, TOGoS_TS1010_Parts::SUMMARY);
 		return [
 			'uri' => $this->uri,
@@ -79,6 +82,7 @@ class TOGoS_TS1010_Entity
 				? TOGoS_TS1010_Parts::firstObject($this->byPred, TOGoS_TS1010_Parts::SUMMARY) : null,
 			'fallbackType' => TOGoS_TS1010_Parts::firstText($this->byPred, [TOGoS_TS1010_Parts::CONTENT_TYPE]),
 			'texts' => TOGoS_TS1010_Parts::proseBlocks($this->byPred),
+			'subtasks' => TOGoS_TS1010_Parts::subtaskRows($pu, $this->db, $this->uri),
 			'statuses' => TOGoS_TS1010_Parts::statusClaims($pu, $this->db, $this->byPred),
 			'images' => TOGoS_TS1010_Parts::files($this->byPred, TOGoS_TS1010_Parts::IMAGES),
 			'imagesHeading' => TOGoS_TS1010_Parts::imagesHeading($this->byPred),

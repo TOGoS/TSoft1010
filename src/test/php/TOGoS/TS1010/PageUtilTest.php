@@ -51,6 +51,11 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 		$blob = $pu->viewBlob('nice-head', [
 			'uri' => 'urn:oid:x', 'count' => 1, 'typeLabel' => null, 'summary' => null,
 			'fallbackType' => null, 'texts' => [], 'images' => [], 'downloads' => [],
+			'statuses' => [
+				['value' => 'done', 'time' => '2025-12-03', 'observation' => 'urn:obs1'],
+				['value' => 'in-progress', 'time' => null, 'observation' => null],
+				['value' => 'tabled', 'time' => null, 'observation' => null],
+			],
 			'links' => [], 'inboundByPredicate' => [], 'inboundCount' => 0,
 			'obsoletedBy' => [['label' => 'p2119', 'url' => './about?uri=urn:oid:succ', 'pending' => null,
 				'chain' => [['label' => 'p2119', 'url' => './about?uri=urn:oid:succ'], ['label' => 'p2120', 'url' => './about?uri=urn:oid:succ2']]]],
@@ -63,6 +68,11 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			],
 		]);
 		$html = (string)$blob;
+		$this->assertTrue(strpos($html, 'class="status status-done"') !== false,
+			'entity status chip carries the done tint (regression: chip stayed gray, class never applied here)');
+		$this->assertTrue(strpos($html, 'class="status status-progress"') !== false, 'progress tinted span case');
+		$this->assertTrue(strpos($html, '<span class="status"><span class="val">tabled') !== false,
+			'tabled stays plain -- no class leaks onto it');
 		$this->assertTrue(strpos($html, '<a href="./about?uri=urn:oid:set">p2310</a>') !== false,
 			'memberOf anchor renders');
 		$this->assertTrue(strpos($html, '<a href="./about?uri=urn:oid:peer">p2140</a>') !== false,
@@ -113,6 +123,28 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 		$this->assertTrue(strpos($out, '<details class="sect"><summary><h2 class="section-h">Hidden</h2></summary></details>') !== false,
 			'collapsed section renders without the open attribute, no count');
 	}
+	public function testAboutUrlFormsAndColonPreservation() {
+		$U = 'urn:oid:1.3.6.1.4.1.44868.260.202280';
+		// default (and explicit 'path') form
+		$pu = new TOGoS_TS1010_PageUtil(
+			new TOGoS_TS1010_Registry('/nonexistent-root', ['TOGETL_URL_FORM' => 'path']));
+		$this->assertEquals('./about/urn:oid:1.3.6.1.4.1.44868.260.202280',
+			$pu->aboutUrl($U), 'path form, colons literal');
+		$this->assertEquals('./about/urn:oid:1.3.6.1.4.1.44868.260.202280?view=statements',
+			$pu->aboutUrl($U, 'statements'), 'view rides as query on the path form');
+		// query fallback form also preserves colons
+		$pq = new TOGoS_TS1010_PageUtil(
+			new TOGoS_TS1010_Registry('/nonexistent-root', ['TOGETL_URL_FORM' => 'query']));
+		$this->assertEquals('./about?uri=urn:oid:1.3.6.1.4.1.44868.260.202280',
+			$pq->aboutUrl($U), 'query form, colons literal');
+		$this->assertEquals('./about?uri=urn:x&view=statements',
+			$pq->aboutUrl('urn:x', 'statements'), 'query form carries both params');
+		// encodeRef escapes structure but not colons
+		$this->assertEquals('http:%2F%2Fx%2Fy',
+			TOGoS_TS1010_PageUtil::encodeRef('http://x/y'), 'slashes escape, colon stays');
+		$this->assertEquals('a%20b', TOGoS_TS1010_PageUtil::encodeRef('a b'), 'space escapes');
+	}
+
 	public function testOxfordize() {
 		$this->assertEquals('', TOGoS_TS1010_PageUtil::oxfordize('and', []), 'empty list, empty string');
 		$this->assertEquals('Solo', TOGoS_TS1010_PageUtil::oxfordize('and', ['Solo']),

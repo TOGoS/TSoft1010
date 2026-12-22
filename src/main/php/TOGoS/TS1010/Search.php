@@ -32,17 +32,13 @@ class TOGoS_TS1010_Search
 	public const EXACT_MAX = 3;
 
 	/**
-	 * The identity predicates are those whose values NAME the subject --
-	 * what a reader would answer if asked "what is this thing called?",
-	 * best candidate first.
+	 * The identity predicates (see Parts::getIdentityPredicates) -- the one
+	 * naming order shared with the entity heading, exposed here under the
+	 * search's own name.
 	 * @return string[]
 	 */
 	public static function getIdentityPredicates() {
-		return array_merge(
-			TOGoS_TS1010_Parts::NAMES,
-			['http://purl.org/dc/terms/title', 'http://purl.org/dc/terms/alternative'],
-			TOGoS_TS1010_Parts::SUMMARY
-		);
+		return TOGoS_TS1010_Parts::getIdentityPredicates();
 	}
 
 	/**

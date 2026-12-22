@@ -14,8 +14,11 @@ class TOGoS_TS1010_Router extends TOGoS_TS1010_Component
 		$queryParams = $this->queryParams($request);
 		// Let the built-in server serve real static files out of www/.
 		if( $this->isStaticAsset($path) ) return null;
+		// /about/<uri> may carry slashes in <uri>; base-path depth is about
+		// the /about/ route level, not the (arbitrary) depth of the ref.
+		$basePath = (strpos($path, '/about/') === 0) ? '/about/' : $path;
 		$action = $this->requestToAction(
-			$path, $queryParams, ['basePath' => self::rootRelativeBasePath($path)]);
+			$path, $queryParams, ['basePath' => self::rootRelativeBasePath($basePath)]);
 		if( $action === null ) {
 			return Nife_Util::httpResponse(404, "Not found: {$path}", 'text/plain; charset=utf-8');
 		}
@@ -43,6 +46,14 @@ class TOGoS_TS1010_Router extends TOGoS_TS1010_Component
 	 * @return TOGoS_TS1010_PageAction|null
 	 */
 	protected function requestToAction( $path, array $queryParams, array $pageUtilParams = [] ) {
+		// Path form: /about/<uri> is canonical (colons literal in <uri>). The
+		// web server has already percent-decoded PATH_INFO once, so what we
+		// receive here is the plain URI; query form /about?uri= still works.
+		if( strpos($path, '/about/') === 0 ) {
+			$uri = substr($path, strlen('/about/'));
+			if( $uri !== '' && $uri !== '/' ) $queryParams['uri'] = $uri;
+			$path = '/about';
+		}
 		switch( $path ) {
 			case '':
 			case '/':
@@ -61,6 +72,8 @@ class TOGoS_TS1010_Router extends TOGoS_TS1010_Component
 				return new TOGoS_TS1010_PageAction_ShowSearchPage($this->registry, $queryParams, $pageUtilParams);
 			case '/prints':
 				return new TOGoS_TS1010_PageAction_ShowPrintsPage($this->registry, $queryParams, $pageUtilParams);
+			case '/projects':
+				return new TOGoS_TS1010_PageAction_ShowProjectsPage($this->registry, $queryParams, $pageUtilParams);
 			default:
 				return null;
 		}

@@ -51,6 +51,23 @@ class TOGoS_TS1010_EntityTest extends TOGoS_SimplerTest_TestCase
 		// a typed .260 subject for the type-family display name
 		$ins->execute([$S,'L17','urn:oid:1.3.6.1.4.1.44868.260.201721',
 			TOGoS_TS1010_Parts::RDF_TYPE, TOGoS_TS1010_Parts::WORK.'Project']);
+		// a parent with three children (typed-project, untyped, reified-status)
+		$P = 'urn:oid:1.3.6.1.4.1.44868.260.900';
+		$c1 = 'urn:oid:1.3.6.1.4.1.44868.260.901';
+		$c2 = 'urn:oid:1.3.6.1.4.1.44868.260.902';
+		$c3 = 'urn:oid:1.3.6.1.4.1.44868.260.903';
+		$SUB = TOGoS_TS1010_Parts::SUBTASK_OF;
+		$TT = TOGoS_TS1010_Parts::RDF_TYPE;
+		$ins->execute([$S,'L18',$c1,$TT,TOGoS_TS1010_Parts::WORK.'Project']);
+		$ins->execute([$S,'L19',$c1,'http://purl.org/dc/terms/title','data:,Buy%20router']);
+		$ins->execute([$S,'L20',$c1,$ST,'data:,in-progress']);
+		$ins->execute([$S,'L21',$c1,$SUB,$P]);
+		$ins->execute([$S,'L22',$c2,'http://purl.org/dc/terms/alternative','data:,clear%20bench']);
+		$ins->execute([$S,'L23',$c2,$SUB,$P]);
+		$ins->execute([$S,'L24',$c3,$SUB,$P]);
+		$ins->execute([$S,'L25',$c3,$ST,$SB.'obs903']);
+		$ins->execute([$S,'L26',$SB.'obs903',$RS,'data:,done']);
+		$ins->execute([$S,'L27',$SB.'obs903',$RT,'data:,2026-12-01|xsd:date']);
 		unset($pdo);
 	}
 
@@ -93,6 +110,34 @@ class TOGoS_TS1010_EntityTest extends TOGoS_SimplerTest_TestCase
 		$d = $entity->describe(new TOGoS_TS1010_PageUtil($reg));
 		$this->assertEquals('WSPROJECT-201721', $d['displayRef'], 'the bundle names by type family');
 		$this->assertEquals('urn:oid:1.3.6.1.4.1.44868.260.201721', $d['uri'], 'the raw URI travels alongside');
+	}
+
+	public function testDescribeSubtaskRows() {
+		$reg = new TOGoS_TS1010_Registry(dirname(__DIR__, 4), ['TOGETL_DB' => $this->dbPath]);
+		$entity = new TOGoS_TS1010_Entity($reg->database, 'urn:oid:1.3.6.1.4.1.44868.260.900');
+		$rows = $entity->describe(new TOGoS_TS1010_PageUtil($reg))['subtasks'];
+		$this->assertEquals(
+			['urn:oid:1.3.6.1.4.1.44868.260.901', 'urn:oid:1.3.6.1.4.1.44868.260.902',
+			 'urn:oid:1.3.6.1.4.1.44868.260.903'],
+			array_column($rows, 'uri'), 'relationship-driven children, uri-sorted');
+		$byUri = [];
+		foreach( $rows as $r ) $byUri[$r['uri']] = $r;
+		$this->assertEquals('WSPROJECT-901', $byUri['urn:oid:1.3.6.1.4.1.44868.260.901']['display'],
+			'typed child gets the family display ref');
+		$this->assertEquals('WSITEM-902', $byUri['urn:oid:1.3.6.1.4.1.44868.260.902']['display'],
+			'untyped child falls back to WSITEM');
+		$this->assertEquals('Buy router', $byUri['urn:oid:1.3.6.1.4.1.44868.260.901']['title']);
+		$this->assertEquals('clear bench', $byUri['urn:oid:1.3.6.1.4.1.44868.260.902']['title'],
+			'alternative counts as a title');
+		$this->assertEquals('in-progress', $byUri['urn:oid:1.3.6.1.4.1.44868.260.901']['status']['value']);
+		$this->assertNull($byUri['urn:oid:1.3.6.1.4.1.44868.260.902']['status'], 'no claims, no status');
+		$reified = $byUri['urn:oid:1.3.6.1.4.1.44868.260.903']['status'];
+		$this->assertEquals(['done', '2026-12-01'], [$reified['value'], $reified['time']],
+			'observation-valued status resolves to result + time');
+		// child itself has no children
+		$rows2 = (new TOGoS_TS1010_Entity($reg->database,
+			'urn:oid:1.3.6.1.4.1.44868.260.901'))->describe(new TOGoS_TS1010_PageUtil($reg))['subtasks'];
+		$this->assertEquals([], $rows2, 'leaf subject has no subtask rows');
 	}
 
 	public function testObsoletedByChains() {
