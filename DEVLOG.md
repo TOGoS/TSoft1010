@@ -1650,3 +1650,33 @@ archaeology survives on historical/20261204T17/page-rework):
   Status colspan=2): status right-aligned, date left-aligned, so the
   words meet at a center seam and column widths stop shoving the dates
   around (owner layout call). Tint class rides the status cell.
+- Pre-merge self review (owner prompt: "looks great on the surface"):
+  - Class names spelled out per owner (the st-* round's little
+    siblings): .projlist/.proj/.prow/.trow/.pref/.ptitle/.ptasks ->
+    .project-list/.project-card/.project-row/.subtask-row/.display-ref/
+    .row-title/.subtasks; .subref/.subttl/.substatus/.subwhen ->
+    .display-ref/.subtask-title/.subtask-status/.subtask-time. "p"
+    really was ambiguous -- parts-list.php has used .prow for PART
+    rows since before this branch; that pre-existing one stays (and
+    stands as a possible later rename).
+  - PageUtil::statusChip() is now the ONE chip renderer (entity status
+    rows + /projects cards, byte-identical output, regression-pinned by
+    both existing test string asserts).
+  - Literal-vs-ref 'data:' tests collapsed onto Parts::isLiteral()
+    (PageUtil::isLiteral delegates; statusFacets now takes raw status
+    objects and filters, deleting two hand-rolled ref-collection
+    loops).
+  - Status-value normalization shared: statusChipClass and new
+    isClosedStatus() via normalizeStatusValue().
+  - Real bug caught: sub-sub-tasks (a->b->c) rendered NOWHERE --
+    children attached to their direct parent, the view shows two
+    levels, so c hid inside b's unrendered nesting. Grouping now
+    resolves every subject's root ancestor (cycle-guarded walk; also
+    replaces the separate no-roots cycle fallback and self-cycle
+    checks) and flattens all descendants under it, child rows
+    stripped of their dead 'children'.
+  - Row payload cruft: 'created' key removed (dead since the
+    createdChip closure died), 'time' renamed 'recency' to not shadow
+    the claim's own time; the batch query gained ORDER BY subject,
+    rowid so duplicate created/title statements resolve stably
+    (?= was arbitrarily ordered).

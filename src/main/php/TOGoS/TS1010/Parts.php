@@ -307,13 +307,15 @@ class TOGoS_TS1010_Parts
 	 * a dcterms:created get a single 'created' stand-in claim.
 	 * @return array[] ['value'=>string,'time'=>string|null,'observation'=>string|null]
 	 */
+	/** An IDB ref carrying inline text (vs one pointing at a node). */
+	public static function isLiteral( $object ) {
+		return strpos($object, 'data:') === 0;
+	}
+
 	public static function statusClaims( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db, array $byPred ) {
 		$objects = $byPred[self::STATUS] ?? [];
-		$refs = [];
-		foreach( $objects as $object )
-			if( strpos($object, 'data:') !== 0 ) $refs[] = $object;
 		return self::statusClaimsOrCreated(
-			self::statusClaimsFrom($pu, $objects, self::statusFacets($db, $refs)),
+			self::statusClaimsFrom($pu, $objects, self::statusFacets($db, $objects)),
 			self::createdText($byPred[self::DC_CREATED] ?? null));
 	}
 
@@ -345,7 +347,7 @@ class TOGoS_TS1010_Parts
 	private static function statusClaimsFrom( TOGoS_TS1010_PageUtil $pu, array $objects, array $facets ) {
 		$claims = [];
 		foreach( $objects as $object ) {
-			if( strpos($object, 'data:') === 0 ) {
+			if( self::isLiteral($object) ) {
 				$text = self::literalText($object);
 				if( $text !== '' ) $claims[] = ['value'=>$text, 'time'=>null, 'observation'=>null];
 				continue;
@@ -556,20 +558,30 @@ class TOGoS_TS1010_Parts
 
 	/** Chip color class for a status value ('' = plain). */
 	public static function statusChipClass( $value ) {
-		return self::STATUS_CHIP_CLASSES[strtolower(trim((string)$value))] ?? '';
+		return self::STATUS_CHIP_CLASSES[self::normalizeStatusValue($value)] ?? '';
+	}
+
+	/** Whether a status value ends the work for overview ordering. */
+	public static function isClosedStatus( $value ) {
+		return in_array(self::normalizeStatusValue($value), self::CLOSED_STATUSES, true);
+	}
+
+	/** Canonical lookup key for status vocab: lowercased, trimmed. */
+	private static function normalizeStatusValue( $value ) {
+		return strtolower(trim((string)$value));
 	}
 
 	/**
 	 * Compact overview for the /projects page: every workshop:Project (and
-	 * any Task without a parent -- none today, but an orphan shouldn't go
-	 * invisible), with subtaskOf children nested beneath. Statuses are
-	 * read in a handful of batched chunk queries -- no per-row lookups --
-	 * and share sortStatusClaims() with the entity pages. Root order:
-	 * open before closed, then most recent status change, then uri;
-	 * children sort likewise.
+	 * any Task without an in-page parent -- none today, but an orphan
+	 * shouldn't go invisible), with subtaskOf descendants flattened under
+	 * their root ancestor. Statuses are read in a handful of batched
+	 * chunk queries -- no per-row lookups -- and share sortStatusClaims()
+	 * with the entity pages. Root order: open before closed, then most
+	 * recent status change, then uri; children sort likewise.
 	 * @return array[] ['uri','display'=>string,'title'=>string|null,
-	 *   'status'=>array|null,'created'=>string|null,'time'=>string|null,
-	 *   'closed'=>bool,'children'=>row[]]
+	 *   'status'=>array|null,'recency'=>string|null,'closed'=>bool,
+	 *   'children'=>row[] (all descendants, flattened one level)]
 	 */
 	public static function projectsOverview( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db ) {
 		$subjects = [];
@@ -593,24 +605,21 @@ class TOGoS_TS1010_Parts
 			$pin = implode(',', array_fill(0, count($identity) + 3, '?'));
 			$rows = $db->fetchAll(
 				"SELECT subject, predicate, object FROM statement"
-				." WHERE subject IN ($in) AND predicate IN ($pin)",
+				." WHERE subject IN ($in) AND predicate IN ($pin)"
+				.' ORDER BY subject, rowid',	// stable pick for duplicate created/title statements
 				array_merge($chunk, array_merge($identity, [self::RDF_TYPE, self::STATUS, self::DC_CREATED])));
 			foreach( $rows as $r ) {
 				if( $r['predicate'] === self::STATUS ) $statusObjs[$r['subject']][] = $r['object'];
 				elseif( $r['predicate'] === self::RDF_TYPE ) $types[$r['subject']][] = $r['object'];
-				elseif( $r['predicate'] === self::DC_CREATED ) $created[$r['subject']] ??= $r['object'];
+				elseif( $r['predicate'] === self::DC_CREATED ) $created[$r['subject']][] = $r['object'];
 				else $labelled[$r['subject']][$r['predicate']][] = $r['object'];
 			}
 		}
 
-		$refs = [];
-		foreach( $statusObjs as $objects ) foreach( $objects as $o )
-			if( strpos($o, 'data:') !== 0 ) $refs[] = $o;
-		$facets = self::statusFacets($db, $refs);
+		$facets = self::statusFacets($db, array_merge([], ...array_values($statusObjs)));
 
 		$rowFor = function( $uri ) use ( $pu, $identity, $labelled, $types, $statusObjs, $created, $facets ) {
-			$createdText = isset($created[$uri]) ? self::literalText($created[$uri]) : null;
-			if( $createdText === '' ) $createdText = null;
+			$createdText = self::createdText($created[$uri] ?? null);
 			// Same stand-in rule as the entity page and subtask table --
 			// one chip source everywhere: created only with no real claims.
 			$claims = self::statusClaimsOrCreated(
@@ -635,26 +644,39 @@ class TOGoS_TS1010_Parts
 				'display' => $pu->displayRef($uri, $types[$uri] ?? []),
 				'title' => self::firstText($labelled[$uri] ?? [], $identity),
 				'status' => $current,
-				'created' => $createdText,
-				'time' => $time,
-				'closed' => $current !== null
-					&& in_array(strtolower(trim($current['value'])), self::CLOSED_STATUSES, true),
+				// 'recency' distinguishes from a claim's own 'time'.
+				'recency' => $time,
+				'closed' => $current !== null && self::isClosedStatus($current['value']),
 				'children' => [],
 			];
 		};
 
 		$byUri = [];
 		foreach( $subjects as $uri ) $byUri[$uri] = $rowFor($uri);
+		// Group every descendant under its ROOT ancestor, so a->b->c
+		// chains still put c on the page (the view renders two levels;
+		// a mid-chain b must not swallow c). The walk is cycle-guarded,
+		// so corrupt subtaskOf loops resolve to rooted members rather
+		// than vanishing or spinning; a parent outside this page simply
+		// means the subject IS a root (orphans shouldn't hide).
+		$inPage = array_flip($subjects);
+		$rootOf = function( $uri ) use ( $parent, $inPage ) {
+			$seen = [];
+			while( isset($parent[$uri]) && isset($inPage[$parent[$uri]]) && !isset($seen[$uri]) ) {
+				$seen[$uri] = true;
+				$uri = $parent[$uri];
+			}
+			return $uri;
+		};
 		$roots = [];
+		$kidUris = [];
 		foreach( $subjects as $uri ) {
-			$p = $parent[$uri] ?? null;
-			if( $p !== null && isset($byUri[$p]) && $p !== $uri ) $byUri[$p]['children'][] = $uri;
-			else $roots[] = $uri;	// orphan, parent outside this page, or self-cycle
+			$r = $rootOf($uri);
+			if( $r === $uri ) $roots[] = $uri;
+			else $kidUris[$r][] = $uri;
 		}
-		if( !$roots )	// subtaskOf cycle (corrupt data): flatten rather than vanish
-			$roots = array_keys($byUri);
 		$key = function( $uri ) use ( $byUri ) {
-			return [$byUri[$uri]['closed'] ? 1 : 0, $byUri[$uri]['time'] ?? '', $uri];
+			return [$byUri[$uri]['closed'] ? 1 : 0, $byUri[$uri]['recency'] ?? '', $uri];
 		};
 		$cmp = function( $a, $b ) use ( $key ) {
 			$ka = $key($a); $kb = $key($b);
@@ -662,23 +684,33 @@ class TOGoS_TS1010_Parts
 			if( $ka[1] !== $kb[1] ) return strcmp($kb[1], $ka[1]);	// recent change first
 			return strcmp($ka[2], $kb[2]);
 		};
-		// children as uri lists -> sorted row arrays (write back into
-		// $byUri; a foreach over $row copies would silently discard it)
-		foreach( $byUri as $uri => $row ) {
-			$kidUris = $row['children'];
-			usort($kidUris, $cmp);
-			$kids = [];
-			foreach( $kidUris as $k ) $kids[] = $byUri[$k];
-			$byUri[$uri]['children'] = $kids;
-		}
 		usort($roots, $cmp);
 		$out = [];
-		foreach( $roots as $uri ) $out[] = $byUri[$uri];
+		foreach( $roots as $uri ) {
+			$kidList = $kidUris[$uri] ?? [];
+			usort($kidList, $cmp);
+			$row = $byUri[$uri];
+			foreach( $kidList as $k ) {
+				$kid = $byUri[$k];
+				$kid['children'] = [];	// one nesting level by design
+				$row['children'][] = $kid;
+			}
+			$out[] = $row;
+		}
 		return $out;
 	}
 
-	/** Observation-node result/time facets for a set of status refs. */
-	private static function statusFacets( TOGoS_TS1010_Database $db, array $refs ) {
+	/**
+	 * Observation-node result/time facets keyed by node URI. Accepts raw
+	 * general:status objects (literals included) and extracts the unique
+	 * refs itself, so literal-vs-ref filtering lives in exactly two
+	 * places: here (what to fetch) and statusClaimsFrom (how to render).
+	 * @param string[] $objects
+	 */
+	private static function statusFacets( TOGoS_TS1010_Database $db, array $objects ) {
+		$refs = [];
+		foreach( $objects as $object )
+			if( !self::isLiteral($object) ) $refs[] = $object;
 		$facets = [];
 		foreach( array_chunk(array_unique($refs), self::IN_CHUNK) as $chunk ) {
 			$in = implode(',', array_fill(0, count($chunk), '?'));

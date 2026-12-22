@@ -446,6 +446,29 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	}
 
 	/**
+	 * The one status-chip renderer: a .status pill holding the claim's
+	 * .val plus optional .when, tinted through Parts::statusChipClass
+	 * (base.css .status-* paints it). With $href it wraps as an anchor
+	 * (entity pages link the observation node), $title decorating it.
+	 * Consumers are nice-head's status row and /projects cards; the
+	 * null/em-dash case stays with each caller -- they differ per
+	 * surface (a .plain chip there, an empty table cell here).
+	 * @param array $claim a Parts::statusClaims-shaped entry:
+	 *   ['value'=>string,'time'=>string|null,...]
+	 */
+	public function statusChip( array $claim, $href = null, $title = null ) {
+		$tint = TOGoS_TS1010_Parts::statusChipClass($claim['value']);
+		$cls = 'status'.($tint !== '' ? ' '.$tint : '');
+		$inner = '<span class="val">'.$this->e($claim['value']).'</span>';
+		if( $claim['time'] !== null )
+			$inner .= '<span class="when">'.$this->e($claim['time']).'</span>';
+		if( $href !== null )
+			return '<a class="'.$cls.'" href="'.$this->e($href).'"'
+				.($title !== null ? ' title="'.$this->e($title).'"' : '').'>'.$inner.'</a>';
+		return '<span class="'.$cls.'">'.$inner.'</span>';
+	}
+
+	/**
 	 * Display name for the numeric tail of a part OID, per the "Part IDs"
 	 * section of 3DPrintingLog.org -- the range picks the prefix:
 	 *   gfm + G :: 500 + G      (e.g. 523 -> gfm023)
@@ -487,7 +510,7 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	}
 
 	public function isLiteral( $ref ) {
-		return strpos($ref, 'data:') === 0;
+		return TOGoS_TS1010_Parts::isLiteral($ref);
 	}
 	public function isBlank( $ref ) {
 		return strpos($ref, '_:') === 0;
