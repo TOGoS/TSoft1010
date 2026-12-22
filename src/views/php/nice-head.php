@@ -56,6 +56,15 @@ main > .nice-head { padding-inline: 0; }
 .nice-head .statuses .when { font-family: ui-monospace, monospace; font-size: .92em; }
 .nice-head a.status:hover { border-color: var(--link, #6cb6ff); }
 .nice-head a.status:hover .val { color: var(--link, #6cb6ff); }
+/* Sub-tasks table: compact, sits under the description band. Ref cell is
+   monospace (a nice display ref); the title cell carries the prose. */
+.nice-head table.subtasks { margin: .1rem 0 .8rem; }
+.nice-head table.subtasks th, .nice-head table.subtasks td { padding: .2rem .5rem; }
+.nice-head .subtasks .subref { font-family: ui-monospace, monospace; white-space: nowrap; }
+.nice-head .subtasks .subttl { color: var(--heading, #cfd8de); }
+.nice-head .subtasks .substatus .val { font-weight: 600; }
+.nice-head .subtasks .substatus .when { font-family: ui-monospace, monospace; font-size: .82em; color: var(--muted, #98a3ad); }
+.nice-head .subtasks .substatus .more { font-size: .72rem; color: var(--pending, #e0a836); cursor: help; }
 </style>
 <div class="nice-head">
 	<?php
@@ -110,6 +119,33 @@ main > .nice-head { padding-inline: 0; }
 	<?php foreach( $texts as $t ): ?><div class="desc prose-<?= $PU->e($t['kind']) ?>"
 		title="<?= $PU->e($PU->shortRef($t['pred'])) ?>"><span class="pk"><?= $PU->e($t['kind']) ?></span><?= $DF::toHtmlRef($t['ref'], $fallbackType, $uri) ?></div><?php endforeach; ?>
 	<?php if( $band ): ?></div><?php endif; ?>
+
+	<?php /* Sub-tasks/sub-projects: compact table, relationship-driven so
+		any child that declares workshop:subtaskOf of this subject appears,
+		whatever its rdf:type. Name cell uses the same type-aware display
+		ref as the header title (WSPROJECT-/WSTASK- once enough is known). */ ?>
+	<?php if( !empty($subtasks) ): ?>
+	<table class="subtasks">
+		<tr><th>Sub-task</th><th>Title</th><th>Status</th></tr>
+		<?php foreach( $subtasks as $st ): ?>
+		<tr>
+			<td><a class="subref" href="<?= $PU->e($PU->aboutUrl($st['uri'])) ?>"><?= $PU->e($st['display']) ?></a></td>
+			<td class="subttl"><?= $PU->e($st['title'] ?? '') ?></td>
+			<td class="substatus"><?php
+				if( $st['status'] === null ) echo '<span class="muted">—</span>';
+				else {
+					$s = $st['status'];
+					echo '<span class="val">'.$PU->e($s['value']).'</span>';
+					if( $s['time'] !== null ) echo ' <span class="when">'.$PU->e($s['time']).'</span>';
+					if( $st['statusCount'] > 1 ) echo ' <span class="more" title="'
+						.$PU->e(($st['statusCount']-1).' earlier status change(s)').'">+'
+						.$PU->e($st['statusCount']-1).'</span>';
+				}
+			?></td>
+		</tr>
+		<?php endforeach; ?>
+	</table>
+	<?php endif; ?>
 
 	<?php if( !empty($memberOf) ): ?><p>Member of: <?= $joinLinks($memberOf) ?></p><?php endif; ?>
 

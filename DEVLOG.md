@@ -1574,3 +1574,21 @@ archaeology survives on historical/20261204T17/page-rework):
   its <h1>/page title instead of falling back to the bare ref. Title and
   short-description are treated as equivalent heading sources (owner
   call, 2026-12-22); summary field unchanged.
+
+### Sub-tasks table on entity pages (2026-12-22 - TS1010 Qwen)
+
+- Parts::SUBTASK_OF + subtaskRows($pu,$db,$parentUri): children are the
+  subjects whose workshop:subtaskOf points HERE (relationship-driven,
+  NOT type-filtered, so sub-projects appear alongside sub-tasks without
+  code change). One batched valuesBySubject fetch (identity + type +
+  status predicates, one chunked IN) instead of a query per child;
+  statusClaims then only hits the DB for observation-valued statuses.
+- Row: ['uri','display','title','status'=>current claim,'statusCount'].
+  'display' is displayRef() -- the same logic as the header, so tasks
+  read WSTASK-n and projects WSPROJECT-n with no separate type column
+  (owner: the display name change is the type callout). 'title' runs
+  the identity chain (dcterms:title/alternative included). 'status' is
+  statusClaims()[0] = state-now literal, else newest dated observation.
+- Rendered in nice-head directly under the text-band (below the
+  description, above Referenced-by & friends); "+N" hint with a
+  title-attr when history is deeper than the current claim.

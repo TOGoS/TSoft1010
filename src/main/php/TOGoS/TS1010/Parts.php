@@ -502,6 +502,46 @@ class TOGoS_TS1010_Parts
 	 * Shared fetch: one query for all requested predicates, grouped as
 	 * subject => predicate => [objects...] preserving row order.
 	 */
+	public const SUBTASK_OF = self::WORK.'subtaskOf';
+
+	/**
+	 * Direct sub-tasks / sub-projects: subjects whose workshop:subtaskOf
+	 * points at $parentUri. Selected by RELATIONSHIP, not type, so when
+	 * sub-projects get their own rdf:type they appear without a code
+	 * change (the display ref will then read WSPROJECT-/WSTASK- via the
+	 * same header logic). Each row carries the nice display ref, the
+	 * identity title, and the current status (statusClaims()[0]) plus a
+	 * count so a stale-but-historied item can hint its depth.
+	 * @return array[] ['uri','display'=>string,'title'=>string|null,
+	 *   'status'=>array|null,'statusCount'=>int]
+	 */
+	public static function subtaskRows( TOGoS_TS1010_PageUtil $pu, TOGoS_TS1010_Database $db, $parentUri ) {
+		$subjectSql = 'SELECT DISTINCT subject FROM statement WHERE predicate = ? AND object = ?';
+		$subjectParams = [self::SUBTASK_OF, $parentUri];
+		$uris = array_column($db->fetchAll($subjectSql, $subjectParams), 'subject');
+		if( !$uris ) return [];
+		$identity = self::getIdentityPredicates();
+		// One batched fetch of the children's naming + typing + status
+		// predicates; statusClaims then reads the refs it needs from here
+		// and only queries facets for observation-valued statuses.
+		$values = self::valuesBySubject($db, $subjectSql, $subjectParams,
+			array_merge($identity, [self::RDF_TYPE, self::STATUS]));
+		$rows = [];
+		foreach( $uris as $uri ) {
+			$byPred = $values[$uri] ?? [];
+			$claims = self::statusClaims($pu, $db, $byPred);
+			$rows[] = [
+				'uri' => $uri,
+				'display' => $pu->displayRef($uri, $byPred[self::RDF_TYPE] ?? []),
+				'title' => self::firstText($byPred, $identity),
+				'status' => $claims ? $claims[0] : null,
+				'statusCount' => count($claims),
+			];
+		}
+		self::sortRowsByUri($rows);
+		return $rows;
+	}
+
 	private static function valuesBySubject( TOGoS_TS1010_Database $db, $subjectSql,
 		array $subjectParams, array $predicates ) {
 		$in = implode(',', array_fill(0, count($predicates), '?'));
