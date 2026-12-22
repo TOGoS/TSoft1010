@@ -76,6 +76,20 @@ a.lit-ref:hover { color: var(--literal); text-decoration: underline; }
 .desc.prose-note { color: var(--prose-note, #c0c9d0); }
 .desc.prose-note .pk { color: var(--pending, #e0a836); opacity: .65; }
 
+/* Status chip tints (Parts::statusChipClass; owner palette 2026-12-22):
+   lime done, orange in-progress, light red todo. 'tabled' and anything
+   unrecognised carry no class and stay plain chip ink. Shared because
+   chips appear on entity status rows, subtask tables AND /projects;
+   hosts must not set an explicit .val colour or these lose on order. */
+.status-done .val { color: #9fd66b; }
+.status-progress .val { color: var(--pending, #e0a836); }
+.status-todo .val { color: #e08a8a; }
+/* main-qualified: fragments declare .status border shorthands at equal
+   (0,2,0) specificity but later source order; this must out-rank them */
+main .status.status-done { border-color: #9fd66b66; }
+main .status.status-progress { border-color: #e0a83666; }
+main .status.status-todo { border-color: #e08a8a66; }
+
 /* Shared search box (views/search-form.php); pages may add controls,
    e.g. parts.php styles the layout <select> that rides alongside. */
 .searchbar { margin: .5rem 0 1rem; }

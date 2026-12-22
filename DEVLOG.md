@@ -1592,3 +1592,43 @@ archaeology survives on historical/20261204T17/page-rework):
 - Rendered in nice-head directly under the text-band (below the
   description, above Referenced-by & friends); "+N" hint with a
   title-attr when history is deeper than the current claim.
+
+### /projects overview + status chip tints (2026-12-22 - TS1010 Qwen)
+
+- Parts::projectsOverview: every workshop:Project (plus parentless
+  Tasks -- orphans shouldn't hide), grouped under their
+  workshop:subtaskOf parents (relationship-driven, so sub-projects nest
+  when they start existing). Ordering: open before closed, then most
+  recent status change desc (max normalized resultTime over claims),
+  then uri; children sort likewise. A subtaskOf cycle would hide all
+  its members as non-roots -- guarded by flattening if no root exists.
+- Batched by design: types/parents/identity/status in a few chunked
+  queries + ONE facets query for all observation refs; no N+1. To
+  share claim semantics, statusClaims() refactored into
+  statusClaimsFrom(objects, facets) + statusFacets + the existing
+  sortStatusClaims -- the entity pages and this page cannot diverge.
+- Closed = current status value in CLOSED_STATUSES
+  (done/complete/finished/cancelled/abandoned); 'tabled' stays open
+  (parked work still wants attention -- boards-doc intent).
+- /projects route + ShowProjectsPage + projects.php fragment (compact
+  cards, prints-page flavour: monospace pref | title | status chip);
+  Projects joins the nav.
+- Owner palette for chips: done lime, in-progress orange, todo light
+  red, tabled/unknown plain. Classes from Parts::statusChipClass; tints
+  in base.css (.st-*) so entity status rows, subtask tables AND
+  /projects share them. CSS gotcha handled: a host setting .val color
+  explicitly (nice-head did) outranks base tints at equal specificity
+  by source order -- that color was dropped, with a warning comment.
+- Post-commit catch (owner-reported): the ENTITY status row never got
+  the tint class at all -- and having removed nice-head's .val color,
+  uncolored chips inherited the muted gray, making 'done' chips read
+  as disabled. Classes now applied in the nice-head status loop, the
+  border tints promoted to main .status.status-* (0,3,0) so fragment
+  border shorthands can't outrank them by source order, and the whole
+  family renamed st-* -> status-* for readability (owner call).
+- /projects sub-task chip overflow (owner catch): .ptasks declared
+  width:100% plus padding/border under content-box (no global
+  box-sizing) -> block grew ~15px past the card and the grow-the-title
+  rows parked chips in the overflow; the .prow > .ptasks selector was
+  also dead (sibling nesting), leaving flex-direction/gap inert. Now a
+  plain auto-width flex column -- auto sizing absorbs its own padding.

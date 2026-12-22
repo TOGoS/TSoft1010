@@ -51,6 +51,11 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 		$blob = $pu->viewBlob('nice-head', [
 			'uri' => 'urn:oid:x', 'count' => 1, 'typeLabel' => null, 'summary' => null,
 			'fallbackType' => null, 'texts' => [], 'images' => [], 'downloads' => [],
+			'statuses' => [
+				['value' => 'done', 'time' => '2025-12-03', 'observation' => 'urn:obs1'],
+				['value' => 'in-progress', 'time' => null, 'observation' => null],
+				['value' => 'tabled', 'time' => null, 'observation' => null],
+			],
 			'links' => [], 'inboundByPredicate' => [], 'inboundCount' => 0,
 			'obsoletedBy' => [['label' => 'p2119', 'url' => './about?uri=urn:oid:succ', 'pending' => null,
 				'chain' => [['label' => 'p2119', 'url' => './about?uri=urn:oid:succ'], ['label' => 'p2120', 'url' => './about?uri=urn:oid:succ2']]]],
@@ -63,6 +68,11 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			],
 		]);
 		$html = (string)$blob;
+		$this->assertTrue(strpos($html, 'class="status status-done"') !== false,
+			'entity status chip carries the done tint (regression: chip stayed gray, class never applied here)');
+		$this->assertTrue(strpos($html, 'class="status status-progress"') !== false, 'progress tinted span case');
+		$this->assertTrue(strpos($html, '<span class="status"><span class="val">tabled') !== false,
+			'tabled stays plain -- no class leaks onto it');
 		$this->assertTrue(strpos($html, '<a href="./about?uri=urn:oid:set">p2310</a>') !== false,
 			'memberOf anchor renders');
 		$this->assertTrue(strpos($html, '<a href="./about?uri=urn:oid:peer">p2140</a>') !== false,

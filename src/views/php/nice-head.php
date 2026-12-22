@@ -54,8 +54,9 @@ main > .nice-head { padding-inline: 0; }
 .nice-head .status { display: inline-flex; align-items: baseline; gap: .45rem;
 	max-width: 26rem; border: 1px solid var(--border, #3b444d); border-radius: .35rem;
 	padding: .05rem .5rem; font-size: .82rem; color: inherit; text-decoration: none; }
-.nice-head .statuses .val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-	color: var(--text, #dfe5ea); }
+/* no color here: base.css .status-* tints paint .val, a local color would
+   outrank them (equal specificity, later source) and flatten the chips */
+.nice-head .statuses .val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nice-head .statuses .when { font-family: ui-monospace, monospace; font-size: .92em; }
 .nice-head a.status:hover { border-color: var(--link, #6cb6ff); }
 .nice-head a.status:hover .val { color: var(--link, #6cb6ff); }
@@ -106,12 +107,14 @@ main > .nice-head { padding-inline: 0; }
 	<?php if( !empty($statuses) ): ?>
 	<p class="statuses"><strong>Status:</strong><?php
 		foreach( $statuses as $s ) {
+			$tint = TOGoS_TS1010_Parts::statusChipClass($s['value']);
 			$inner = '<span class="val">'.$PU->e($s['value']).'</span>';
 			if( $s['time'] !== null ) $inner .= '<span class="when">'.$PU->e($s['time']).'</span>';
 			if( $s['observation'] !== null )
-				echo '<a class="status" href="'.$PU->e($PU->aboutUrl($s['observation'])).'" title="'
+				echo '<a class="status'.($tint !== '' ? ' '.$tint : '').'" href="'
+					.$PU->e($PU->aboutUrl($s['observation'])).'" title="'
 					.$PU->e($PU->shortRef($s['observation'])).'">'.$inner.'</a>';
-			else echo '<span class="status">'.$inner.'</span>';
+			else echo '<span class="status'.($tint !== '' ? ' '.$tint : '').'">'.$inner.'</span>';
 		}
 	?></p>
 	<?php endif; ?>
@@ -134,7 +137,9 @@ main > .nice-head { padding-inline: 0; }
 		<tr>
 			<td><a class="subref" href="<?= $PU->e($PU->aboutUrl($st['uri'])) ?>"><?= $PU->e($st['display']) ?></a></td>
 			<td class="subttl"><?= $PU->e($st['title'] ?? '') ?></td>
-			<td class="substatus"><?php
+			<td class="substatus <?php
+				echo $st['status'] === null ? '' : TOGoS_TS1010_Parts::statusChipClass($st['status']['value']); ?>">
+			<?php
 				if( $st['status'] === null ) echo '<span class="muted">—</span>';
 				else {
 					$s = $st['status'];
