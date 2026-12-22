@@ -184,13 +184,28 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	}
 
 	/**
-	 * The canonical entity page: everything about one URI. $view selects
-	 * presentation ('nice' default; 'statements' for the full tables).
+	 * Percent-encode a URI for embedding (path segment or query value) but
+	 * leave colons literal -- the app's URIs are tag:/urn: saturated with
+	 * them, and RFC 3986 permits ':' unescaped in both path segments (after
+	 * the first) and query values. Everything rawurlencode escapes that is
+	 * structurally needed (/, ?, #, %, spaces) stays escaped.
+	 */
+	public static function encodeRef( $uri ) {
+		return str_replace('%3A', ':', rawurlencode($uri));
+	}
+
+	/**
+	 * The canonical entity page. The path form (/about/<uri>) is canonical;
+	 * the query form (/about?uri=) remains the fallback and is what gets
+	 * generated when TOGETL_URL_FORM is 'query' (deploys that can't surface
+	 * PATH_INFO). Colons stay literal either way. $view appends ?view=.
 	 */
 	public function aboutUrl( $uri, $view = null ) {
-		$query = ['uri' => $uri];
-		if( $view !== null ) $query['view'] = $view;
-		return $this->url('/about', $query);
+		$viewQs = $view === null ? '' : '?view='.rawurlencode($view);
+		if( $this->registry->getUrlForm() === 'query' ) {
+			return $this->url('/about').'?uri='.self::encodeRef($uri).($view === null ? '' : '&view='.rawurlencode($view));
+		}
+		return $this->url('/about/'.self::encodeRef($uri)).$viewQs;
 	}
 	public function importUrl( $source ) {
 		return $this->url('/import', ['source'=>$source]);

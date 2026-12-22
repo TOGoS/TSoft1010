@@ -100,6 +100,35 @@ class TOGoS_TS1010_RouterTest extends TOGoS_SimplerTest_TestCase
 		}
 	}
 
+	public function testAboutPathFormRouting() {
+		$db = sys_get_temp_dir().'/ts1010-aboutpath-'.getmypid().'.sqlite3';
+		@unlink($db);
+		$setup = new PDO('sqlite:'.$db);
+		TOGoS_TS1010_TOGETLTSVImporter::ensureSchema($setup);
+		$setup->prepare('INSERT INTO statement VALUES (?,?,?,?,?)')->execute(
+			['src', 'L1', 'urn:oid:1.3.6.1.4.1.44868.260.7',
+			 TOGoS_TS1010_Parts::RDF_TYPE, TOGoS_TS1010_Parts::WORK.'Project']);
+		unset($setup);
+		try {
+			$registry = new TOGoS_TS1010_Registry(dirname(__DIR__, 5), ['TOGETL_DB' => $db]);
+			// path form: colon-literal URI rides in the path
+			$path = $registry->router->handleRequest(
+				new TOGoS_TS1010_Request('GET', '/about/urn:oid:1.3.6.1.4.1.44868.260.7', ''));
+			$this->assertEquals(200, $path->getStatusCode(), 'path form routes');
+			$this->assertTrue(strpos((string)$path->getContent(), 'WSPROJECT-7') !== false,
+				'path form resolved the uri into the entity');
+			// query form still routes identically
+			$query = $registry->router->handleRequest(
+				new TOGoS_TS1010_Request('GET', '/about', 'uri=urn:oid:1.3.6.1.4.1.44868.260.7'));
+			$this->assertEquals(200, $query->getStatusCode(), 'query form still works');
+			// /about/ with nothing after it has no uri -> 400 (not a silent home)
+			$empty = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/about/', ''));
+			$this->assertEquals(400, $empty->getStatusCode(), 'empty path uri -> missing-param 400');
+		} finally {
+			@unlink($db);
+		}
+	}
+
 	public function testUnknownPathReturnsNotFound() {
 		$response = $this->router()->handleRequest(
 			new TOGoS_TS1010_Request('GET', '/nope', '', []));

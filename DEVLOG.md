@@ -1548,3 +1548,19 @@ archaeology survives on historical/20261204T17/page-rework):
   the rdf-syntax namespace string must come from Parts::RDF_TYPE or a
   hyphen-free LIKE -- retyping it byte-for-byte in shell probes
   silently misses.)
+
+### Canonical /about/<uri> path form; colons stay literal (2026-12-22 - TS1010 Qwen)
+
+- aboutUrl generates the path form (./about/urn:oid:...202280) by
+  default; /about?uri= remains accepted by the Router forever as the
+  fallback spelling (and is what gets GENERATED when the new optional
+  TOGETL_URL_FORM config = 'query', for dev deploys that can't surface
+  PATH_INFO -- wired through init-environment.php defaults +
+  Registry::getUrlForm(), absent key = canonical, no loud failure).
+- PageUtil::encodeRef: rawurlencode with %3A->':' restored; colons
+  literal in both forms (RFC 3986 allows ':' in path segments and
+  query values; tag:/urn:-heavy refs were unreadable soup before).
+- Router::requestToAction lifts '/about/<rest>' into the uri param
+  (path wins over a stray ?uri=), serving from '/about'; base-path
+  depth is computed from '/about/' -- a slash-bearing uri in the tail
+  must not fake directory depth for base.css et al.

@@ -113,6 +113,28 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 		$this->assertTrue(strpos($out, '<details class="sect"><summary><h2 class="section-h">Hidden</h2></summary></details>') !== false,
 			'collapsed section renders without the open attribute, no count');
 	}
+	public function testAboutUrlFormsAndColonPreservation() {
+		$U = 'urn:oid:1.3.6.1.4.1.44868.260.202280';
+		// default (and explicit 'path') form
+		$pu = new TOGoS_TS1010_PageUtil(
+			new TOGoS_TS1010_Registry('/nonexistent-root', ['TOGETL_URL_FORM' => 'path']));
+		$this->assertEquals('./about/urn:oid:1.3.6.1.4.1.44868.260.202280',
+			$pu->aboutUrl($U), 'path form, colons literal');
+		$this->assertEquals('./about/urn:oid:1.3.6.1.4.1.44868.260.202280?view=statements',
+			$pu->aboutUrl($U, 'statements'), 'view rides as query on the path form');
+		// query fallback form also preserves colons
+		$pq = new TOGoS_TS1010_PageUtil(
+			new TOGoS_TS1010_Registry('/nonexistent-root', ['TOGETL_URL_FORM' => 'query']));
+		$this->assertEquals('./about?uri=urn:oid:1.3.6.1.4.1.44868.260.202280',
+			$pq->aboutUrl($U), 'query form, colons literal');
+		$this->assertEquals('./about?uri=urn:x&view=statements',
+			$pq->aboutUrl('urn:x', 'statements'), 'query form carries both params');
+		// encodeRef escapes structure but not colons
+		$this->assertEquals('http:%2F%2Fx%2Fy',
+			TOGoS_TS1010_PageUtil::encodeRef('http://x/y'), 'slashes escape, colon stays');
+		$this->assertEquals('a%20b', TOGoS_TS1010_PageUtil::encodeRef('a b'), 'space escapes');
+	}
+
 	public function testOxfordize() {
 		$this->assertEquals('', TOGoS_TS1010_PageUtil::oxfordize('and', []), 'empty list, empty string');
 		$this->assertEquals('Solo', TOGoS_TS1010_PageUtil::oxfordize('and', ['Solo']),

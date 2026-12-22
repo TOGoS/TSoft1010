@@ -64,6 +64,16 @@ class TOGoS_TS1010_Registry
 	}
 
 	/**
+	 * @return string 'path' (canonical /about/<uri>) or 'query' (/about?uri=).
+	 *   An OPTIONAL presentation toggle, so -- unlike TOGETL_DB -- its absence
+	 *   is not a construction bug: hand-built test Registries omit it and get
+	 *   the canonical default.
+	 */
+	public function getUrlForm() {
+		return ($this->config['TOGETL_URL_FORM'] ?? 'path') === 'query' ? 'query' : 'path';
+	}
+
+	/**
 	 * @return string a required config (environment) value. Throws if
 	 *   absent: construction (init-environment.php) owns defaults and
 	 *   resolution, so a missing key here means someone built a Registry

@@ -20,6 +20,9 @@ return (function() {
 	require_once __DIR__.'/vendor/autoload.php';
 	$defaults = [
 		'TOGETL_DB' => __DIR__.'/out/thedb.sqlite3',
+		// 'path' (canonical, /about/<uri>) or 'query' (/about?uri=) for the
+		// fallback deploys that can't surface PATH_INFO. Override via env.
+		'TOGETL_URL_FORM' => 'path',
 	];
 	$config = [];
 	foreach( $defaults as $key => $default ) {
