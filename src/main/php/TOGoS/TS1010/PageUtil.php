@@ -70,6 +70,7 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		// Event-shaped record vocabularies (see Parts::SOSA_*).
 		'http://www.w3.org/ns/sosa/' => 'sosa:',
 		'http://www.w3.org/ns/prov#' => 'prov:',
+		'urn:oid:1.3.6.1.4.1.44868.257.' => 'M4909T-',
 	];
 
 	protected $pageUtilParams;
