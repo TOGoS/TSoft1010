@@ -16,6 +16,8 @@ class TOGoS_TS1010_Parts
 	public const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 	public const RDFS_COMMENT = 'http://www.w3.org/2000/01/rdf-schema#comment';
 	public const DC_DESCRIPTION = 'http://purl.org/dc/terms/description';
+	public const DC_TITLE = 'http://purl.org/dc/terms/title';
+	public const DC_ALTERNATIVE = 'http://purl.org/dc/terms/alternative';
 	public const SIOC_CONTENT = 'http://rdfs.org/sioc/ns#content';
 	// Event-shaped records (S36 ONTOLOGY rounds 29/30): a decorated status
 	// claim reifies into a sosa:Observation node carrying these facets.
@@ -71,6 +73,18 @@ class TOGoS_TS1010_Parts
 	// Predicate groups used to build the "nice" part view.
 	public const NAMES = [ self::GENERAL.'name', self::GENERAL.'title' ];
 	public const SUMMARY = [ self::GENERAL.'shortDescription' ];
+	/**
+	 * Identity predicates, best label first: explicit names, then dcterms
+	 * titles/alternatives, then the summary one-liner. "What is this thing
+	 * called?" -- shared by the entity heading and search's exact-match
+	 * promotion so both resolve names identically. A method, not a const,
+	 * because PHP const expressions cannot call array_merge.
+	 * @return string[]
+	 */
+	public static function getIdentityPredicates() {
+		return array_merge(
+			self::NAMES, [self::DC_TITLE, self::DC_ALTERNATIVE], self::SUMMARY);
+	}
 	// Prose predicates, in display order: the entry's own body text
 	// (sioc:content, entry-shaped things only), then a description of the
 	// thing (dcterms:description), then rdfs:comment -- now reserved for

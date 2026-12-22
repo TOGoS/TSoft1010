@@ -1564,3 +1564,13 @@ archaeology survives on historical/20261204T17/page-rework):
   (path wins over a stray ?uri=), serving from '/about'; base-path
   depth is computed from '/about/' -- a slash-bearing uri in the tail
   must not fake directory depth for base.css et al.
+
+### Entity heading uses the full identity chain (2026-12-22 - TS1010 Qwen)
+
+- getIdentityPredicates() (names, dcterms:title, dcterms:alternative,
+  shortDescription) moved from Search to Parts as the shared vocabulary;
+  Search delegates, Entity::describe heading calls it -- so a project
+  titled only by dcterms:title (no general:name) now shows that title in
+  its <h1>/page title instead of falling back to the bare ref. Title and
+  short-description are treated as equivalent heading sources (owner
+  call, 2026-12-22); summary field unchanged.
