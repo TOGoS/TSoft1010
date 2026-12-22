@@ -38,8 +38,11 @@ main > .nice-head { padding-inline: 0; }
 .nice-head > * { padding-inline: 1.25rem; }
 /* No border: the color shift alone delineates the band -- the page is
    busy enough, and the header/nav manages without rules (architect). */
-.nice-head > .text-band { padding-inline: 0; margin: .7rem 0;
-	background: var(--text-bg, #10151a); }
+.nice-head > .text-band {
+	padding-inline: 0;
+	margin: 0;
+	background: var(--text-bg, #10151a);
+}
 .text-band .subtitle { margin: 0; padding: .5rem 1.25rem 0; }
 .text-band .desc { padding: .45rem 1.25rem .5rem; }
 .nice-head .obs-label { color: #d1a58f; }
@@ -58,7 +61,7 @@ main > .nice-head { padding-inline: 0; }
 .nice-head a.status:hover .val { color: var(--link, #6cb6ff); }
 /* Sub-tasks table: compact, sits under the description band. Ref cell is
    monospace (a nice display ref); the title cell carries the prose. */
-.nice-head table.subtasks { margin: .1rem 0 .8rem; }
+.nice-head table.subtasks { margin: 0; }
 .nice-head table.subtasks th, .nice-head table.subtasks td { padding: .2rem .5rem; }
 .nice-head .subtasks .subref { font-family: ui-monospace, monospace; white-space: nowrap; }
 .nice-head .subtasks .subttl { color: var(--heading, #cfd8de); }
