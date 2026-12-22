@@ -139,6 +139,33 @@ class TOGoS_TS1010_TOGETLTSVImporterIOTest extends TOGoS_SimplerTest_TestCase
 			'seen sources reported, alias-expanded');
 	}
 
+	public function testImportFileAcceptsStreamsRejectsMissingFiles() {
+		$pdo = $this->memoryDb();
+		$result = $this->importer()->importFile($pdo, 'php://temp');
+		$this->assertEquals(0, $result['rows'], 'php:// paths pass the guard (empty stream, no rows)');
+		$threw = false;
+		try { $this->importer()->importFile($pdo, '/nonexistent/stream.togetltsv'); }
+		catch( RuntimeException $e ) { $threw = strpos($e->getMessage(), 'Stream not found') !== false; }
+		$this->assertTrue($threw, 'missing regular files still rejected');
+	}
+
+	public function testCliDashReadsStreamedStdin() {
+		$root = dirname(__DIR__, 5);
+		$dir = sys_get_temp_dir().'/ts1010-stdin-'.getmypid();
+		@mkdir($dir);
+		$stream = $dir.'/s.togetltsv';
+		$db = $dir.'/out.sqlite3';
+		file_put_contents($stream, $this->sampleStream());
+		@unlink($db);
+		$cmd = 'php '.escapeshellarg($root.'/util/load-togetltsv')
+			.' -o '.escapeshellarg($db).' - < '.escapeshellarg($stream).' 2>&1';
+		$out = shell_exec($cmd);
+		$pdo = new PDO('sqlite:'.$db);
+		$n = (int)$pdo->query('SELECT COUNT(*) FROM statement')->fetchColumn();
+		$this->assertEquals(2, $n, "CLI ' -' loaded piped stdin (output: ".trim($out).')');
+		@unlink($db); @unlink($stream); @rmdir($dir);
+	}
+
 	public function testImportFiles_hookFailureRollsBackWholeRun() {
 		$tmp = tempnam(sys_get_temp_dir(), 'ts1010gc');
 		$stream = $tmp.'.togetltsv';

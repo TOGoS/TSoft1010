@@ -1497,3 +1497,20 @@ archaeology survives on historical/20261204T17/page-rework):
 - Live census check: 201721 Project -> WSPROJECT, 200251 Task ->
   WSTASK, 300377 Order -> WSORDER, 2066 Batch -> WSBATCH, 300010
   CoatApplication -> WSEVENT, 400050 Organism -> WSITEM.
+
+### load-togetltsv reads stdin via '-' (2026-12-22 - TS1010 Qwen)
+
+- importFile: '-' translates to php://stdin (the canonical CLI name;
+  the architect suggested php://input, which works on CLI but means
+  "request body" in web context). The is_file guard now admits any
+  php:// path (stream wrappers have no regular-file status; FileBlob's
+  fopen handles them and throws its own error if unopenable).
+- The caller's original path stays the diagnostic label, so errors
+  say '-' or the given stream, not php:// internals.
+- Safe for supersede/gc by construction: the source column comes from
+  each line's first FIELD, never the filename -- provenance lives in
+  the data, the label is cosmetic. A stdin-loaded stream is
+  indistinguishable (correctly so) from a file-loaded one.
+- Tests: php://temp passes the guard while bogus paths still throw;
+  a subprocess runs the real CLI with `... - < file` and counts the
+  imported rows; manual check mixed '-' with a file arg (2 streams).

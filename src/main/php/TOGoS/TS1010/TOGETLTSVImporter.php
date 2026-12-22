@@ -63,11 +63,19 @@ class TOGoS_TS1010_TOGETLTSVImporter extends TOGoS_TS1010_Component
 
 	/**
 	 * Import a stream file. Convenience over importBlob for the CLI.
+	 * '-' (or an explicit php:// stream) reads the pipeline; the source
+	 * column comes from each line's first field, so stdin-loaded streams
+	 * participate in supersede/gc exactly like file-loaded ones. The
+	 * caller's original path stays the diagnostic label.
 	 * @return array{rows:int,skipped:int}
 	 */
 	public function importFile( PDO $pdo, $path ) {
-		if( !is_file($path) ) throw new RuntimeException("Stream not found: {$path}");
-		return $this->importBlob($pdo, new Nife_FileBlob($path), $path);
+		$label = $path;
+		if( $path === '-' ) $path = 'php://stdin';
+		if( !is_file($path) && strncmp($path, 'php://', 6) !== 0 ) {
+			throw new RuntimeException("Stream not found: {$path}");
+		}
+		return $this->importBlob($pdo, new Nife_FileBlob($path), $label);
 	}
 
 	/**

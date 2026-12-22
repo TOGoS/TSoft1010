@@ -25,7 +25,8 @@ foreach( $args as $a ) {
 	} else if( $a === '-' || $a[0] !== '-' ) {
 		$paths[] = $a;
 	} else if( $a === '-h' || $a === '--help' ) {
-		fwrite(STDOUT, "$selfName: Usage: util/load-togetltsv [--supersede] [-o <path to database.sqlite>] <stream.togetltsv> [...]\n");
+		fwrite(STDOUT, "$selfName: Usage: util/load-togetltsv [--supersede] [-o <path to database.sqlite>] <stream.togetltsv|-> [...]\n");
+		fwrite(STDOUT, "  A '-' path reads one stream from standard input (php://stdin).\n");
 		exit(0);
 	} else if( $a === '-o' ) {
 		$argMode = 'dbpath';
