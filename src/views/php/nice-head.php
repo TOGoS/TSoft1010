@@ -66,6 +66,7 @@ main > .nice-head { padding-inline: 0; }
 .nice-head table.subtasks th, .nice-head table.subtasks td { padding: .2rem .5rem; }
 .nice-head .subtasks .subref { font-family: ui-monospace, monospace; white-space: nowrap; }
 .nice-head .subtasks .subttl { color: var(--heading, #cfd8de); }
+.nice-head table.subtasks th[colspan="2"] { text-align: center; }
 .nice-head .subtasks .substatus { text-align: right; }
 .nice-head .subtasks .substatus .val { font-weight: 600; }
 .nice-head .subtasks .subwhen { text-align: left; font-family: ui-monospace, monospace; font-size: .82em; color: var(--muted, #98a3ad); }
