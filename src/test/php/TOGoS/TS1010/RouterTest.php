@@ -108,6 +108,11 @@ class TOGoS_TS1010_RouterTest extends TOGoS_SimplerTest_TestCase
 		$setup->prepare('INSERT INTO statement VALUES (?,?,?,?,?)')->execute(
 			['src', 'L1', 'urn:oid:1.3.6.1.4.1.44868.260.7',
 			 TOGoS_TS1010_Parts::RDF_TYPE, TOGoS_TS1010_Parts::WORK.'Project']);
+		$setup->prepare('INSERT INTO statement VALUES (?,?,?,?,?)')->execute(
+			['src', 'L2', 'tag:nuke24.net,2026-11:terrarium',
+			 TOGoS_TS1010_Parts::RDF_TYPE, TOGoS_TS1010_Parts::WORK.'Project']);
+		$setup->prepare('INSERT INTO statement VALUES (?,?,?,?,?)')->execute(
+			['src', 'L3', 'urn:x/y', TOGoS_TS1010_Parts::RDF_TYPE, TOGoS_TS1010_Parts::WORK.'Project']);
 		unset($setup);
 		try {
 			$registry = new TOGoS_TS1010_Registry(dirname(__DIR__, 5), ['TOGETL_DB' => $db]);
@@ -121,11 +126,67 @@ class TOGoS_TS1010_RouterTest extends TOGoS_SimplerTest_TestCase
 			$query = $registry->router->handleRequest(
 				new TOGoS_TS1010_Request('GET', '/about', 'uri=urn:oid:1.3.6.1.4.1.44868.260.7'));
 			$this->assertEquals(200, $query->getStatusCode(), 'query form still works');
+			// tag: URIs carry commas: the %-encoded path segment must be
+			// decoded before lookup (regression: %2C stayed literal, yielding
+			// a no-statements page for a subject that exists)
+			$encoded = $registry->router->handleRequest(
+				new TOGoS_TS1010_Request('GET', '/about/tag:nuke24.net%2C2026-11:terrarium', ''));
+			$this->assertEquals(200, $encoded->getStatusCode());
+			$this->assertTrue(strpos((string)$encoded->getContent(), 'full statements (1)') !== false,
+				'percent-encoded comma resolved and matched the stored URI');
+			// ...and the literal-comma form minimallyUriEncodePathComponent now generates, too
+			$literal = $registry->router->handleRequest(
+				new TOGoS_TS1010_Request('GET', '/about/tag:nuke24.net,2026-11:terrarium', ''));
+			$this->assertTrue(strpos((string)$literal->getContent(), 'full statements (1)') !== false,
+				'comma-literal links work without any decoding');
+			// Query form: ',' vs '%2C' are an aesthetic choice, not semantics --
+			// parse() splits only on &/= and percent-decodes values once, so
+			// both spellings must hit the same subject. (Deliberately NO
+			// comma-as-separator magic: encode/encode not, nothing breaks.)
+			foreach( ['tag:nuke24.net,2026-11:terrarium', 'tag:nuke24.net%2C2026-11:terrarium'] as $qs ) {
+				$r = $registry->router->handleRequest(
+					new TOGoS_TS1010_Request('GET', '/about', 'uri='.$qs));
+				$this->assertTrue(strpos((string)$r->getContent(), 'full statements (1)') !== false,
+					"query form spelling $qs finds the same subject");
+			}
 			// /about/ with nothing after it has no uri -> 400 (not a silent home)
 			$empty = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/about/', ''));
 			$this->assertEquals(400, $empty->getStatusCode(), 'empty path uri -> missing-param 400');
+			// URI-internal slashes were encoded by minimallyUriEncodePathComponent, so a LITERAL
+			// slash is a sub-component separator -- splitting before
+			// decoding keeps %2F inside the URI and reserves /about/x/y...
+			$encSlash = $registry->router->handleRequest(
+				new TOGoS_TS1010_Request('GET', '/about/urn:x%2Fy', ''));
+			$this->assertTrue(strpos((string)$encSlash->getContent(), 'full statements (1)') !== false,
+				'encoded slash stays part of the URI');
+			$tail = $registry->router->handleRequest(
+				new TOGoS_TS1010_Request('GET', '/about/urn:x/y', ''));
+			$this->assertEquals(404, $tail->getStatusCode(),
+				'unrouted sub-component 404s instead of guessing a slashy URI');
 		} finally {
 			@unlink($db);
+		}
+	}
+
+	public function testPathDebugEndpoint() {
+		$saved = $_SERVER;
+		try {
+			$_SERVER['REQUEST_URI'] = '/bootstrap.php/pathdebug/tag:a%2Cb%252Fc';
+			$_SERVER['SCRIPT_NAME'] = '/bootstrap.php';
+			unset($_SERVER['PATH_INFO'], $_SERVER['QUERY_STRING']);
+			$report = TOGoS_TS1010_Router::pathDebugReport();
+			$this->assertTrue(strpos($report, '"/bootstrap.php/pathdebug/tag:a%2Cb%252Fc"') !== false,
+				'REQUEST_URI echoed verbatim, escapes intact');
+			$this->assertTrue(strpos($report, 'PATH_INFO: (unset)') !== false,
+				'missing superglobals are reported, not hidden');
+			$this->assertTrue(strpos($report, 'derived path (ours; owed exactly one decode): "/pathdebug/tag:a%2Cb%252Fc"') !== false,
+				'script prefix stripped by our own layer, still raw');
+			$response = $this->router()->handleRequest(
+				new TOGoS_TS1010_Request('GET', '/pathdebug/whatever', ''));
+			$this->assertEquals(200, $response->getStatusCode(), 'debug route serves');
+			$this->assertTrue(strpos((string)$response->getContent(), 'REQUEST_URI:') !== false);
+		} finally {
+			$_SERVER = $saved;
 		}
 	}
 

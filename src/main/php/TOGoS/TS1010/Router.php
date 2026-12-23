@@ -14,6 +14,10 @@ class TOGoS_TS1010_Router extends TOGoS_TS1010_Component
 		$queryParams = $this->queryParams($request);
 		// Let the built-in server serve real static files out of www/.
 		if( $this->isStaticAsset($path) ) return null;
+		// Field diagnostic (2026-12-23): settle per-deployment decode
+		// questions empirically instead of inferring them.
+		if( $path === '/pathdebug' || strpos($path, '/pathdebug/') === 0 )
+			return Nife_Util::httpResponse(200, self::pathDebugReport(), 'text/plain; charset=utf-8');
 		// /about/<uri> may carry slashes in <uri>; base-path depth is about
 		// the /about/ route level, not the (arbitrary) depth of the ref.
 		$basePath = (strpos($path, '/about/') === 0) ? '/about/' : $path;
@@ -46,12 +50,19 @@ class TOGoS_TS1010_Router extends TOGoS_TS1010_Component
 	 * @return TOGoS_TS1010_PageAction|null
 	 */
 	protected function requestToAction( $path, array $queryParams, array $pageUtilParams = [] ) {
-		// Path form: /about/<uri> is canonical (colons literal in <uri>). The
-		// web server has already percent-decoded PATH_INFO once, so what we
-		// receive here is the plain URI; query form /about?uri= still works.
+		// Path form: /about/<uri> is canonical (colons/commas literal in
+		// <uri>). Request::fromGlobals guarantees the raw request path, so
+		// exactly ONE percent-decode happens here, on the URI segment only.
+		// Splitting on literal '/' BEFORE decoding keeps encoded slashes
+		// (%2F, from minimallyUriEncodePathComponent for URIs like http://)
+		// inside the URI, and reserves any further segments for future
+		// sub-routes (/about/<uri>/something) instead of silently
+		// absorbing them.
 		if( strpos($path, '/about/') === 0 ) {
-			$uri = substr($path, strlen('/about/'));
-			if( $uri !== '' && $uri !== '/' ) $queryParams['uri'] = $uri;
+			$rest = substr($path, strlen('/about/'));
+			$slash = strpos($rest, '/');
+			if( $slash !== false ) return null;	// sub-component: not routed yet -> 404
+			if( $rest !== '' ) $queryParams['uri'] = rawurldecode($rest);
 			$path = '/about';
 		}
 		switch( $path ) {
@@ -81,6 +92,35 @@ class TOGoS_TS1010_Router extends TOGoS_TS1010_Component
 
 	/** Path from the request (never ambient superglobals, so a foreign
 	 *  Nife_HTTP_Request routes on its own URI). */
+	/**
+	 * Literal values the server handed PHP for the path-relevant
+	 * superglobals, plus what our own layer derives from them -- written
+	 * because PATH_INFO-vs-REQUEST_URI behaviour was proven locally only
+	 * for php -S, and Apache's is still inferred from production working
+	 * by old accident. Probe any deployment with e.g.
+	 * /pathdebug/tag:a%2Cb%252Fc: a ',' where %2C was sent proves the
+	 * server decoded; %252C becoming %2C proves exactly one round; %2F
+	 * folding into '/' shows the loss PATH_INFO can never undo. Plain
+	 * text throughout, so nothing reflects as markup. 86 when settled.
+	 */
+	public static function pathDebugReport() {
+		$show = function( $key ) {
+			return $key . ': '
+				. (isset($_SERVER[$key]) ? '"' . $_SERVER[$key] . '"' : '(unset)') . "\n";
+		};
+		$out = $show('REQUEST_URI') . $show('PATH_INFO')
+			. $show('SCRIPT_NAME') . $show('QUERY_STRING') . "\n";
+		$path = TOGoS_TS1010_Request::fromGlobals()->getPathInfo();
+		$out .= 'derived path (ours; owed exactly one decode): "' . $path . "\"\n";
+		if( strpos($path, '/about/') === 0 ) {
+			$seg = substr($path, strlen('/about/'));
+			$slash = strpos($seg, '/');
+			if( $slash !== false ) $seg = substr($seg, 0, $slash);
+			$out .= 'about segment after our one decode: "' . rawurldecode($seg) . "\"\n";
+		}
+		return $out;
+	}
+
 	protected function pathInfo( Nife_HTTP_Request $request ) {
 		if( $request instanceof TOGoS_TS1010_Request ) return $request->getPathInfo();
 		$path = parse_url($request->getUri(), PHP_URL_PATH);
