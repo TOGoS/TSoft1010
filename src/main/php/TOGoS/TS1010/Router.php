@@ -54,9 +54,10 @@ class TOGoS_TS1010_Router extends TOGoS_TS1010_Component
 		// <uri>). Request::fromGlobals guarantees the raw request path, so
 		// exactly ONE percent-decode happens here, on the URI segment only.
 		// Splitting on literal '/' BEFORE decoding keeps encoded slashes
-		// (%2F, from encodeRef for URIs like http://) inside the URI, and
-		// reserves any further segments for future sub-routes
-		// (/about/<uri>/something) instead of silently absorbing them.
+		// (%2F, from minimallyUriEncodePathComponent for URIs like http://)
+		// inside the URI, and reserves any further segments for future
+		// sub-routes (/about/<uri>/something) instead of silently
+		// absorbing them.
 		if( strpos($path, '/about/') === 0 ) {
 			$rest = substr($path, strlen('/about/'));
 			$slash = strpos($rest, '/');

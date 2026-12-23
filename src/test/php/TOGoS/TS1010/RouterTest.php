@@ -134,7 +134,7 @@ class TOGoS_TS1010_RouterTest extends TOGoS_SimplerTest_TestCase
 			$this->assertEquals(200, $encoded->getStatusCode());
 			$this->assertTrue(strpos((string)$encoded->getContent(), 'full statements (1)') !== false,
 				'percent-encoded comma resolved and matched the stored URI');
-			// ...and the literal-comma form encodeRef now generates, too
+			// ...and the literal-comma form minimallyUriEncodePathComponent now generates, too
 			$literal = $registry->router->handleRequest(
 				new TOGoS_TS1010_Request('GET', '/about/tag:nuke24.net,2026-11:terrarium', ''));
 			$this->assertTrue(strpos((string)$literal->getContent(), 'full statements (1)') !== false,
@@ -152,7 +152,7 @@ class TOGoS_TS1010_RouterTest extends TOGoS_SimplerTest_TestCase
 			// /about/ with nothing after it has no uri -> 400 (not a silent home)
 			$empty = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/about/', ''));
 			$this->assertEquals(400, $empty->getStatusCode(), 'empty path uri -> missing-param 400');
-			// URI-internal slashes were encoded by encodeRef, so a LITERAL
+			// URI-internal slashes were encoded by minimallyUriEncodePathComponent, so a LITERAL
 			// slash is a sub-component separator -- splitting before
 			// decoding keeps %2F inside the URI and reserves /about/x/y...
 			$encSlash = $registry->router->handleRequest(

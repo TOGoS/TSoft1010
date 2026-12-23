@@ -1781,3 +1781,13 @@ archaeology survives on historical/20261204T17/page-rework):
   decoded; %252C->%2C = exactly one round; folded slashes = the
   irreversible loss. Intended to be 86ed once every deployment has
   been measured.
+- encodeRef split by embedding context (owner naming review): the one
+  encoder blurred WHERE a URI gets embedded. minimallyUriEncode-
+  PathComponent owns the strict set ('/' must escape -- the Router
+  splits components before decoding; ? # % space too; ':' ',' stay
+  literal) and minimallyUriEncodeQsValue calls it, additionally
+  releasing '/' as pure mid-value data while keeping & = # % escaped
+  ('? ' stays escaped by choice: legal mid-value but intermediary-
+  mumble-prone, and literalness buys query values nothing). aboutUrl
+  picks per form; tests pin both contract halves and the query form
+  resolving comma-tag URIs live.

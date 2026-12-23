@@ -185,31 +185,51 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	}
 
 	/**
-	 * Percent-encode a URI for embedding (path segment or query value) but
-	 * leave colons and commas literal -- the app's URIs are tag:/urn:
-	 * saturated with the former, and tag: authorities are comma-joined with
-	 * the latter. RFC 3986 permits both unescaped where we embed: sub-delims
-	 * like ',' and ':' are legal in path segments (after the first) and
-	 * query values (where only '=' and '&', which stay escaped, are parsed
-	 * as structure). Everything structurally needed (/, ?, #, %, spaces)
-	 * stays escaped.
+	 * Percent-encode a URI for embedding as a PATH COMPONENT -- one
+	 * literal-slash-delimited segment (e.g. /about/<here>). What the
+	 * surrounding grammar forces escaped: '/' (it would end the segment --
+	 * the Router splits on literal slashes before its single decode),
+	 * '?' and '#' (they start the query/fragment), '%' (every escape
+	 * starts with it), spaces/control. ':' and ',' are unforced (RFC 3986
+	 * allows both in segments; ':' is legal from the first segment's
+	 * position after scheme/authority too) and stay literal because the
+	 * corpus is tag:/urn: saturated and commas join tag: authorities --
+	 * readability without a hair of ambiguity.
 	 */
-	public static function encodeRef( $uri ) {
+	public static function minimallyUriEncodePathComponent( $uri ) {
 		return str_replace(['%3A', '%2C'], [':', ','], rawurlencode($uri));
+	}
+
+	/**
+	 * Percent-encode a URI for embedding as a QUERY STRING VALUE -- the
+	 * part after a key's '=' up to the next '&'. There '/' is pure data
+	 * (no parser treats a bare slash as structure mid-value), so it is
+	 * released on top of the stricter component encoding; '&' '=' stay
+	 * escaped (pair grammar), '#' stays escaped (ends the query), and
+	 * so does '?' -- legal in a value by the letter of the RFC, but
+	 * intermediaries mumble over it, and unlike ':'/','/'' literalness
+	 * buys our values nothing. Comma and colon stay literal as in path
+	 * components; both spellings resolve identically either way.
+	 */
+	public static function minimallyUriEncodeQsValue( $uri ) {
+		return str_replace('%2F', '/', self::minimallyUriEncodePathComponent($uri));
 	}
 
 	/**
 	 * The canonical entity page. The path form (/about/<uri>) is canonical;
 	 * the query form (/about?uri=) remains the fallback and is what gets
 	 * generated when TOGETL_URL_FORM is 'query' (deploys that can't surface
-	 * PATH_INFO). Colons stay literal either way. $view appends ?view=.
+	 * PATH_INFO). Each embedding uses its own minimal encoder: colons and
+	 * commas literal in both, slashes additionally literal in the query.
+	 * $view appends ?view=.
 	 */
 	public function aboutUrl( $uri, $view = null ) {
 		$viewQs = $view === null ? '' : '?view='.rawurlencode($view);
 		if( $this->registry->getUrlForm() === 'query' ) {
-			return $this->url('/about').'?uri='.self::encodeRef($uri).($view === null ? '' : '&view='.rawurlencode($view));
+			return $this->url('/about').'?uri='.self::minimallyUriEncodeQsValue($uri)
+				.($view === null ? '' : '&view='.rawurlencode($view));
 		}
-		return $this->url('/about/'.self::encodeRef($uri)).$viewQs;
+		return $this->url('/about/'.self::minimallyUriEncodePathComponent($uri)).$viewQs;
 	}
 	public function importUrl( $source ) {
 		return $this->url('/import', ['source'=>$source]);

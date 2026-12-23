@@ -139,14 +139,26 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			$pq->aboutUrl($U), 'query form, colons literal');
 		$this->assertEquals('./about?uri=urn:x&view=statements',
 			$pq->aboutUrl('urn:x', 'statements'), 'query form carries both params');
-		// encodeRef escapes structure but not colons/commas
+		// per-embedding-context minimal escaping
 		$this->assertEquals('http:%2F%2Fx%2Fy',
-			TOGoS_TS1010_PageUtil::encodeRef('http://x/y'), 'slashes escape, colon stays');
+			TOGoS_TS1010_PageUtil::minimallyUriEncodePathComponent('http://x/y'),
+			'path component: slashes escape (they would end the segment), colon stays');
+		$this->assertEquals('http://x/y',
+			TOGoS_TS1010_PageUtil::minimallyUriEncodeQsValue('http://x/y'),
+			'query value: slashes are pure data, released');
+		$this->assertEquals('a%26b%3Dc%23d%3Fe',
+			TOGoS_TS1010_PageUtil::minimallyUriEncodeQsValue('a&b=c#d?e'),
+			'pair grammar and fragment stay escaped');
 		$this->assertEquals('tag:n,x:y',
-			TOGoS_TS1010_PageUtil::encodeRef('tag:n,x:y'), 'commas stay too (tag: authorities)');
-		$this->assertEquals('a%20b', TOGoS_TS1010_PageUtil::encodeRef('a b'), 'space escapes');
-		$this->assertEquals('a%252Cb', TOGoS_TS1010_PageUtil::encodeRef('a%2Cb'),
+			TOGoS_TS1010_PageUtil::minimallyUriEncodePathComponent('tag:n,x:y'),
+			'colons and commas literal in both contexts');
+		$this->assertEquals('a%20b', TOGoS_TS1010_PageUtil::minimallyUriEncodePathComponent('a b'),
+			'space escapes');
+		$this->assertEquals('a%252Cb', TOGoS_TS1010_PageUtil::minimallyUriEncodePathComponent('a%2Cb'),
 			'a percent that is part of the URI escapes too, so one decode round-trips it');
+		// the query-form about URL uses the value encoder end to end
+		$this->assertEquals('./about?uri=http://x/y',
+			$pq->aboutUrl('http://x/y'), 'query form carries slashes literally');
 	}
 
 	public function testOxfordize() {
