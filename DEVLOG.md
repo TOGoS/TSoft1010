@@ -1698,3 +1698,12 @@ archaeology survives on historical/20261204T17/page-rework):
   autofocus (pages' own boxes keep that role), no clear link; prefills
   whenever the page's viewVars carry $queryText, i.e. the /search
   header box echoes the active query.
+- Task-item checkboxes (owner ask, branch task-checkboxes): tsoft1009
+  renders markdown `- [x]`-style items as li.task[data-checkbox="c"],
+  passing the bracket character through verbatim -- so base.css draws a
+  small bordered box whose content is attr(data-checkbox), the author's
+  actual mark (x/X/space/dash/word) rather than a guessed tick glyph.
+  Hanging-box trick: inline-block with margin-left canceling its width,
+  so bullets go (list-style:none) but task and plain items keep aligned
+  text, and the box rides the line's baseline. DescriptionFormatterTest
+  pins the emitter attribute contract the CSS leans on.

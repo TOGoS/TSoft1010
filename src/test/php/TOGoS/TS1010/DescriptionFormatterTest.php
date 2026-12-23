@@ -166,6 +166,19 @@ class TOGoS_TS1010_DescriptionFormatterTest extends TOGoS_SimplerTest_TestCase
 		$this->assertContainsText('<a href="http://x/y">http://x/y</a>', $html, 'bare org link');
 	}
 
+	public function testTaskItemsEmitCheckboxAttribute() {
+		// base.css styles li[data-checkbox] as a little box showing the
+		// marker character verbatim; this pins the tsoft1009 contract
+		// (attribute name, class, values passed through) the CSS relies on.
+		$html = TOGoS_TS1010_DescriptionFormatter::toHtmlRef(
+			'data:text/markdown,-%20%5Bx%5D%20alpha%0A-%20%5BX%5D%20bravo%0A-%20%5B%20%5D%20charlie%0A-%20plain%20item',
+			null, 'x');
+		$this->assertContainsText('class="task" data-checkbox="x"', $html, 'lowercase x verbatim');
+		$this->assertContainsText('class="task" data-checkbox="X"', $html, 'uppercase X verbatim');
+		$this->assertContainsText('class="task" data-checkbox=" "', $html, 'a space is still a marker');
+		$this->assertEquals(3, substr_count($html, 'data-checkbox'), 'plain item gets no box');
+	}
+
 	public function testUriMediaTypeBeatsFallbackAndDetection() {
 		// The data: URI's own slot is the authoritative declaration.
 		$this->assertContainsText('<strong>bold</strong>', TOGoS_TS1010_DescriptionFormatter::toHtmlRef(

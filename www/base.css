@@ -81,6 +81,26 @@ a.lit-ref:hover { color: var(--literal); text-decoration: underline; }
 .desc.prose-note { color: var(--prose-note, #c0c9d0); }
 .desc.prose-note .pk { color: var(--pending, #e0a836); opacity: .65; }
 
+/* Markdown task items: tsoft1009's HTMLEmitter emits
+   <li class="task" data-checkbox="c"> with the bracket character passed
+   through verbatim (x, X, space, dash, anything), so we draw a real
+   little box containing THAT text rather than assuming a tick glyph.
+   The box hangs into the bullet's old spot (negative margin-left minus
+   its width cancels out), so task and plain items keep aligned text;
+   it's inline, so its own baseline centers the glyph on the line's. */
+li[data-checkbox] { list-style: none; }
+li[data-checkbox]::before {
+	content: attr(data-checkbox);
+	display: inline-block; box-sizing: border-box;
+	width: 1.25em; height: 1.25em;
+	margin: 0 .3em 0 -1.55em; padding: 0 .1em;
+	border: 1px solid var(--border, #3b444d); border-radius: .25em;
+	background: var(--panel-alt, #2b333b);
+	color: var(--text, #dfe5ea);
+	font-size: .8em; font-weight: 600;
+	text-align: center; line-height: 1.05;
+}
+
 /* Status chip tints (Parts::statusChipClass; owner palette 2026-12-22):
    lime done, orange in-progress, light red todo. 'tabled' and anything
    unrecognised carry no class and stay plain chip ink. Shared because
