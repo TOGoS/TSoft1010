@@ -37,6 +37,11 @@ header.site { background: var(--text-bg, #10151a); color: #fff; padding: 0.6rem 
 header.site nav { display: flex; gap: 1.25rem; }
 header.site a { color: var(--link); text-decoration: none; }
 header.site a:hover { text-decoration: underline; }
+/* The header's global search box (html-boilerplate): pushed to the right
+   end, sized for the bar, and free of the body .searchbar's vertical
+   margins which would unbalance the baseline-aligned flex row. */
+header.site .searchbar { margin: 0 0 0 auto; }
+header.site .searchbar input { width: 15rem; max-width: 40vw; }
 
 /* Horizontal padding lives on main's blocks, not on main -- so the
    nice-view description band (.text-band in nice-head) can bleed edge to

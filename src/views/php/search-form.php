@@ -1,6 +1,7 @@
 <?php
-/* The shared search box (home page and /search; the parts page builds its
-   own wider filter form around the same base.css .searchbar rules).
+/* The shared search box (site header on every page, plus the search and
+   imports bodies; the parts page builds its own wider filter form around
+   the same base.css .searchbar rules).
    Vars: $PU, $action; optional: $placeholder (default below), $value,
    $autofocus, $clearUrl. Styles live in base.css (.searchbar). */
 $placeholder = $placeholder ?? 'search everything: names, descriptions, log text...';

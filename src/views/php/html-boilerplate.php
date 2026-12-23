@@ -18,6 +18,16 @@
 		<a href="<?= $PU->e($PU->url('/parts')) ?>">3D Parts</a>
 		<a href="<?= $PU->e($PU->url('/prints')) ?>">Prints</a>
 	</nav>
+	<?php /* Search is always within reach: every page, right end of this
+		bar (owner ask). Same search-form fragment the body pages use, so
+		it lands on /search identically; no autofocus (a page's own box
+		keeps that role) and no clear link. Prefills only when the
+		page's viewVars happen to carry its query text. */ ?>
+	<?php $PU->emitView('search-form', [
+		'action' => $PU->url('/search'),
+		'placeholder' => 'search everything...',
+		'value' => $queryText ?? '',
+	]); ?>
 </header>
 <main>
 <h1><?= $PU->e($title) ?></h1>

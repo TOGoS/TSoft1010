@@ -1691,3 +1691,10 @@ archaeology survives on historical/20261204T17/page-rework):
   entirely -- regular inherited font like the title (owner), the
   baseline fix only needs the two cells to match each other, not a
   particular typeface. The ref column keeps its monospace.
+- Header search box (owner: every page, right of the title/menu bar):
+  html-boilerplate now emits the shared search-form fragment after the
+  nav -- one fragment, so header and body boxes can't drift; base.css
+  flexes it to the bar's right end with a capped input width. No
+  autofocus (pages' own boxes keep that role), no clear link; prefills
+  whenever the page's viewVars carry $queryText, i.e. the /search
+  header box echoes the active query.
