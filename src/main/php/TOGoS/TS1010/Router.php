@@ -46,12 +46,18 @@ class TOGoS_TS1010_Router extends TOGoS_TS1010_Component
 	 * @return TOGoS_TS1010_PageAction|null
 	 */
 	protected function requestToAction( $path, array $queryParams, array $pageUtilParams = [] ) {
-		// Path form: /about/<uri> is canonical (colons literal in <uri>). The
-		// web server has already percent-decoded PATH_INFO once, so what we
-		// receive here is the plain URI; query form /about?uri= still works.
+		// Path form: /about/<uri> is canonical (colons/commas literal in
+		// <uri>). Request::fromGlobals guarantees the raw request path, so
+		// exactly ONE percent-decode happens here, on the URI segment only.
+		// Splitting on literal '/' BEFORE decoding keeps encoded slashes
+		// (%2F, from encodeRef for URIs like http://) inside the URI, and
+		// reserves any further segments for future sub-routes
+		// (/about/<uri>/something) instead of silently absorbing them.
 		if( strpos($path, '/about/') === 0 ) {
-			$uri = substr($path, strlen('/about/'));
-			if( $uri !== '' && $uri !== '/' ) $queryParams['uri'] = $uri;
+			$rest = substr($path, strlen('/about/'));
+			$slash = strpos($rest, '/');
+			if( $slash !== false ) return null;	// sub-component: not routed yet -> 404
+			if( $rest !== '' ) $queryParams['uri'] = rawurldecode($rest);
 			$path = '/about';
 		}
 		switch( $path ) {

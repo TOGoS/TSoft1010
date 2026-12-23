@@ -123,7 +123,7 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 		$this->assertTrue(strpos($out, '<details class="sect"><summary><h2 class="section-h">Hidden</h2></summary></details>') !== false,
 			'collapsed section renders without the open attribute, no count');
 	}
-	public function testAboutUrlFormsAndColonPreservation() {
+	public function testAboutUrlFormsAndPunctuationPreservation() {
 		$U = 'urn:oid:1.3.6.1.4.1.44868.260.202280';
 		// default (and explicit 'path') form
 		$pu = new TOGoS_TS1010_PageUtil(
@@ -139,10 +139,14 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			$pq->aboutUrl($U), 'query form, colons literal');
 		$this->assertEquals('./about?uri=urn:x&view=statements',
 			$pq->aboutUrl('urn:x', 'statements'), 'query form carries both params');
-		// encodeRef escapes structure but not colons
+		// encodeRef escapes structure but not colons/commas
 		$this->assertEquals('http:%2F%2Fx%2Fy',
 			TOGoS_TS1010_PageUtil::encodeRef('http://x/y'), 'slashes escape, colon stays');
+		$this->assertEquals('tag:n,x:y',
+			TOGoS_TS1010_PageUtil::encodeRef('tag:n,x:y'), 'commas stay too (tag: authorities)');
 		$this->assertEquals('a%20b', TOGoS_TS1010_PageUtil::encodeRef('a b'), 'space escapes');
+		$this->assertEquals('a%252Cb', TOGoS_TS1010_PageUtil::encodeRef('a%2Cb'),
+			'a percent that is part of the URI escapes too, so one decode round-trips it');
 	}
 
 	public function testOxfordize() {

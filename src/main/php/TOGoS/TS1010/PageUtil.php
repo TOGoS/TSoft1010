@@ -186,13 +186,16 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 
 	/**
 	 * Percent-encode a URI for embedding (path segment or query value) but
-	 * leave colons literal -- the app's URIs are tag:/urn: saturated with
-	 * them, and RFC 3986 permits ':' unescaped in both path segments (after
-	 * the first) and query values. Everything rawurlencode escapes that is
-	 * structurally needed (/, ?, #, %, spaces) stays escaped.
+	 * leave colons and commas literal -- the app's URIs are tag:/urn:
+	 * saturated with the former, and tag: authorities are comma-joined with
+	 * the latter. RFC 3986 permits both unescaped where we embed: sub-delims
+	 * like ',' and ':' are legal in path segments (after the first) and
+	 * query values (where only '=' and '&', which stay escaped, are parsed
+	 * as structure). Everything structurally needed (/, ?, #, %, spaces)
+	 * stays escaped.
 	 */
 	public static function encodeRef( $uri ) {
-		return str_replace('%3A', ':', rawurlencode($uri));
+		return str_replace(['%3A', '%2C'], [':', ','], rawurlencode($uri));
 	}
 
 	/**

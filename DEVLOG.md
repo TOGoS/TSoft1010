@@ -1707,3 +1707,68 @@ archaeology survives on historical/20261204T17/page-rework):
   so bullets go (list-style:none) but task and plain items keep aligned
   text, and the box rides the line's baseline. DescriptionFormatterTest
   pins the emitter attribute contract the CSS leans on.
+- /about path-form comma fix (owner report 2026-12-23): encodeRef was
+  emitting tag: URIs as ...%2C... while the router lifted the path
+  segment WITHOUT decoding (my 74a867e comment wrongly assumed servers
+  pre-decode PATH_INFO -- php -S hands it through raw), so those links
+  "resolved" to a no-statements page. Both halves fixed: ',' is now
+  left literal (it's a sub-delim -- legal, unparsed, in path segments
+  AND query values), and the segment gets exactly one rawurldecode.
+  Convention pinned by tests: comma encoding is purely aesthetic --
+  literal ',' and '%2C' spellings, path and query forms, all resolve
+  identically; no comma-as-separator magic anywhere (QueryString splits
+  only on &/=). A URI that literally contains '%2C' text still survives
+  encode/decode intact (% escapes to %25 first).
+- The decode-count whiplash, field-confirmed (2026-12-23): Apache's
+  PATH_INFO is percent-DECODED (owner's production run of the old
+  no-decode code resolved %2C links), while php -S leaves the raw path
+  in REQUEST_URI and only decodes PATH_INFO when the URL starts with a
+  script file -- same superglobal, per-server meaning, magic-quotes
+  redux. Resolution: never read the ambiguous variables -- Request::
+  fromGlobals now derives the path from REQUEST_URI (raw by spec on
+  Apache, php -S and the nginx fastcgi convention; PATH_INFO only as
+  last-resort CGI fallback), and the Router owns exactly ONE
+  rawurldecode, applied to the FIRST segment after /about/ (split
+  before decode: %2F stays inside the URI; a literal sub-component is
+  reserved for a future /about/<uri>/thing and 404s). So deployments
+  can no longer change how many decodes a URI gets; RequestTest pins
+  the raw-preference, RouterTest the split ordering both ways.
+  Apache caveat for URIs containing slashes (http:// refs arrive as
+  %2F from encodeRef): default AllowEncodedSlashes Off answers 404
+  before PHP runs -- set NoDecode if such links must resolve in prod;
+  literal and %-spellings of everything else (commas, colons) work
+  under the default config.
+- Corollary (owner): PATH_INFO isn't merely "decoded some unknown
+  number of times" -- it is unuseable in principle, because folding
+  %2F into '/' is an information LOSS: after the server hands it over,
+  nothing can distinguish a URI's own slashes from structural path
+  separators, which is precisely what split-before-decode relies on.
+  Comments in Request::fromGlobals now say so, and the "how many
+  times do we urldecode?" question stays answered structurally (raw
+  REQUEST_URI in, exactly one Router decode) rather than by guessing.
+- Fallback neutralisation (owner framing: "get back to the same meaning
+  so we don't over-decode"): the PATH_INFO fallback now re-escapes '%'
+  (% -> %25) before handing the value down the REQUEST_URI pipeline.
+  Rationale: every path into requestToAction is promised exactly ONE
+  pending decode; a server-decoded PATH_INFO has zero, so without
+  neutralising, the Router's decode would eat URI text (%20-as-literal
+  collapsing to a space). Re-escaping the percent restores the
+  promise for everything EXCEPT the slash-folding, which is
+  unrecoverable by construction -- and notably '/' must NOT be
+  re-encoded, that would corrupt the structural /about/ separator
+  (the loss is precisely that the two meanings now share one byte).
+  RequestTest pins both halves: re-escape applied, plain URIs
+  untouched.
+- Evidence audit of the last three bullets (owner question 2026-12-23):
+  the "magic quotes" framing overstated the finding. What was PROVEN
+  (local probes): php -S omits PATH_INFO in router-script mode (old
+  code therefore read raw REQUEST_URI) and supplies it decoded once in
+  script-prefix mode; REQUEST_URI itself was raw everywhere seen.
+  Apache's PATH_INFO decoding remains INFERRED from the owner's
+  production observation (old no-decode code resolved %2C links there),
+  never directly probed. So the servers' PATH_INFO decode counts may
+  well agree; the actual fault is AVAILABILITY plus meaning-mixing --
+  which variable feeds pathInfo varies by deployment, and the two
+  candidates sit at different decode stages. The design response
+  (raw-REQUEST_URI-only, Router-owned single decode, %2F/'/ note)
+  stands under either diagnosis; Request.php comment corrected.
