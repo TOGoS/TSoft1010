@@ -1772,3 +1772,12 @@ archaeology survives on historical/20261204T17/page-rework):
   candidates sit at different decode stages. The design response
   (raw-REQUEST_URI-only, Router-owned single decode, %2F/'/ note)
   stands under either diagnosis; Request.php comment corrected.
+- /pathdebug/<anything> field probe (owner idea): Router returns
+  text/plain listing the literal REQUEST_URI/PATH_INFO/SCRIPT_NAME/
+  QUERY_STRING it was handed, plus our derived raw path and, for
+  /about-style input, the post-decode segment. Turns the Apache
+  PATH_INFO question from inference into one curl
+  (/pathdebug/tag:a%2Cb%252Fc): ',' where %2C was sent = server
+  decoded; %252C->%2C = exactly one round; folded slashes = the
+  irreversible loss. Intended to be 86ed once every deployment has
+  been measured.

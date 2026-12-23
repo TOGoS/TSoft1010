@@ -168,6 +168,28 @@ class TOGoS_TS1010_RouterTest extends TOGoS_SimplerTest_TestCase
 		}
 	}
 
+	public function testPathDebugEndpoint() {
+		$saved = $_SERVER;
+		try {
+			$_SERVER['REQUEST_URI'] = '/bootstrap.php/pathdebug/tag:a%2Cb%252Fc';
+			$_SERVER['SCRIPT_NAME'] = '/bootstrap.php';
+			unset($_SERVER['PATH_INFO'], $_SERVER['QUERY_STRING']);
+			$report = TOGoS_TS1010_Router::pathDebugReport();
+			$this->assertTrue(strpos($report, '"/bootstrap.php/pathdebug/tag:a%2Cb%252Fc"') !== false,
+				'REQUEST_URI echoed verbatim, escapes intact');
+			$this->assertTrue(strpos($report, 'PATH_INFO: (unset)') !== false,
+				'missing superglobals are reported, not hidden');
+			$this->assertTrue(strpos($report, 'derived path (ours; owed exactly one decode): "/pathdebug/tag:a%2Cb%252Fc"') !== false,
+				'script prefix stripped by our own layer, still raw');
+			$response = $this->router()->handleRequest(
+				new TOGoS_TS1010_Request('GET', '/pathdebug/whatever', ''));
+			$this->assertEquals(200, $response->getStatusCode(), 'debug route serves');
+			$this->assertTrue(strpos((string)$response->getContent(), 'REQUEST_URI:') !== false);
+		} finally {
+			$_SERVER = $saved;
+		}
+	}
+
 	public function testUnknownPathReturnsNotFound() {
 		$response = $this->router()->handleRequest(
 			new TOGoS_TS1010_Request('GET', '/nope', '', []));
